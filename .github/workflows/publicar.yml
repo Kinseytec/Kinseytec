@@ -1,17 +1,24 @@
 name: Publicar KinseyTec M&A
 
-# Ao entrar uma alteração na branch main, testa, constrói e publica o KinseyTec M&A no Firebase
-# (projeto kinsey-capital-ma). Também pode ser disparado manualmente pela aba Actions.
+# Como funciona:
+# - Cada versão enviada ao repositório é montada e testada (job "testar"). Não vai ao ar sozinha.
+# - Vai ao ar quando aprovada: a aprovação na conversa de desenvolvimento dispara este fluxo ("Run workflow"),
+#   ou quando a versão entra na branch main, ou quando a mensagem da versão contém [publicar].
+# - Voltar a uma versão anterior: "Run workflow" informando a versão (ex.: v3.31). O banco e os arquivos não mudam.
 # Login no Google Cloud sem chave guardada (Workload Identity Federation): veja ferramentas/configurar_publicacao_automatica.sh
 on:
   push:
-    branches: [main, "claude/affectionate-ride-h3apqa"]   # a branch de trabalho: cada versão enviada daqui é publicada
+    branches: [main, "claude/affectionate-ride-h3apqa"]
     paths:
       - "nucleo/**"
       - "produtos/**"
       - "ferramentas/construir.py"
   workflow_dispatch:
     inputs:
+      versao:
+        description: 'Versão a publicar (ex.: v3.31). Em branco: a versão mais recente'
+        required: false
+        default: ""
       sistemas:
         description: 'Sistema a publicar (produto/segmento)'
         required: true
@@ -38,16 +45,29 @@ jobs:
 
   publicar:
     needs: testar
+    # publica quando aprovado (Run workflow), na main, ou com [publicar] na mensagem da versão
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[publicar]') }}
     runs-on: ubuntu-latest
     steps:
       - name: Configuração única feita?
         if: ${{ vars.GCP_WIF_PROVIDER == '' || vars.GCP_SERVICE_ACCOUNT == '' }}
         run: |
-          echo "::warning::Publicação automática aguardando a configuração única: crie as variáveis GCP_WIF_PROVIDER e GCP_SERVICE_ACCOUNT (Settings > Secrets and variables > Actions > Variables). Veja o tutorial de publicação."
-          { echo "## Publicação automática aguardando a configuração única"; echo ""; echo "O sistema foi montado e testado, mas ainda não foi publicado: faltam as variáveis **GCP_WIF_PROVIDER** e **GCP_SERVICE_ACCOUNT**."; echo "Rode uma vez configurar_publicacao_automatica.sh no Cloud Shell e crie as duas variáveis; a partir daí cada versão é publicada sozinha."; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning::Publicação automática aguardando a configuração única: crie as variáveis GCP_WIF_PROVIDER e GCP_SERVICE_ACCOUNT (Settings > Secrets and variables > Actions > Variables). Veja o manual de publicação."
+          { echo "## Publicação aguardando a configuração única"; echo ""; echo "O sistema foi montado e testado, mas não foi publicado: faltam as variáveis **GCP_WIF_PROVIDER** e **GCP_SERVICE_ACCOUNT**."; echo "Siga o passo 1 e o passo 2 do manual de publicação (uma vez só)."; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/checkout@v4
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
-        with: { fetch-depth: 2 }
+        with: { fetch-depth: 0 }
+      - name: Escolher a versão
+        if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' && github.event.inputs.versao != '' }}
+        env:
+          VERSAO: ${{ github.event.inputs.versao }}
+        run: |
+          V="$(echo "$VERSAO" | tr -cd 'v0-9.')"
+          SHA=$(git log --format=%H --grep="^${V}:" -1)
+          [ -z "$SHA" ] && { echo "::error::Versão $V não encontrada no histórico."; exit 1; }
+          echo "Publicando a versão $V ($SHA)"; cp ferramentas/publicar_ci.sh /tmp/publicar_ci.sh
+          git checkout -q "$SHA" && cp /tmp/publicar_ci.sh ferramentas/publicar_ci.sh
+          echo "## Versão publicada: $V" >> "$GITHUB_STEP_SUMMARY"
       - uses: google-github-actions/auth@v2
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
         with:
@@ -60,7 +80,7 @@ jobs:
         with: { node-version: "20" }
       - run: pip install pillow && npm install -g firebase-tools@13
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
-      - name: Construir, publicar e conferir
+      - name: Construir, fazer o backup, publicar e conferir
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
         env:
           ESCOLHA: ${{ github.event.inputs.sistemas || 'ma/capital' }}

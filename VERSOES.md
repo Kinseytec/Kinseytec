@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.33 — 2026-11-28 · Publicação por aprovação, volta de versão e manual de publicação
+- Cada versão enviada ao repositório é montada e testada no GitHub, mas só vai ao ar quando aprovada na conversa de desenvolvimento (a aprovação dispara a publicação), quando entra na branch main ou quando a mensagem da versão contém [publicar].
+- Volta de versão: a publicação aceita o número da versão (ex.: v3.31) e publica de novo exatamente aquela versão. O site também pode voltar em 1 minuto pelo histórico do Firebase Hosting. O banco e os arquivos não mudam.
+- Manual de publicação automática (página com link e PDF): configuração única com um bloco só para copiar e colar no terminal do Google Cloud e duas variáveis no GitHub, links úteis, backups, recuperação de dados e plano B (publicação à mão).
+
 ## v3.32 — 2026-11-28 · Leitura correta das planilhas de balanço e DRE (datas-base e valores)
 - Correção: valores da planilha eram confundidos com datas-base (ex.: 2.031 virava "2031" e 45.000 em R$ mil virava uma data do Excel), o que gerava dezenas de "exercícios", data-base futura e receita errada. Agora o período só é lido da linha de títulos (rótulo vazio ou "Descrição", "Conta", "Ativo", "R$ mil"…), como ano plausível ou data de fim de mês; projeções (2026E, orçamento), análise vertical e horizontal (AV%, AH%) e LTM ficam de fora; no máximo os 16 períodos mais recentes.
 - Correção: "IR/CS", "IR e CS", "Provisão para IR" e "Impostos sobre o lucro" passam a ser imposto sobre o lucro (antes podiam entrar no EBITDA).

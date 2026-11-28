@@ -1,8 +1,8 @@
-# KinseyTec – M&A · tutorial para republicar (versão 3.32)
+# KinseyTec – M&A · tutorial para republicar (versão 3.33)
 
 O sistema já está publicado. Republicar **substitui** a versão no ar e **não apaga nenhum dado**: empresas, documentos, balancetes, análises e usuários continuam. Tempo: cerca de 10 minutos, tudo no navegador.
 
-Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.32.zip; não envie o pacote inteiro, só este arquivo).
+Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.33.zip; não envie o pacote inteiro, só este arquivo).
 
 ## Seus dados ficam guardados (o que a publicação troca e o que não troca)
 | O que | Onde fica | Na publicação |
@@ -49,7 +49,7 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma
 
 5. Pronto quando aparecer **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo.
 
-## Importante nesta versão (3.32, inclui as versões 3.03 a 3.31)
+## Importante nesta versão (3.33, inclui as versões 3.03 a 3.32)
 Esta versão corrige o problema de os documentos não serem reconhecidos nem analisados no sistema publicado. **As funções precisam ser publicadas junto** (o comando de deploy acima já publica tudo): a leitura dos arquivos agora passa por uma função nova do servidor, chamada **lerArquivo**. Se o deploy das funções falhar, me envie a mensagem: sem ela, a análise automática continua sem conseguir abrir os documentos guardados.
 
 **Assinatura:** as funções só rodam no plano Blaze; confira em Firebase › Uso e faturamento (passo 1 do tutorial "Resolver a leitura automática dos documentos"). O que acontecia:
@@ -78,7 +78,7 @@ echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebasea
 - **Confronto entre fontes:** as divergências aparecem como ponto da Due Diligence, no procedimento "Confronto entre fontes".
 - **Gastos não usuais:** o razão (Excel com data, histórico, débito e crédito) e os lançamentos da ECD são analisados. Multas, indenizações, acordos, doações, sinistros, despesas de exercícios anteriores, custos da transação e lançamentos muito acima do padrão da conta vão para a Due Diligence; os não recorrentes viram sugestão de ajuste de EBITDA, que só vale depois do OK do consultor.
 - **Documentos já importados:** depois de publicar esta versão, abra a empresa e toque em **Analisar documentos**: tudo o que já está no dossiê é relido uma vez com o leitor novo.
-- **Conferência com a planilha (versão 3.32):** em cada período, receita líquida, EBITDA, lucro líquido e ativo total calculados são comparados com os totais da própria planilha. Se aparecer "Atenção", confira a classificação das contas indicadas. Períodos gravados errado pela leitura anterior (data-base futura, dezenas de exercícios) são retirados sozinhos ao tocar em **Analisar documentos**.
+- **Conferência com a planilha (versão 3.33):** em cada período, receita líquida, EBITDA, lucro líquido e ativo total calculados são comparados com os totais da própria planilha. Se aparecer "Atenção", confira a classificação das contas indicadas. Períodos gravados errado pela leitura anterior (data-base futura, dezenas de exercícios) são retirados sozinhos ao tocar em **Analisar documentos**.
 
 ## Documentos importados: como ficam guardados
 Todo arquivo importado fica no Storage do Firebase da Kinsey, separado por cliente, por empresa e pela natureza do documento, com a data e o nome original:
@@ -139,28 +139,16 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only hosting,fires
 - **Dossiê da Tallenty:** o "Resumo para o investidor" mostra faturamento, EBITDA e faixa de valuation (o sistema lê os documentos do dossiê ao abrir).
 - **Jurídico:** abas "Validação dos documentos" e "Parecer do advogado".
 
-## Publicação automática (o jeito mais simples: configurar uma única vez, cerca de 10 minutos)
-Depois disso, **vocês não fazem mais nada**: pedem a atualização aqui, a nova versão é enviada e o sistema se atualiza sozinho em 5 a 10 minutos, com backup antes. **Não usa chave nem senha:** o GitHub entra no Google Cloud pela federação de identidade, e só este repositório pode publicar.
+## Publicação automática (configurar uma única vez, cerca de 10 minutos)
+O passo a passo completo, com botões de copiar e os links, está no **Manual de publicação automática** (PDF no pacote e link enviado na conversa).
 
-**Passo 1 · No Cloud Shell** (console.cloud.google.com › projeto kinsey-capital-ma › ícone **>_**, com a conta proprietária do projeto). Envie o arquivo **configurar_publicacao_automatica.sh** (está no pacote) pelo menu ⋮ › Fazer upload e rode:
-```bash
-bash configurar_publicacao_automatica.sh kinsey-capital-ma kinseytec/kinseytec
-```
-No final ele mostra **dois valores**. Deixe a tela aberta.
+1. **Terminal do Google Cloud:** abra shell.cloud.google.com no projeto kinsey-capital-ma (conta proprietária), copie o bloco do manual e cole no terminal. No final ele mostra dois valores.
+2. **GitHub:** em Settings › Secrets and variables › Actions › Variables, crie **GCP_WIF_PROVIDER** e **GCP_SERVICE_ACCOUNT** com os dois valores.
+3. **Avise na conversa** ("configurado"): a primeira publicação é disparada e conferida.
 
-**Passo 2 · No GitHub**, repositório kinseytec/kinseytec › **Settings › Secrets and variables › Actions › aba Variables › New repository variable**. Crie as duas, copiando os valores do passo 1:
-- **GCP_WIF_PROVIDER**
-- **GCP_SERVICE_ACCOUNT**
+**Depois disso:** vocês pedem a melhoria, conferem no link de teste e escrevem "aprovado, pode publicar". Em 5 a 10 minutos o sistema on-line está atualizado, com backup antes. Nada vai ao ar sem aprovação.
 
-(São endereços, não senhas. Mesmo assim, não precisa enviá-los por mensagem.)
-
-**Pronto.** A partir daí:
-1. Vocês pedem a mudança aqui, na conversa de desenvolvimento.
-2. A nova versão é enviada ao repositório.
-3. O GitHub monta e testa o sistema, faz o backup do banco, publica e confere site, banco e leitura de documentos.
-4. Em 5 a 10 minutos a nova versão está no ar. No celular, feche e abra o app.
-
-Para acompanhar: GitHub › **Actions › Publicar KinseyTec M&A** (verde = publicado; o resumo mostra site, banco e função de leitura). Para publicar de novo sem mudanças: **Run workflow**.
+**Voltar à versão anterior:** Firebase › Hosting › Histórico de versões › Reverter (1 minuto, só o site), ou peça na conversa "voltar para a versão X".
 
 **Backups mantidos (segurança):**
 | Proteção | Quanto guarda |

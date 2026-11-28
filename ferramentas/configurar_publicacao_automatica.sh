@@ -2,7 +2,7 @@
 # Configuração única da publicação automática do KinseyTec M&A (GitHub Actions -> Firebase).
 # Rode no Cloud Shell (console.cloud.google.com, ícone >_ no topo), logado como dono do projeto.
 # Não cria nem guarda chave: o GitHub entra no Google Cloud pela federação de identidade (Workload Identity),
-# e só a branch main deste repositório tem permissão de publicar.
+# e só este repositório (branch main e a branch de trabalho) tem permissão de publicar.
 set -e
 PROJ=${1:-kinsey-capital-ma}
 REPO=${2:-kinseytec/kinseytec}
@@ -49,4 +49,4 @@ echo
 echo "Pronto. No GitHub (Settings > Secrets and variables > Actions > Variables), crie:"
 echo "  GCP_WIF_PROVIDER    = projects/$NUM/locations/global/workloadIdentityPools/github/providers/github"
 echo "  GCP_SERVICE_ACCOUNT = $SA"
-echo "Pronto: cada versão enviada daqui (ou que entrar na main) é publicada sozinha. Acompanhe em GitHub > Actions."
+echo "Depois de criar as duas variáveis, avise na conversa: cada versão aprovada passa a ser publicada sozinha. Acompanhe em GitHub > Actions."
