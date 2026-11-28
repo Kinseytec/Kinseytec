@@ -24,14 +24,16 @@
     let g = D.classifica(codS, desc); if (nat === "03") g = "pl"; return [codS, cta, r2(v), g]; }
   /* ---------- ECD ---------- */
   function ecd(t){
-    const D = window.KT_DD, P = {}, per = [], res = {}; let cur = null, curRes = null, ini = "", fim = "";
+    const D = window.KT_DD, P = {}, per = [], res = {}, lanc = []; let cur = null, curRes = null, ini = "", fim = "", lc = null;
     for (const ln of String(t).split(/\r?\n/)){ if (ln.length < 6 || ln[0] !== "|") continue; const r = reg(ln), k = r[0];
       if (k === "0000"){ ini = dt(r[2]); fim = dt(r[3]); }
       else if (k === "I050"){ P[r[5]] = {nat:r[2], ind:r[3], niv:+r[4], sup:r[6], cta:(r[7] || "").trim()}; }
       else if (k === "I150"){ cur = {ini:dt(r[1]), fim:dt(r[2]), s:{}}; per.push(cur); curRes = null; }
       else if (k === "I155" && cur){ cur.s[r[1]] = (cur.s[r[1]] || 0) + sg(r[7], r[8]); }
       else if (k === "I350"){ curRes = res[dt(r[1])] = {}; cur = null; }
-      else if (k === "I355" && curRes){ curRes[r[1]] = (curRes[r[1]] || 0) + sg(r[3], r[4]); } }
+      else if (k === "I355" && curRes){ curRes[r[1]] = (curRes[r[1]] || 0) + sg(r[3], r[4]); }
+      else if (k === "I200"){ lc = {data:dt(r[2]), enc:String(r[4]).toUpperCase() === "E"}; }
+      else if (k === "I250" && lc && !lc.enc && lanc.length < 400000){ const a = P[r[1]]; if (a && a.nat === "04") lanc.push({cod:"3." + r[1], conta:a.cta, data:lc.data, hist:String(r[7] || "").slice(0, 160), v:sg(r[3], r[4])}); } }
     if (!per.length || !Object.keys(P).length) return null;
     const anc = cod => { const L = []; let c = P[cod]?.sup, i = 0; while (c && P[c] && i++ < 12){ L.push(P[c].cta); c = P[c].sup; } return L; };
     const fechamentos = Object.keys(res).sort(); const multi = [];
@@ -43,7 +45,8 @@
         const L = linhaConta(D, cod, a.cta, anc(cod), a.nat, v); if (L) contas.push(L); });
       if (fecha){ const dre = contas.filter(c => /^3/.test(c[0])); const r0 = -dre.reduce((x, c) => x + c[2], 0); if (dre.length && Math.abs(r0) > .01) contas.push(["2.98", "(−) Resultado do período já incluído no patrimônio líquido (encerramento)", r2(r0), "pl"]); }
       if (contas.length) multi.push({periodo:{ini:iniAcum, fim:p.fim}, contas, fecha}); });
-    return multi.length ? {tipo:"balancete", formato:"ECD", ini, fim, multi} : null;
+    const razao = lanc.length && window.KT_BEV ? {fim:(fim || multi[multi.length - 1]?.periodo.fim || "").slice(0, 7), fonte:`ECD · ${lanc.length} lançamentos de resultado`, analise:KT_BEV.gastosNaoUsuais(lanc)} : null;
+    return multi.length ? {tipo:"balancete", formato:"ECD", ini, fim, multi, razao} : null;
   }
   /* ---------- ECF ---------- */
   function ecf(t){

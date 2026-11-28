@@ -1,8 +1,8 @@
-# KinseyTec – M&A · tutorial para republicar (versão 3.28)
+# KinseyTec – M&A · tutorial para republicar (versão 3.29)
 
 O sistema já está publicado. Republicar **substitui** a versão no ar e **não apaga nenhum dado**: empresas, documentos, balancetes, análises e usuários continuam. Tempo: cerca de 10 minutos, tudo no navegador.
 
-Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.28.zip; não envie o pacote inteiro, só este arquivo).
+Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.29.zip; não envie o pacote inteiro, só este arquivo).
 
 ## Seus dados ficam guardados (o que a publicação troca e o que não troca)
 | O que | Onde fica | Na publicação |
@@ -49,7 +49,7 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma
 
 5. Pronto quando aparecer **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo.
 
-## Importante nesta versão (3.28, inclui as versões 3.03 a 3.27)
+## Importante nesta versão (3.29, inclui as versões 3.03 a 3.28)
 Esta versão corrige o problema de os documentos não serem reconhecidos nem analisados no sistema publicado. **As funções precisam ser publicadas junto** (o comando de deploy acima já publica tudo): a leitura dos arquivos agora passa por uma função nova do servidor, chamada **lerArquivo**. Se o deploy das funções falhar, me envie a mensagem: sem ela, a análise automática continua sem conseguir abrir os documentos guardados.
 
 **Assinatura:** as funções só rodam no plano Blaze; confira em Firebase › Uso e faturamento (passo 1 do tutorial "Resolver a leitura automática dos documentos"). O que acontecia:
@@ -62,6 +62,13 @@ Esta versão corrige o problema de os documentos não serem reconhecidos nem ana
 echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebaseapp.com","https://kinsey-capital-ma.web.app","https://kinsey-capital-ma.firebaseapp.com"],"method":["GET"],"maxAgeSeconds":3600}]' > cors.json && gcloud storage buckets update gs://$(gcloud storage buckets list --project kinsey-capital-ma --format="value(name)" | grep -E "firebasestorage.app|appspot.com" | head -1) --cors-file=cors.json
 ```
 (Se o sistema for acessado por outro domínio, me avise para incluir. Com este passo a leitura funciona mesmo se a função do servidor falhar.)
+
+## Análise dos documentos financeiros (BEV, balancetes, ECD, ECF e razão)
+- **Planilha completa (BEV):** todas as abas são lidas. Balancetes viram balancetes; balanço e DRE em colunas viram as demonstrações de cada período (sem os subtotais); valores em R$ mil ou milhões são convertidos; o fluxo de caixa fica como referência; a aba de razão vai para a análise de gastos.
+- **Duas versões da mesma data-base:** se o balancete, o BEV, a ECD ou a ECF tiverem números diferentes para a mesma data, o sistema mantém a versão em uso, guarda a outra e pergunta. No sininho dos documentos, toque em **Escolher a base de análise** e escolha qual vale. Nada é apagado.
+- **Confronto entre fontes:** as divergências aparecem como ponto da Due Diligence, no procedimento "Confronto entre fontes".
+- **Gastos não usuais:** o razão (Excel com data, histórico, débito e crédito) e os lançamentos da ECD são analisados. Multas, indenizações, acordos, doações, sinistros, despesas de exercícios anteriores, custos da transação e lançamentos muito acima do padrão da conta vão para a Due Diligence; os não recorrentes viram sugestão de ajuste de EBITDA, que só vale depois do OK do consultor.
+- **Documentos já importados:** depois de publicar esta versão, abra a empresa e toque em **Analisar documentos**: tudo o que já está no dossiê é relido uma vez com o leitor novo.
 
 ## Documentos importados: como ficam guardados
 Todo arquivo importado fica no Storage do Firebase da Kinsey, separado por cliente, por empresa e pela natureza do documento, com a data e o nome original:

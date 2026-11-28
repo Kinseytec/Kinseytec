@@ -14,15 +14,16 @@ if (window.KT_DD && window.KT_DOCS) (() => {
   /* lidosV2: só documentos que de fato abriram (a versão anterior marcava como lidos também os que o navegador não conseguiu baixar) */
   const novos = s => { const lid = s.dd?.lidosV2 || {}; return candidatos(s).filter(e => !lid[e.id]); };
   async function reprocessar(s, avisar, todos){
-    s = supById(s.id) || s; const L = todos ? candidatos(s) : novos(s); if (!L.length) return {lidos:0, aplicados:0};
+    s = supById(s.id) || s; /* sem balancetes na Due Diligence ou lidos com o leitor antigo (antes da leitura de todas as abas): relê todos */
+    const L = todos || !Object.keys(s.dd?.bal || {}).length || (+s.dd?.leitor || 0) < 329 ? candidatos(s) : novos(s); if (!L.length) return {lidos:0, aplicados:0};
     const R = [];
     const abertos = {}, falhas = {};
     for (const e of L){ try{ const blob = await ktBaixar(e), nome = e.nome || `documento.${/pdf/.test(blob.type) ? "pdf" : "xlsx"}`; abertos[e.id] = nowISO(); falhas[e.id] = null;
-        const r = await KT_DOCS.ler(new File([blob], nome, {type:e.mime || blob.type})); if (FIN.includes(r.tipo) && (r.contas || r.contasDRE)) R.push(r); }catch(err){ falhas[e.id] = {nome:e.nome || "documento", motivo:String(err?.message || err).replace(/^não foi possível abrir o arquivo: /, ""), em:nowISO()}; console.warn("reprocessar", e.nome, err); } }
-    const ordem = {balancete:0, balanco:1, dre:2}; R.sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || String(a.periodo?.fim || "").localeCompare(String(b.periodo?.fim || "")));
+        const r = await KT_DOCS.ler(new File([blob], nome, {type:e.mime || blob.type})); if ((FIN.includes(r.tipo) && (r.contas || r.contasDRE)) || r.multi?.length || r.razao || r.bev?.razao) R.push(r); }catch(err){ falhas[e.id] = {nome:e.nome || "documento", motivo:String(err?.message || err).replace(/^não foi possível abrir o arquivo: /, ""), em:nowISO()}; console.warn("reprocessar", e.nome, err); } }
+    const ordem = {balancete:0, balanco:1, dre:2}; R.sort((a, b) => (a.multi?.length ? -1 : 0) - (b.multi?.length ? -1 : 0) || (ordem[a.tipo] ?? 3) - (ordem[b.tipo] ?? 3) || String(a.periodo?.fim || "").localeCompare(String(b.periodo?.fim || "")));
     let n = 0; for (const r of R){ try{ await KT_DOCS.aplicar(supById(s.id) || s, r, {semArquivo:true}); n++; }catch(err){ console.warn(err); } }
     const nf = Object.values(falhas).filter(Boolean).length;
-    await Store.update("suppliers", s.id, {dd:{reproc:{em:nowISO(), lidos:L.length - nf, aplicados:n, falhas:nf}, lidosV2:abertos, lerFalha:falhas}}).catch(() => {});
+    await Store.update("suppliers", s.id, {dd:{reproc:{em:nowISO(), lidos:L.length - nf, aplicados:n, falhas:nf}, lidosV2:abertos, lerFalha:falhas, leitor:329}}).catch(() => {});
     if (nf && avisar) toast(`${nf} documento(s) não abriram: ${Object.values(falhas).filter(Boolean)[0].motivo}`);
     if (n && S.ddSel === s.id) S.ddPer = ""; /* abre no período mais recente */
     if (avisar) toast(n ? `${n} documento(s) financeiro(s) do dossiê levados à Due Diligence` : "Nenhum balanço, DRE ou balancete legível entre os documentos do dossiê");

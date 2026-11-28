@@ -84,11 +84,15 @@ if (window.KT_DD) (() => {
   /* reconhecimento */
   async function ler(f){
     const n = f.name.toLowerCase(), r = {f, tipo:null, como:"", cnpjs:[], periodo:null, contas:null, texto:""};
+    if (/\.(xlsx|xlsm)$/.test(n) && window.KT_BEV){ try{ const B = await KT_BEV.analisar(f);
+        if (B && (B.multi.length > 1 || B.razao || B.multi.some(m => m.tipo !== "balancete") || Object.keys(B.dfc || {}).length)){
+          r.multi = B.multi; r.bev = B; r.formato = "planilha"; r.tipo = B.multi.length ? "balancete" : "razao"; r.como = `planilha completa (${B.nAbas} aba(s) lidas)`;
+          if (B.multi.length){ r.periodo = {ini:B.multi[0].periodo.ini, fim:B.multi[B.multi.length - 1].periodo.fim}; r.contas = B.multi[B.multi.length - 1].contas; } return r; } }catch(e){ console.warn("planilha completa", e); } }
     if (/\.(xlsx|xlsm|csv|ods)$/.test(n)){ try{ r.contas = await D.lerArquivo(f); r.tipo = "balancete"; r.como = "planilha de contas"; }catch(e){ r.erro = e.message; }
       const m = n.match(/(\d{2})[._-](\d{4})|(\d{4})[._-](\d{2})/); if (m){ const a = m[2] || m[3], me = m[1] || m[4]; r.periodo = {ini:`${a}-01-01`, fim:new Date(+a, +me, 0, 12).toISOString().slice(0, 10)}; } return r; }
     const t = await texto(f) || ""; r.texto = t; r.leu = t.trim().length > 40;
     r.cnpjs = [...new Set((t.match(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g) || []).map(dig).filter(d => d.length === 14 && IMP.docValido(d)))];
-    if (window.KT_SPED && KT_SPED.tipo(t)){ try{ const o = await KT_SPED.ler(f); if (o){ r.tipo = o.tipo; r.formato = o.formato; r.como = `conteúdo (${o.formato})`; r.multi = o.multi; r.texto = t.slice(0, 1500);
+    if (window.KT_SPED && KT_SPED.tipo(t)){ try{ const o = await KT_SPED.ler(f); if (o){ r.tipo = o.tipo; r.formato = o.formato; r.como = `conteúdo (${o.formato})`; r.multi = o.multi; r.razao = o.razao || null; r.texto = t.slice(0, 1500);
         r.periodo = {ini:o.ini || o.multi[0].periodo.ini, fim:o.fim || o.multi[o.multi.length - 1].periodo.fim}; if (o.cnpj && IMP.docValido(o.cnpj)) r.cnpjs = [o.cnpj]; r.contas = o.multi[o.multi.length - 1].contas; return r; } }catch(e){ console.warn("SPED", e); } }
     const T = TIPOS.find(x => x[2](t)); if (T){ r.tipo = T[0]; r.como = "conteúdo"; }
     if (!r.tipo && typeof DOCAN !== "undefined" && r.leu){ try{ let x = DOCAN.extrair(t); if (!x.tipo) x = DOCAN.extrair(t.replace(/\s*\n\s*/g, " ")); if (x.tipo){ r.tipo = x.tipo; r.como = "conteúdo"; r.cad = x.cad; } }catch(e){} }
@@ -113,23 +117,42 @@ if (window.KT_DD) (() => {
   }
   async function aplicar(s, r, o = {}){
     /* SPED: cada período do ECD (mês a mês) ou do ECF vira um balancete; o arquivo fica uma vez no dossiê */
-    if (r.multi?.length){ let n = 0; for (const m of r.multi){ await aplicar(s, {...r, multi:null, periodo:m.periodo, contas:m.contas, contasDRE:null, tipo:r.formato === "ECF" ? "balanco" : "balancete"}, {semArquivo:true}); n++; }
-      const resto = await aplicar(s, {...r, multi:null, contas:null, contasDRE:null, tipo:"sped"}, o);
-      return [`Due Diligence: ${n} ${r.formato === "ECD" ? "balancete(s) mensal(is) do ECD" : "balanço e DRE do ECF"} (${dBR(r.multi[0].periodo.fim)} a ${dBR(r.multi[n - 1].periodo.fim)})`, ...resto]; }
+    if (r.multi?.length || r.bev?.razao || r.razao){ let n = 0; const det = [], M = (r.multi || []).slice().sort((a, b) => (a.tipo === "balancete" ? 0 : 1) - (b.tipo === "balancete" ? 0 : 1));
+      for (const m of M){ const fe = await aplicar(s, {...r, multi:null, bev:null, razao:null, periodo:m.periodo, contas:m.contas, contasDRE:null, aba:m.aba, tipo:m.tipo || (r.formato === "ECF" ? "balanco" : "balancete")}, {semArquivo:true}); n++; det.push(...fe.filter(t => /duas vers|igual ao|n[aã]o duplic/.test(t))); }
+      const extra = {}, rz = r.bev?.razao || r.razao;
+      if (Object.keys(r.bev?.dfc || {}).length) extra.dfc = Object.fromEntries(Object.entries(r.bev.dfc).map(([p, L]) => [p, {linhas:L, arquivo:r.f.name}]));
+      if (rz){ const per = String(rz.fim || r.periodo?.fim || "").slice(0, 7), sNow = supById(s.id) || s, b = sNow.dd?.bal?.[per];
+        extra.razao = {[per]:{arquivo:r.f.name, fonte:rz.fonte || (rz.abas ? "razão · aba " + rz.abas.join(", ") : "razão"), em:nowISO(), analise:rz.analise, diverg:window.KT_BEV && rz.saldos ? KT_BEV.confrontaRazao(b, rz.saldos) : []}}; }
+      if (Object.keys(extra).length) await save(Store.update("suppliers", s.id, {dd:extra}));
+      const resto = await aplicar(s, {...r, multi:null, bev:null, razao:null, contas:null, contasDRE:null, tipo:r.formato === "planilha" ? "balancete" : "sped"}, o);
+      const ab = r.bev ? Object.entries(r.bev.abas).map(([a, d]) => `aba ${a}: ${d}`) : [], ana = rz?.analise;
+      return [...(n ? [`Due Diligence: ${n} ${r.formato === "ECD" ? "balancete(s) mensal(is) do ECD" : r.formato === "ECF" ? "balanço e DRE do ECF" : "período(s) da planilha"} (${dBR(M[0].periodo.fim)} a ${dBR(M[n - 1].periodo.fim)})`] : []), ...det, ...ab,
+        ...(ana ? [`Gastos analisados: ${ana.n} lançamento(s) de despesa; ${ana.qtd} fora do usual${ana.sugestao.v ? `, ${D.mi(ana.sugestao.v)} sugeridos como ajuste de EBITDA (OK do consultor)` : ""}`] : []), ...resto]; }
     const feito = [];
     if (["balanco", "dre", "balancete"].includes(r.tipo) && (r.contas || r.contasDRE)){
       const P = r.periodo || {ini:`${new Date().getFullYear() - 1}-01-01`, fim:`${new Date().getFullYear() - 1}-12-31`}, per = P.fim.slice(0, 7), cur = (supById(s.id) || s).dd?.bal?.[per];
       let contas = r.contas || [];
       if (r.contasDRE) contas = [...contas, ...r.contasDRE];
-      if (cur?.contas?.length && (cur.origem === "workbook" || (cur.origem !== "demonstracoes" && r.tipo !== "balancete"))){ /* período revisado no workbook ou balancete detalhado: o documento fica só para conferência */ /* já há balancete detalhado: o balanço/DRE fica como conferência */
-        await save(Store.update("suppliers", s.id, {dd:{demos:{[per]:{[r.tipo]:{contas:r.contas || r.contasDRE, arquivo:r.f.name, em:nowISO()}}}}}));
-        feito.push(`Due Diligence: ${rotulo(r.tipo)} de ${dBR(P.fim)} guardado para conferência (o período já tem balancete detalhado)`); }
+      const novoB = {contas:r.contasDRE ? [...(r.contas || []), ...r.contasDRE] : (r.contas || []), meses:meses(P)}, cmp = cur?.contas?.length && window.KT_BEV ? KT_BEV.compara(cur, novoB) : null, fonte = r.f.name + (r.aba ? " · aba " + r.aba : "");
+      if (cur?.contas?.length && (cur.origem === "workbook" || (cur.origem !== "demonstracoes" && r.tipo !== "balancete"))){ /* período revisado no workbook ou balancete detalhado: o documento fica só para conferência */
+        await save(Store.update("suppliers", s.id, {dd:{demos:{[per]:{[r.tipo]:{contas:novoB.contas, meses:novoB.meses, arquivo:fonte, em:nowISO(), conflito:!!cmp?.diverge}}}}}));
+        feito.push(cmp?.diverge ? `Due Diligence: duas versões de ${dBR(P.fim)} com números diferentes (${KT_BEV.txtDif(cmp)}): ficou a que já estava em uso; escolha qual usar no sininho dos documentos` : `Due Diligence: ${rotulo(r.tipo)} de ${dBR(P.fim)} confere com o balancete em uso (guardado para conferência)`); }
+      else if (cur?.contas?.length && cur.origem === "dd" && r.tipo === "balancete" && cmp && !cmp.diverge && Math.abs((cur.contas.length) - novoB.contas.length) <= 2){
+        await save(Store.update("suppliers", s.id, {dd:{bal:{[per]:{arquivos:[...new Set([...(cur.arquivos || []), r.f.name])]}}}}));
+        feito.push(`Due Diligence: balancete de ${dBR(P.fim)} igual ao já importado (não duplicado)`); }
+      else if (cur?.contas?.length && cur.origem === "dd" && r.tipo === "balancete" && cmp?.diverge){
+        await save(Store.update("suppliers", s.id, {dd:{demos:{[per]:{balancete:{contas:novoB.contas, meses:novoB.meses, arquivo:fonte, em:nowISO(), conflito:true}}}}}));
+        feito.push(`Due Diligence: duas versões do balancete de ${dBR(P.fim)} com números diferentes (${KT_BEV.txtDif(cmp)}): ficou a que já estava em uso; escolha qual usar no sininho dos documentos`); }
       else {
+      if (cur?.contas?.length && cur.origem === "demonstracoes" && r.tipo === "balancete"){ /* balancete detalhado substitui as demonstrações; elas ficam para conferência (e para a escolha, se divergirem) */
+        await save(Store.update("suppliers", s.id, {dd:{demos:{[per]:{demonstracoes:{contas:cur.contas, meses:cur.meses, arquivo:(cur.arquivos || []).join(", ") || "demonstrações", em:nowISO(), conflito:!!cmp?.diverge}}}}}));
+        if (cmp?.diverge) feito.push(`Due Diligence: duas versões de ${dBR(P.fim)} com números diferentes (${KT_BEV.txtDif(cmp)}): entrou o balancete detalhado; escolha qual usar no sininho dos documentos`);
+        if (!contas.some(c => /^3/.test(String(c[0]))) && cur.contas.some(c => /^3/.test(String(c[0])))){ const dre = cur.contas.filter(c => /^3/.test(String(c[0]))); contas = [...contas, ...dre]; const r0 = -dre.reduce((t, c) => t + c[2], 0); if (Math.abs(r0) > .01) contas.push(["2.99", "(−) Resultado do período já incluído no patrimônio líquido do balanço encerrado", Math.round(r0 * 100) / 100, "pl"]); } }
       if (cur?.contas?.length && cur.origem === "demonstracoes" && r.tipo !== "balancete"){ const secoes = new Set(contas.map(c => String(c[0])[0])); contas = [...cur.contas.filter(c => !secoes.has(String(c[0])[0])), ...contas]; }
-      contas = contas.filter(c => c[0] !== "2.99");
+      const manter299 = r.tipo === "balancete" && contas.some(c => c[0] === "2.99"); if (!manter299) contas = contas.filter(c => c[0] !== "2.99");
       const temBal = contas.some(c => /^[12]/.test(String(c[0]))), dre = contas.filter(c => /^3/.test(String(c[0])));
       if (temBal && dre.length && r.tipo !== "balancete"){ const res = -dre.reduce((t, c) => t + c[2], 0); contas.push(["2.99", "(−) Resultado do período já incluído no patrimônio líquido do balanço encerrado", Math.round(res * 100) / 100, "pl"]); }
-      await save(Store.update("suppliers", s.id, {dd:{bal:{[per]:{dataBase:P.fim, meses:meses(P), contas, importadoEm:nowISO(), por:Store.me?.email || "", origem:r.tipo === "balancete" ? "dd" : "demonstracoes", arquivos:[...new Set([...(cur?.arquivos || []), r.f.name])]}}}}));
+      await save(Store.update("suppliers", s.id, {dd:{bal:{[per]:{dataBase:P.fim, meses:meses(P), contas, importadoEm:nowISO(), por:Store.me?.email || "", origem:r.tipo === "balancete" ? "dd" : "demonstracoes", arquivos:[...new Set([...(cur?.arquivos || []), r.f.name + (r.aba ? " · aba " + r.aba : "")])]}}}}));
       feito.push(`Due Diligence: ${r.tipo === "balancete" ? "balancete" : "balanço e DRE"} de ${dBR(P.fim)} (${contas.length} contas${r.periodo ? "" : ", data-base a conferir"})`);  } }
     /* cartão CNPJ: completa o cadastro com o que a consulta à Receita não trouxe (endereço, natureza, porte, atividades) */
     if (r.tipo === "cartao_cnpj" && window.KT_CNPJ?.lerCartao){ try{ const c = KT_CNPJ.doCartao(await KT_CNPJ.lerCartao(r.f)), at = (supById(s.id) || s).receita || {}, rc = at.erro ? {} : at, novo = {};
@@ -173,7 +196,7 @@ if (window.KT_DD) (() => {
     Object.values(fal).forEach(v => itens.push(`${fixMoji(v.nome || "documento")} não abriu: ${v.motivo}`));
     const rp = window.ktDocsRepetidos ? ktDocsRepetidos(s.id) : [], nrp = rp.reduce((t, g) => t + g.length - 1, 0); if (nrp) itens.push(`${nrp} documento(s) repetido(s) no dossiê (mesmo arquivo enviado mais de uma vez)`);
     const acl = E.filter(e => e.aClassificar || /a classificar/i.test(e.tipo || "")); if (acl.length) itens.push(`${acl.length} documento(s) sem tipo reconhecido, aguardando classificação (Evidências)`);
-    const finEnv = E.filter(e => /demonstra|balan|dre|balancete|sped|ecd|ecf/i.test(`${e.tipo} ${e.nome}`));
+    const finEnv = E.filter(e => /demonstra|balan|dre|balancete|sped|ecd|ecf|\bbev\b|raz[aã]o/i.test(`${e.tipo} ${e.nome}`));
     const lid = s.dd?.lidosV2 || {}, naoLidos = finEnv.filter(e => !lid[e.id] && !fal[e.id]);
     if (!bal.length) itens.push(finEnv.length ? `Os ${finEnv.length} documento(s) financeiro(s) enviados ainda não chegaram à Due Diligence${naoLidos.length ? ": toque em Analisar documentos" : ""}` : "Falta balanço, DRE, balancete ou ECD: sem eles não há Due Diligence, valuation, PPA nem impairment");
     else { const comDRE = bal.filter(p => { try{ const K = KT_DD.calc(s.dd.bal[p]); return Math.abs(K.recLiq || K.rec || 0) > 0; }catch(e){ return (s.dd.bal[p].contas || []).some(c => /^3/.test(String(c[0]))); } });
@@ -182,6 +205,7 @@ if (window.KT_DD) (() => {
       if (naoLidos.length) itens.push(`${naoLidos.length} documento(s) financeiro(s) ainda não lido(s) pelas análises`); }
     if (s.nivel === "N3"){ const cs = E.some(e => /contrato social|estatuto|altera[cç][aã]o contratual/i.test(`${e.tipo} ${e.nome}`)) || s.jdd?.societario || s.docs && Object.entries(s.docsObs || {}).some(([k, v]) => /contrato social/i.test(v?.txt || ""));
       if (!cs) itens.push("Falta o contrato social (diligência jurídica e partes dos contratos)"); else ok.push("Contrato social recebido"); }
+    const cf = window.KT_BEV ? KT_BEV.conflitos(s) : []; if (cf.length) itens.push(`${cf.length} data(s)-base com duas versões de números diferentes (${cf.map(c => c.per.split("-").reverse().join("/")).join(", ")}): toque em Escolher a base de análise`);
     if (s.anaAuto?.em) ok.push(`Análise automática feita em ${dBR(String(s.anaAuto.em).slice(0, 10))}`); else if (bal.length) itens.push("A análise automática ainda não rodou nesta empresa");
     const ue = window.KT_ULT_ERRO; if (ue && Date.now() - new Date(ue.em).getTime() < 30 * 60e3) itens.push("Última gravação no Firebase falhou: " + (ue.msg || ue.code).slice(0, 160));
     const A = window.KT_ARQ; if (A && A.via.servidor) ok.push("Arquivos lidos pelo servidor (o Storage não libera download direto ao navegador)");
@@ -194,12 +218,13 @@ if (window.KT_DD) (() => {
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button type="button" id="dc-sino-b" aria-expanded="${aberto ? "true" : "false"}" aria-label="Situação dos documentos: ${esc(st.tit)}" style="background:none;border:0;padding:0;display:flex;align-items:center;gap:8px;cursor:pointer;color:inherit;font:inherit;text-align:left;flex:1;min-width:180px">
         <svg viewBox="0 0 24 24" width="26" height="26" fill="${c}" stroke="${c}" stroke-width="1.5" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0" fill="none"/></svg>
         <span><b style="font-size:14px">${esc(st.tit)}</b><span class="sub" style="display:block;font-size:11.5px">${st.cor === "amarelo" ? "nenhum documento" : st.cor === "vermelho" ? "documento com problema ou faltando" : "tudo certo"} · toque para ver</span></span></button>
-        ${window.KT_ANAUTO ? `<button type="button" class="btn sm" id="dc-sino-a">Analisar documentos</button>` : ""}${window.KT_ARQUIVO && S.evidences.some(e => e.supplierId === s.id) ? `<button type="button" class="btn sm" id="dc-arq">Arquivo do dossiê (${S.evidences.filter(e => e.supplierId === s.id).length})</button>` : ""}${window.KT_FB?.diagnostico && st.cor === "vermelho" ? `<button type="button" class="btn sm ghost" id="dc-sino-dg">Diagnóstico do Firebase</button>` : ""}${window.ktDocsRepetidos && ktDocsRepetidos(s.id).length && Store.me?.canWrite !== false ? `<button type="button" class="btn sm ghost" id="dc-sino-rep">Remover repetidos</button>` : ""}</div>
+        ${window.KT_ANAUTO ? `<button type="button" class="btn sm" id="dc-sino-a">Analisar documentos</button>` : ""}${window.KT_BEV && KT_BEV.conflitos(supById(s.id) || s).length ? `<button type="button" class="btn sm primary" id="dc-base">Escolher a base de análise</button>` : ""}${window.KT_ARQUIVO && S.evidences.some(e => e.supplierId === s.id) ? `<button type="button" class="btn sm" id="dc-arq">Arquivo do dossiê (${S.evidences.filter(e => e.supplierId === s.id).length})</button>` : ""}${window.KT_FB?.diagnostico && st.cor === "vermelho" ? `<button type="button" class="btn sm ghost" id="dc-sino-dg">Diagnóstico do Firebase</button>` : ""}${window.ktDocsRepetidos && ktDocsRepetidos(s.id).length && Store.me?.canWrite !== false ? `<button type="button" class="btn sm ghost" id="dc-sino-rep">Remover repetidos</button>` : ""}</div>
       <div id="dc-sino-d" ${aberto ? "" : "hidden"} style="font-size:12.5px;display:flex;flex-direction:column;gap:4px">${st.itens.map(t => `<div style="color:${st.cor === "amarelo" ? "inherit" : COR_SINO.vermelho}">• ${esc(t)}</div>`).join("")}${st.ok.map(t => `<div style="color:${COR_SINO.verde}">✓ ${esc(t)}</div>`).join("")}</div></div>`; }
   function bindSino(host, s, close){ const b = $("#dc-sino-b", host); if (b) b.onclick = () => { const d = $("#dc-sino-d", host), ab = d.hidden; d.hidden = !ab; b.setAttribute("aria-expanded", String(ab)); };
     const a = $("#dc-sino-a", host); if (a) a.onclick = () => { if (close) close(); KT_ANAUTO.abrir(s.id); };
     const dg = $("#dc-sino-dg", host); if (dg) dg.onclick = () => { if (close) close(); KT_FB.diagnostico(); };
     const ar = $("#dc-arq", host); if (ar) ar.onclick = () => { if (close) close(); KT_ARQUIVO.abrir(s.id); };
+    const bb = $("#dc-base", host); if (bb) bb.onclick = () => { if (close) close(); KT_BEV.escolher(s.id); };
     const rb = $("#dc-sino-rep", host); if (rb) rb.onclick = async () => { const G = ktDocsRepetidos(s.id), apagar = G.flatMap(g => g.slice(1)); if (!apagar.length) return;
       if (!confirm(`Remover ${apagar.length} documento(s) repetido(s)? Fica a primeira cópia de cada um (${G.length} documento(s)).`)) return;
       rb.disabled = true; let n = 0; for (const e of apagar){ await Store.del("evidences", e.id).catch(() => {}); n++; }
