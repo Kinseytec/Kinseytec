@@ -125,7 +125,8 @@ if (window.KT_DD) (() => {
         extra.razao = {[per]:{arquivo:r.f.name, fonte:rz.fonte || (rz.abas ? "razão · aba " + rz.abas.join(", ") : "razão"), em:nowISO(), analise:rz.analise, diverg:window.KT_BEV && rz.saldos ? KT_BEV.confrontaRazao(b, rz.saldos) : []}}; }
       if (Object.keys(extra).length) await save(Store.update("suppliers", s.id, {dd:extra}));
       const resto = await aplicar(s, {...r, multi:null, bev:null, razao:null, contas:null, contasDRE:null, tipo:r.formato === "planilha" ? "balancete" : "sped"}, o);
-      const ab = r.bev ? Object.entries(r.bev.abas).map(([a, d]) => `aba ${a}: ${d}`) : [], ana = rz?.analise;
+      const ab = r.bev ? [...Object.entries(r.bev.abas).map(([a, d]) => `aba ${a}: ${d}`), ...(r.bev.conferidos?.length ? [`Conferido com os totais da planilha (receita, EBITDA, lucro e ativo): ${r.bev.conferidos.map(p => p.split("-").reverse().join("/")).join(", ")}`] : []), ...(r.bev.alertas || []).map(t => "Atenção: " + t)] : [], ana = rz?.analise;
+      if (r.bev?.alertas?.length) await save(Store.update("suppliers", s.id, {dd:{alertasLeitura:{[String(Date.now())]:{arquivo:r.f.name, em:nowISO(), itens:r.bev.alertas.slice(0, 12)}}}}));
       return [...(n ? [`Due Diligence: ${n} ${r.formato === "ECD" ? "balancete(s) mensal(is) do ECD" : r.formato === "ECF" ? "balanço e DRE do ECF" : "período(s) da planilha"} (${dBR(M[0].periodo.fim)} a ${dBR(M[n - 1].periodo.fim)})`] : []), ...det, ...ab,
         ...(ana ? [`Gastos analisados: ${ana.n} lançamento(s) de despesa; ${ana.qtd} fora do usual${ana.sugestao.v ? `, ${D.mi(ana.sugestao.v)} sugeridos como ajuste de EBITDA (OK do consultor)` : ""}`] : []), ...resto]; }
     const feito = [];

@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.32 — 2026-11-28 · Leitura correta das planilhas de balanço e DRE (datas-base e valores)
+- Correção: valores da planilha eram confundidos com datas-base (ex.: 2.031 virava "2031" e 45.000 em R$ mil virava uma data do Excel), o que gerava dezenas de "exercícios", data-base futura e receita errada. Agora o período só é lido da linha de títulos (rótulo vazio ou "Descrição", "Conta", "Ativo", "R$ mil"…), como ano plausível ou data de fim de mês; projeções (2026E, orçamento), análise vertical e horizontal (AV%, AH%) e LTM ficam de fora; no máximo os 16 períodos mais recentes.
+- Correção: "IR/CS", "IR e CS", "Provisão para IR" e "Impostos sobre o lucro" passam a ser imposto sobre o lucro (antes podiam entrar no EBITDA).
+- Conferência automática: para cada período, receita líquida, EBITDA, lucro líquido e ativo total calculados pelo sistema são comparados com os totais escritos na própria planilha; o resultado aparece na importação ("Conferido com os totais da planilha" ou "Atenção" com a diferença).
+- Limpeza uma vez só: ao tocar em "Analisar documentos", os períodos gravados pela leitura anterior das planilhas (datas tiradas de valores, data-base futura) são retirados e a planilha é relida inteira com o leitor corrigido. Balancetes importados de outras fontes não são mexidos.
+
 ## v3.31 — 2026-11-28 · Ranking de investidores e gatilhos de venda
 - Ranking automático de investidores no dossiê de cada target (aba M&A): os investidores da base pontuados pela tese (matching) e pela atividade recente (interações nos últimos 90 dias, outros targets do mesmo setor, propostas já feitas), junto com os consolidadores listados do setor e as gestoras de private equity que ainda não estão na base. Cada nome vem com o porquê; um toque indica o investidor ou cadastra o candidato de mercado e já indica.
 - Gatilhos de venda: temperatura de 0 a 100 (quente, morno, frio) com os sinais que costumam anteceder uma venda: idade da empresa (sucessão), sócio único ou empresa familiar, endividamento alto, queda de margem ou de receita, crescimento que consome caixa, tributos em atraso e parcelamentos, setor em consolidação, recuperação judicial, situação cadastral irregular, notícias sobre os sócios e contato parado. Os 10 mais quentes aparecem no topo da Prospecção; a temperatura aparece no cartão e no dossiê do target.

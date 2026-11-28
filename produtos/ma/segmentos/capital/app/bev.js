@@ -35,6 +35,15 @@
     if ((m = t.match(/\b([1-4])t[\s\/.\-_]*((?:19|20)?\d{2})\b/))) return `${m[2].length === 2 ? "20" + m[2] : m[2]}-${String(+m[1] * 3).padStart(2, "0")}`; /* 3T25 */
     if ((m = t.match(/(?:^|[^\d])((?:19|20)\d{2})(?:[^\d]|$)/))) return `${m[1]}-12`;
     return ""; }
+  const ANO_MAX = new Date().getFullYear() + 1;
+  const CAB_OK = /^(descri|conta|contas|rubrica|item|r\$|valores|em (r\$|milhares|reais)|periodo|exercicio|ano|data|saldo|balanco|balanco patrimonial|demonstra|dre|consolidado|controladora|notas?|ref|realizado|historico|acumulado|em \d|mes|competencia|base|31|30|28|29|ativo|passivo|patrimonio|resultado|fluxo|dfc|bp\b|em milhares|av\b|ah\b|%|av ?%|ah ?%|var|\d{2,4} ?[ep]\b|proj|orc|budget|ltm|nota)/;
+  function perCab(v){ const t = String(v ?? "").trim(); if (!t) return "";
+    if (/\d{2,4}\s*[ep]\b|\bproj|orcad|orcament|budget|estimad|previs|\bmeta\b|\bltm\b|\bav\b|\bah\b|%|var/i.test(t)) return ""; /* projeção, LTM, análise vertical ou variação */
+    if (typeof v === "number" || /^\d+([.,]\d+)?$/.test(t)){ const x = +t.replace(",", ".");
+      if (Number.isInteger(x) && x >= 1995 && x <= ANO_MAX) return `${x}-12`;
+      if (Number.isInteger(x) && x > 34700 && x < 47900){ const d = new Date(Date.UTC(1899, 11, 30) + x * 864e5), dm = new Date(d.getTime() + 864e5); if (dm.getUTCDate() === 1) return d.toISOString().slice(0, 7); } /* data do Excel só se for o último dia do mês */
+      return ""; }
+    const p = perDe(t); if (!p) return ""; const y = +p.slice(0, 4); return y >= 1995 && y <= ANO_MAX ? p : ""; }
   const periodoDe = per => ({ini:`${per.slice(0, 4)}-01-01`, fim:ultimoDia(per.slice(0, 4), per.slice(5, 7))});
 
   /* ---------- tipos de aba ---------- */
@@ -59,9 +68,14 @@
   /* demonstração em colunas: rótulos numa coluna, um período por coluna */
   function lerDemonstracao(nome, rows, perArq){
     const R = rows.map(r => (r || []).map(c => c ?? ""));
+    /* cabeçalho dos períodos: só uma linha de títulos (rótulo vazio ou "Descrição", "Conta", "R$"…), nunca uma linha de valores.
+       Número só vale como período se for um ano plausível ou uma data de fim de mês do Excel; projeções (2027E, orçamento) ficam de fora */
     let hi = -1, cols = [];
-    for (let i = 0; i < Math.min(25, R.length) && hi < 0; i++){ const c = []; R[i].forEach((v, j) => { const p = perDe(v); if (p && j > 0) c.push({j, per:p, rot:String(v)}); });
-      if (c.length >= 1 && R.slice(i + 1, i + 30).filter(r => c.some(x => num(r[x.j]) != null)).length >= 5) { hi = i; cols = c; } }
+    for (let i = 0; i < Math.min(30, R.length) && hi < 0; i++){ const row = R[i], c = [], txt = row.filter(v => /[a-z]/i.test(String(v)) && !perCab(v)).map(nrm);
+      if (txt.some(t => !CAB_OK.test(t))) continue;
+      row.forEach((v, j) => { const p = perCab(v); if (p && j > 0 && !c.some(x => x.per === p)) c.push({j, per:p, rot:String(v)}); });
+      if (!c.length || c.length > 24) continue;
+      if (R.slice(i + 1, i + 40).filter(r => c.some(x => num(r[x.j]) != null)).length >= 5){ hi = i; cols = c; } }
     if (hi < 0) return null;
     /* unidade da planilha: R$ mil (milhares) ou R$ milhões, pelo título ou pelo cabeçalho */
     const topo = nrm(R.slice(0, hi + 1).map(r => r.join(" ")).join(" ") + " " + nome), esc = /r\$ ?mil\b|em milhares|\(mil\)|r\$ ?000|\bmr\$|em r\$ mil/.test(topo) ? 1e3 : /r\$ ?mi\b|r\$ ?milh|em milh|\(mm\)|r\$ ?mm\b/.test(topo) ? 1e6 : 1;
@@ -71,6 +85,7 @@
     /* colunas repetidas do mesmo período (ex.: valor e %): fica a primeira com números grandes */
     const usa = []; cols.forEach(c => { const vals = corpo.map(r => num(r[c.j])).filter(v => v != null); if (!vals.length) return; const grandes = vals.filter(v => Math.abs(v) > 1.5).length; if (grandes < vals.length * .5) return; if (usa.some(u => u.per === c.per)) return; usa.push(c); });
     if (!usa.length) return null;
+    usa.sort((a, b) => a.per.localeCompare(b.per)); if (usa.length > 16) usa.splice(0, usa.length - 16); /* no máximo os 16 períodos mais recentes */
     const L = []; let sec = "", cab = true;
     corpo.forEach(r => { const rot = String(r[lc] || "").trim(); if (!rot || /%|^av\b|^ah\b|analise (vertical|horizontal)|indicador/.test(nrm(rot))) { if (rot){ sec = secaoDe(rot, sec); cab = true; } return; }
       sec = secaoDe(rot, sec); const v = usa.map(c => num(r[c.j])); if (v.every(x => x == null)){ cab = true; return; } L.push({rot, sec, v:v.map(x => (x || 0) * esc), ini:cab}); cab = false; });
@@ -103,7 +118,9 @@
         else v = /^\(-\)|^\(\s*-\s*\)|\(-\)$/.test(l.rot.trim()) && x > 0 ? -x : x;
         (porPer[c.per] = porPer[c.per] || []).push([cod, l.rot, r2(v), g]); }); });
     const dfc = tp === "dfc" ? Object.fromEntries(usa.map((c, j) => [c.per, folhas.map(l => [l.rot, l.v[j]]).filter(x => x[1]).slice(0, 80)])) : null;
-    return {aba:nome, tipo:tp, porPer, dfc, periodos:usa.map(c => c.per), linhas:L.length, subtotais:ehSub.filter(Boolean).length, unidade:esc === 1e3 ? "R$ mil" : esc === 1e6 ? "R$ mi" : "R$"};
+    const chk = {}; L.forEach((l, i) => { if (!ehSub[i]) return; const t = nrm(l.rot), k = /^ebitda|^lajida/.test(t) ? "eb" : /^receita (operacional )?liquida/.test(t) ? "rec" : /^lucro liquido|^resultado liquido|^lucro \(prejuizo\) liquido|^prejuizo liquido/.test(t) ? "ll" : /^total do ativo|^ativo total/.test(t) ? "AT" : "";
+      if (k) usa.forEach((c, j) => { (chk[c.per] = chk[c.per] || {})[k] = l.v[j]; }); });
+    return {aba:nome, tipo:tp, porPer, dfc, chk, periodos:usa.map(c => c.per), linhas:L.length, subtotais:ehSub.filter(Boolean).length, unidade:esc === 1e3 ? "R$ mil" : esc === 1e6 ? "R$ mi" : "R$"};
   }
 
   /* razão: data, histórico, débito/crédito (ou valor com D/C), conta na coluna ou no cabeçalho de cada bloco */
@@ -202,16 +219,19 @@
         if (Object.keys(d.porPer).length){ dem.push(d); abas[nome] = `${d.tipo === "dre" ? "DRE" : d.tipo === "bp" ? "balanço" : "demonstrações"} em colunas · ${d.periodos.length} período(s), ${d.subtotais} subtotal(is) ignorado(s)${d.unidade !== "R$" ? `, valores em ${d.unidade} convertidos` : ""}`; continue; } }
       abas[nome] = "sem contas reconhecidas (ignorada)"; }
     /* junta balanço e DRE do mesmo período (abas diferentes) */
-    const porPer = {}; dem.forEach(d => Object.entries(d.porPer).forEach(([per, contas]) => { const o = porPer[per] = porPer[per] || {contas:[], abas:[]};
+    const porPer = {}; dem.forEach(d => Object.entries(d.porPer).forEach(([per, contas]) => { const o = porPer[per] = porPer[per] || {contas:[], abas:[], chk:{}}; Object.assign(o.chk, d.chk?.[per] || {});
       const secs = new Set(contas.map(c => String(c[0])[0])); o.contas = [...o.contas.filter(c => !secs.has(String(c[0])[0])), ...contas]; o.abas.push(d.aba); }));
-    const multi = [];
+    const multi = [], alertas = [], conf = [];
     bal.sort((a, b) => a.per.localeCompare(b.per)).forEach(b => multi.push({periodo:periodoDe(b.per), contas:b.contas, tipo:"balancete", fonte:`aba ${b.aba}`, aba:b.aba}));
     Object.entries(porPer).sort((a, b) => a[0].localeCompare(b[0])).forEach(([per, o]) => { const contas = o.contas.slice(), dre = contas.filter(c => /^3/.test(c[0]));
       if (dre.length && contas.some(c => /^[12]/.test(c[0]))){ const r0 = -dre.reduce((x, c) => x + c[2], 0); if (Math.abs(r0) > .01) contas.push(["2.99", "(−) Resultado do período já incluído no patrimônio líquido do balanço encerrado", r2(r0), "pl"]); }
-      multi.push({periodo:periodoDe(per), contas, tipo:"balanco", fonte:`aba ${o.abas.join(" + ")}`, aba:o.abas.join(" + ")}); });
+      multi.push({periodo:periodoDe(per), contas, tipo:"balanco", fonte:`aba ${o.abas.join(" + ")}`, aba:o.abas.join(" + ")});
+      /* conferência: o que o sistema calculou × os totais escritos na planilha */
+      try{ const K = D().calc({contas, meses:+per.slice(5, 7) || 12}), f = 12 / (+per.slice(5, 7) || 12), cmp = [["eb", "EBITDA", K.ebitda / f], ["rec", "Receita líquida", K.recLiq / f], ["ll", "Lucro líquido", K.ll / f], ["AT", "Ativo total", K.AT]];
+        cmp.forEach(([k, rot, v]) => { const x = o.chk[k]; if (x == null || !isFinite(v)) return; if (Math.abs(x - v) > Math.max(1000, Math.abs(x) * .01)) alertas.push(`${per.split("-").reverse().join("/")}: ${rot} da planilha ${D().mi(x)} × calculado ${D().mi(v)} (confira a classificação das contas)`); else conf.push(per); }); }catch(e){} });
     const lanc = razoes.flatMap(r => r.lanc), razao = lanc.length ? {abas:razoes.map(r => r.aba), fim:razoes.map(r => r.fim).sort().pop() || perArq, analise:gastosNaoUsuais(lanc), saldos:saldosRazao(lanc)} : null;
     if (!multi.length && !razao) return null;
-    return {multi, abas, dfc, razao, nAbas:nomes.length};
+    return {multi, abas, dfc, razao, nAbas:nomes.length, alertas, conferidos:[...new Set(conf)]};
   }
   /* saldo do razão por conta (movimento do período ou último saldo informado) */
   function saldosRazao(lanc){ const o = {}; lanc.forEach(l => { if (!l.cod) return; const x = o[l.cod] = o[l.cod] || {conta:l.conta, mov:0, saldo:null}; x.mov += l.v; if (l.saldo != null) x.saldo = l.saldo; }); return o; }
@@ -220,5 +240,5 @@
       const dif = Math.abs(Math.abs(doRazao) - Math.abs(c[2])); if (dif > Math.max(100, Math.abs(c[2]) * .005)) out.push({cod, conta:x.conta || c[1], razao:r2(doRazao), balancete:c[2], dif:r2(dif)}); });
     return out.sort((a, b) => b.dif - a.dif).slice(0, 40); }
 
-  window.KT_BEV = {NAO_USUAL, analisar, perDe, lerDemonstracao, lerRazao, gastosNaoUsuais, compara, resumo, txtDif, conflitos, divergencias, escolher, confrontaRazao, saldosRazao, num};
+  window.KT_BEV = {perCab, ANO_MAX, NAO_USUAL, analisar, perDe, lerDemonstracao, lerRazao, gastosNaoUsuais, compara, resumo, txtDif, conflitos, divergencias, escolher, confrontaRazao, saldosRazao, num};
 })();

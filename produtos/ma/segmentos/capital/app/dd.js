@@ -68,7 +68,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
     }
     if (h(/deduc|devoluc|abatiment|cancelament|(impostos?|tributos?) (sobre|incidentes)|\b(icms|pis|cofins|iss|ipi|simples nacional)\b.*(venda|fatur|servic|receita)|^\(-\)\s*(icms|pis|cofins|iss|ipi|simples)\b/)) return "deducoes";
     if (h(/(receita|rendimento|ganho)s?.*(financeir|aplicac)|juros (ativos|recebidos)|juros.{0,12}ativ|variacao cambial ativa|descontos obtidos/)) return "recFin";
-    if (h(/irpj|csll|imposto de renda|contribuicao social sobre o lucro/)) return "ir";
+    if (h(/irpj|csll|imposto de renda|contribuicao social sobre o lucro|^ir\b|\bir ?\/ ?cs(ll)?\b|\bir e cs(ll)?\b|provisao para (o )?(ir|imposto de renda)|impostos? sobre o lucro|tributos sobre o lucro/)) return "ir";
     if (h(/nao operaciona|outros resultados nao operac/)) return "naoOp";
     if (h(/venda de (imobiliz|ativo)|alienacao|ganho de capital|indeniza|baixa de imobiliz|nao recorrent|eventua|extraordinar/)) return "naoRec";
     if (h(/outras (receitas|despesas)/)) return "outrasOp";
