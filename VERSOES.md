@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.30 — 2026-11-28 · Painel do mandato, ponte de valor e red flags
+- Painel do mandato no dossiê do target (aba M&A): nove etapas da prospecção ao fechamento (prospecção, NDA, mandato, documentos, Due Diligence, valuation, investidores, propostas, SPA), calculadas com o que já está no sistema, percentual concluído, próxima ação com o botão "Ir agora" e a lista do que mais falta. Nada a preencher.
+- Ponte de valor: EBITDA reportado → ajustes com OK → EBITDA ajustado × múltiplo implícito → enterprise value (meio da faixa) → dívida líquida ajustada → equity value, com o efeito potencial dos ajustes ainda sem OK. No painel do mandato e na Síntese do valuation.
+- Red flags: pontos da Due Diligence, contingências, versões divergentes e jurídico numa lista só, com gravidade e efeito no valor em R$ mi (ajuste de EBITDA × múltiplo implícito e ajuste de dívida; contingências pelo valor qualificado). Botão "PDF de uma página" com a ponte de valor e os pontos, para a negociação.
+
 ## v3.29 — 2026-11-28 · Planilhas completas (BEV), confronto entre fontes e gastos não usuais
 - Planilha com várias abas (ex.: BEV): todas as abas são lidas. Balancetes (código, descrição, saldo) viram balancetes; balanço e DRE em colunas (um período por coluna: 31/12/2024, dez/24, 2024, 9M25, 1S25, 3T25) viram as demonstrações de cada período, sem os subtotais (pelo nome e porque somam um bloco inteiro de linhas); valores em R$ mil ou R$ milhões são convertidos pelo título; fluxo de caixa fica guardado como referência; abas de percentuais são ignoradas; aba de razão vai para a análise de gastos.
 - Mesma data-base com números diferentes (balancete × BEV × ECF × ECD): o sistema não duplica nem substitui. Mantém a versão em uso, guarda a outra e pergunta qual usar no sininho dos documentos ("Escolher a base de análise", com ativo, PL, receita, EBITDA e lucro lado a lado). Balancete igual a um já importado não entra de novo.
