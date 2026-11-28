@@ -1,8 +1,8 @@
-# KinseyTec – M&A · tutorial para republicar (versão 3.30)
+# KinseyTec – M&A · tutorial para republicar (versão 3.31)
 
 O sistema já está publicado. Republicar **substitui** a versão no ar e **não apaga nenhum dado**: empresas, documentos, balancetes, análises e usuários continuam. Tempo: cerca de 10 minutos, tudo no navegador.
 
-Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.30.zip; não envie o pacote inteiro, só este arquivo).
+Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.31.zip; não envie o pacote inteiro, só este arquivo).
 
 ## Seus dados ficam guardados (o que a publicação troca e o que não troca)
 | O que | Onde fica | Na publicação |
@@ -49,7 +49,7 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma
 
 5. Pronto quando aparecer **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo.
 
-## Importante nesta versão (3.30, inclui as versões 3.03 a 3.29)
+## Importante nesta versão (3.31, inclui as versões 3.03 a 3.30)
 Esta versão corrige o problema de os documentos não serem reconhecidos nem analisados no sistema publicado. **As funções precisam ser publicadas junto** (o comando de deploy acima já publica tudo): a leitura dos arquivos agora passa por uma função nova do servidor, chamada **lerArquivo**. Se o deploy das funções falhar, me envie a mensagem: sem ela, a análise automática continua sem conseguir abrir os documentos guardados.
 
 **Assinatura:** as funções só rodam no plano Blaze; confira em Firebase › Uso e faturamento (passo 1 do tutorial "Resolver a leitura automática dos documentos"). O que acontecia:
@@ -62,6 +62,10 @@ Esta versão corrige o problema de os documentos não serem reconhecidos nem ana
 echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebaseapp.com","https://kinsey-capital-ma.web.app","https://kinsey-capital-ma.firebaseapp.com"],"method":["GET"],"maxAgeSeconds":3600}]' > cors.json && gcloud storage buckets update gs://$(gcloud storage buckets list --project kinsey-capital-ma --format="value(name)" | grep -E "firebasestorage.app|appspot.com" | head -1) --cors-file=cors.json
 ```
 (Se o sistema for acessado por outro domínio, me avise para incluir. Com este passo a leitura funciona mesmo se a função do servidor falhar.)
+
+## Ranking de investidores e gatilhos de venda
+- No dossiê do target (aba M&A), **Investidores para este target** lista os 10 melhores: os da base pela tese e pela atividade recente, e os consolidadores listados e gestoras ainda fora da base. Toque em **Indicar** (ou **Cadastrar e indicar**).
+- Na **Prospecção**, o quadro **Gatilhos de venda** mostra os 10 targets com mais sinais de venda (temperatura de 0 a 100) e o motivo de cada um.
 
 ## Painel do mandato, ponte de valor e red flags
 - No dossiê de cada target (aba M&A), o **Painel do mandato** mostra as etapas concluídas, a próxima ação (botão **Ir agora**) e o que mais falta.

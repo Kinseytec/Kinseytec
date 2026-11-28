@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.31 — 2026-11-28 · Ranking de investidores e gatilhos de venda
+- Ranking automático de investidores no dossiê de cada target (aba M&A): os investidores da base pontuados pela tese (matching) e pela atividade recente (interações nos últimos 90 dias, outros targets do mesmo setor, propostas já feitas), junto com os consolidadores listados do setor e as gestoras de private equity que ainda não estão na base. Cada nome vem com o porquê; um toque indica o investidor ou cadastra o candidato de mercado e já indica.
+- Gatilhos de venda: temperatura de 0 a 100 (quente, morno, frio) com os sinais que costumam anteceder uma venda: idade da empresa (sucessão), sócio único ou empresa familiar, endividamento alto, queda de margem ou de receita, crescimento que consome caixa, tributos em atraso e parcelamentos, setor em consolidação, recuperação judicial, situação cadastral irregular, notícias sobre os sócios e contato parado. Os 10 mais quentes aparecem no topo da Prospecção; a temperatura aparece no cartão e no dossiê do target.
+
 ## v3.30 — 2026-11-28 · Painel do mandato, ponte de valor e red flags
 - Painel do mandato no dossiê do target (aba M&A): nove etapas da prospecção ao fechamento (prospecção, NDA, mandato, documentos, Due Diligence, valuation, investidores, propostas, SPA), calculadas com o que já está no sistema, percentual concluído, próxima ação com o botão "Ir agora" e a lista do que mais falta. Nada a preencher.
 - Ponte de valor: EBITDA reportado → ajustes com OK → EBITDA ajustado × múltiplo implícito → enterprise value (meio da faixa) → dívida líquida ajustada → equity value, com o efeito potencial dos ajustes ainda sem OK. No painel do mandato e na Síntese do valuation.
