@@ -61,3 +61,14 @@ Metodologia: [segmentos/corporativo/fb/ESG_METODOLOGIA.md](segmentos/corporativo
 - O risco típico do setor da cadeia (esg.js) usa o padrão multissetor; o setor SASB escolhido na aba ESG entra na
   materialidade da empresa.
 - Fatores de emissão nunca ficam no código: são carregados na tabela de fatores, com fonte, ano e versão.
+
+## Skill "KinseyTec ESG e Sustentabilidade" (versão com a etapa 1)
+
+A skill recomenda criar o ESG num repositório próprio (`kinseytec-esg`), separado dos sistemas de commodities, a
+partir do roteiro de 10 etapas. Neste repositório único da plataforma, o ESG está em `produtos/esg/` e já cobre o
+roteiro: identidade e abas, perfil e perímetro, catálogo e coleta, materialidade, GEE, riscos climáticos, governança e
+B3, métricas e metas, índices e relatório com versão congelada. Diferenças em relação ao roteiro da skill: o relatório
+sai em PDF (sem PowerPoint), as unidades do perímetro ficam no cadastro da cadeia e há uma empresa por cliente.
+Lições da etapa 1 aplicadas: chave própria do modo local, rótulos curtos no celular, `#b-jur` preservado ao esconder
+abas, ids únicos nos estilos injetados.
+

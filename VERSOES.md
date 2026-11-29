@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.42 — 2026-11-29 · Lições da skill ESG (etapa 1) aplicadas
+- Modo local com chave própria por produto (kinseytec-esg-v1 e kinseytec-esg-sust-v1): os dados de demonstração do ESG não se misturam com os sistemas de cadeias nem entre os dois ESG no mesmo navegador.
+- Flags com rótulo curto no celular (E, S, G, Materialid., Relatórios, Dados), trocado por matchMedia.
+- A etapa 1 da nova versão da skill (identidade, abas, perfil da empresa, requisitos do catálogo, exemplos) já estava coberta pelas versões 3.38 a 3.41; o catálogo de normas da skill não mudou.
+
 ## v3.41 — 2026-11-29 · Flags E, S, G, Materialidade e Relatórios; estudos de viabilidade econômica; norma do relatório
 - Tela ESG organizada em flags: Painel · **E · Ambiental** (visão ambiental, Clima e GEE) · **S · Social** (visão social) · **G · Governança** (visão de governança, Governança e B3, Financeiro e valuation, Viabilidade econômica) · **Materialidade** · **Relatórios** (relatório e índices) · Dados da empresa (Empresa, Documentos, Coleta, Links e respostas).
 - Visão de cada pilar: notas da empresa e da cadeia, red flags e plano de ação, temas do pilar na materialidade, perguntas do diagnóstico (respondidas ali), indicadores, requisitos das normas com situação, documentos, fornecedores com pior nota no pilar e normas vigentes; relatório do pilar em PDF. A flag G mostra também conselho, valuation e viabilidade.

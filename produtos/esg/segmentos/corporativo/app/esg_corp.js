@@ -10,6 +10,10 @@
    Este arquivo: modo e perfil da empresa, notas (empresa 60% + cadeia 40%, máximo 59 com red flag alta), red flags,
    abas internas (os outros módulos esgc_*.js se registram em ESGC.aba) e o pacote "kinseytec-esg-cadeia" do M&A.
    Documentos de configuração por cliente: esg_empresa, esg_mat, esg_coleta, esg_ghg. Catálogo em esgc_catalogo.js. */
+/* dados do modo local com chave própria: não mistura com os sistemas de cadeias (nem um ESG com o outro) no mesmo navegador */
+(() => { if (typeof Store === "undefined") return; const LK = /Sustentabilidade/i.test(typeof SEG_NOME !== "undefined" ? SEG_NOME : "") ? "kinseytec-esg-sust-v1" : "kinseytec-esg-v1";
+  Store.loadLocal = function(){ try{ this.local = JSON.parse(localStorage.getItem(LK)) || {}; }catch(e){ this.local = {}; } COLS.forEach(c => this.local[c] ||= {}); };
+  Store.saveLocal = function(){ try{ localStorage.setItem(LK, JSON.stringify(this.local)); }catch(e){ toast("Armazenamento local cheio: remova evidências antigas."); } }; })();
 const ESGC = (() => {
   if (typeof ESG === "undefined" || !ESG.fornecedor || typeof ESGCAT === "undefined") return null;
   const PESO_CADEIA = .4, TETO_ALTO = 59, dig = v => String(v || "").replace(/\D/g, "");
@@ -126,9 +130,9 @@ const ESGC = (() => {
   function render(){
     const host = $("#esgc"); if (!host) return; const op = opcoes(), vis = ABAS.filter(a => !a.so || a.so === op.porte);
     if (!vis.some(a => a.id === atual)) atual = "painel";
-    const cli = CLI(), pt = PORTES[op.porte], fl = flagDe(atual), subs = vis.filter(a => flagDe(a.id) === fl).sort((a, b) => { const L = FLAGS.find(f => f[0] === fl)[3]; return (L.indexOf(a.id) + 1 || 99) - (L.indexOf(b.id) + 1 || 99) || (a.ordem || 50) - (b.ordem || 50); });
+    const cli = CLI(), pt = PORTES[op.porte], fl = flagDe(atual), curto = matchMedia("(max-width: 640px)").matches, subs = vis.filter(a => flagDe(a.id) === fl).sort((a, b) => { const L = FLAGS.find(f => f[0] === fl)[3]; return (L.indexOf(a.id) + 1 || 99) - (L.indexOf(b.id) + 1 || 99) || (a.ordem || 50) - (b.ordem || 50); });
     host.innerHTML = `<div class="head" style="margin-bottom:0"><div><div class="eyebrow">ESG e sustentabilidade · ${esc(pt[0])}</div><h2>${esc(cli.nome)}</h2><p class="sub">${cli.doc ? `CNPJ ${esc(cli.doc)} · ` : ""}${esc(cli.local)}${cfg().porte ? "" : " · modo sugerido automaticamente (escolha em Dados da empresa › Empresa)"}</p></div></div>
-      <div class="esg-flags" role="tablist">${FLAGS.filter(f => vis.some(a => flagDe(a.id) === f[0])).map(([k, n, c]) => `<button type="button" role="tab" data-esgflag="${k}" aria-selected="${k === fl}" style="--fc:${c}">${esc(n)}</button>`).join("")}</div>
+      <div class="esg-flags" role="tablist">${FLAGS.filter(f => vis.some(a => flagDe(a.id) === f[0])).map(([k, n, c]) => `<button type="button" role="tab" data-esgflag="${k}" aria-selected="${k === fl}" style="--fc:${c}" title="${esc(n)}">${esc(curto ? ({painel: "Painel", E: "E", S: "S", G: "G", mat: "Materialid.", rel: "Relatórios", dados: "Dados"})[k] : n)}</button>`).join("")}</div>
       ${subs.length > 1 ? `<div class="filters" style="flex-wrap:wrap;margin-top:-4px">${subs.map(a => `<button type="button" class="fbtn" data-esgab="${a.id}" aria-pressed="${a.id === atual}">${esc(a.nome)}</button>`).join("")}</div>` : ""}<div id="esgc-corpo" style="display:flex;flex-direction:column;gap:16px"></div>`;
     $$("[data-esgflag]", host).forEach(b => b.onclick = () => { const f = b.dataset.esgflag, L = vis.filter(a => flagDe(a.id) === f).sort((x, y) => { const O = FLAGS.find(q => q[0] === f)[3]; return (O.indexOf(x.id) + 1 || 99) - (O.indexOf(y.id) + 1 || 99) || (x.ordem || 50) - (y.ordem || 50); }); if (L.length){ atual = L[0].id; render(); } });
     $$("[data-esgab]", host).forEach(b => b.onclick = () => { atual = b.dataset.esgab; render(); });
