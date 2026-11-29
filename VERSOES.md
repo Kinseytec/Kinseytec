@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.37 — 2026-11-29 · Análise de risco da materialidade e relatório ESG em Relatórios
+- Análise de risco da materialidade automática: índice de risco de 0 a 100 por tema (60% impacto + 40% relevância financeira; alto a partir de 60, médio a partir de 35), com os motivos (endereço e setor, red flags das cadeias, lacunas do questionário de práticas e evidências do dossiê), a ação de gestão e a recomendação para o contrato. Risco ESG do target = o maior índice.
+- Aba ESG: matriz de materialidade consolidada da carteira (desenhada), temas que mais pesam e mapa de calor targets × temas, com o botão do relatório da carteira. Dossiê do target (aba Risco): análise dos temas de risco médio e alto.
+- Relatórios: novo grupo "ESG e materialidade" com o Relatório ESG e materialidade do target (com a matriz desenhada e a análise de risco) e o Relatório ESG da carteira (matriz consolidada, mapa de risco e materialidade de cada target com risco médio ou alto). O relatório de Due Diligence recebe a mesma análise na seção ESG.
+
 ## v3.36 — 2026-11-29 · Menu: aba "ESG"
 - A aba do menu passa a se chamar só "ESG" (a dica ao passar o mouse continua "ESG e sustentabilidade"). Conteúdo da aba sem mudança.
 

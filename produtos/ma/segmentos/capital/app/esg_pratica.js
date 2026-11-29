@@ -117,6 +117,7 @@ if (typeof ESGMA !== "undefined" && ESGMA.avaliar && window.KT_DD) (() => {
     P.h2("Risco ESG pelo endereço e pelo setor"); R.L.length ? R.L.forEach(x => P.para(`• ${x.txt} (${TEMA[x.t]})`, {size:9})) : P.para("Endereço e setor sem risco ESG típico relevante.", {size:9});
     P.h2("Matriz de materialidade"); tabP(P, ["Tema", "Pilar", "Impacto (0-5)", "Financeiro (0-5)", "Quadrante"], R.M.map(m => [m.nome, m.p, String(m.impacto).replace(".", ","), String(m.fin).replace(".", ","), m.q]), [.34, .08, .16, .16, .26]);
     P.para("Impacto: riscos apurados no dossiê, endereço, setor e lacunas de prática. Financeiro: exigência dos investidores que pedem ESG e exposição do setor. Material: impacto ou financeiro a partir de 2,5.", {size:8});
+    if (window.KT_ESGM) KT_ESGM.secaoPdf(P, s); /* análise de risco da materialidade, com a matriz desenhada */
     P.h2("Red flags ESG e recomendações para o contrato"); a.flags.length ? tabP(P, ["Nível", "Red flag", "Recomendação"], a.flags.map(f => [f.lvl === "alto" ? "alta" : "atenção", f.txt, ESGMA.recomendacoes({flags:[f]})[0] || ""]), [.1, .45, .45]) : P.para("Nenhuma red flag ESG.", {size:9});
     P.h2("Práticas ESG (questionário)"); const A = s.esgQ || {}, rot = {sim:"Sim", parcial:"Parcial", nao:"Não", na:"Não se aplica"};
     tabP(P, ["Pilar", "Pergunta", "Resposta"], Q.map(([id, t, txt]) => [PIL[t], txt, rot[A[id]?.v] || "não respondida"]), [.08, .74, .18]);
