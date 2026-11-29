@@ -12,7 +12,9 @@
    Documentos de configuração por cliente: esg_empresa, esg_mat, esg_coleta, esg_ghg. Catálogo em esgc_catalogo.js. */
 /* dados do modo local com chave própria: não mistura com os sistemas de cadeias (nem um ESG com o outro) no mesmo navegador */
 (() => { if (typeof Store === "undefined") return; const LK = /Sustentabilidade/i.test(typeof SEG_NOME !== "undefined" ? SEG_NOME : "") ? "kinseytec-esg-sust-v1" : "kinseytec-esg-v1";
-  Store.loadLocal = function(){ try{ this.local = JSON.parse(localStorage.getItem(LK)) || {}; }catch(e){ this.local = {}; } COLS.forEach(c => this.local[c] ||= {}); };
+  Store.loadLocal = function(){ try{ this.local = JSON.parse(localStorage.getItem(LK)) || {}; }catch(e){ this.local = {}; } COLS.forEach(c => this.local[c] ||= {});
+    /* demonstração já aberta antes: acrescenta só as configurações de exemplo novas (nada do que foi editado é trocado) */
+    if (Object.keys(this.local.suppliers).length) (window.SEED || []).forEach(([c, id, body]) => { if (c === "config" && !this.local.config[id]) this.local.config[id] = body; }); };
   Store.saveLocal = function(){ try{ localStorage.setItem(LK, JSON.stringify(this.local)); }catch(e){ toast("Armazenamento local cheio: remova evidências antigas."); } }; })();
 const ESGC = (() => {
   if (typeof ESG === "undefined" || !ESG.fornecedor || typeof ESGCAT === "undefined") return null;
