@@ -84,6 +84,7 @@ if (window.KT_DD) (() => {
       sec("Principais pontos e recomendações");
       tab(P, ["Riscos e contingências (MR$)", "Mínimo", "Máximo", "Avaliação"], EXg.map(({e, c}, i) => [`${i + 1}. ${e.titulo}`, fmtMil(c.min), fmtMil(c.max), AVAL[e.aval] || "NQ"]), [.58, .14, .14, .14]);
       const ach0 = L.filter(p => p.st === "achado").slice(0, 10); if (ach0.length){ P.h2("Achados dos procedimentos"); ach0.forEach(p => par(P, `• ${D.areaNome(p.area)} · ${p.titulo}: ${p.resultado}`, {size:9})); }
+      if (window.KT_ESGP) KT_ESGP.ddResumo(P, s);
       par(P, "Resumo para apresentação. O relatório completo traz carta, limitações, decadência, grupo econômico, balanço reclassificado, capital de giro, dívida líquida, procedimentos por área e equipe.", {size:8.5, color:[90,101,120]});
       await rptSave(P.out(`Due Diligence (resumo) · ${s.nome}`, T(`Kinsey · Due Diligence (resumo) · ${cod} · data-base ${br(b.dataBase)} · confidencial`)), R.arq(s, "due_diligence_resumo", "pdf"), "application/pdf"); return; }
     sec("Mensagem importante a pessoas não autorizadas");
@@ -136,6 +137,7 @@ if (window.KT_DD) (() => {
       const ex = EX.filter(x => ars.includes(x.e.area)); if (ex.length){ sub("Exposições"); ex.forEach(({e, c}) => { P.ensure(70); P.h2(T(`${e.titulo} · ${AVAL[e.aval] || "NQ"}`)); par(P, e.obs || "", {size:9.5}); par(P, `Principal MR$ ${e.principal ? n2(+e.principal) : "NQ"} · mínimo ${fmtMil(c.min)} · máximo ${fmtMil(c.max)} · qualificado ${fmtMil(c.qual)} (MR$)`, {size:9, color:[90,101,120]}); }); }
       sub("Procedimentos executados"); tab(P, ["Código", "Procedimento", "Resultado"], L.filter(p => p.area === area && p.tipo !== "Ajuste").map(p => [p.cod, p.titulo, `${p.st === "achado" ? "Achado" : p.st === "ok" ? "Sem achado" : p.st}: ${p.resultado}`]), [.12, .33, .55]); });
     if (window.KT_DDWB) KT_DDWB.impacto(P, s, per, {sec});
+    if (window.KT_ESGP) KT_ESGP.ddSecao(P, s, {sec}); /* ESG e sustentabilidade: práticas, materialidade, red flags e contrato */
     sec("Pontos e recomendações");
     const ach = L.filter(p => p.st === "achado"); tab(P, ["Item", "Área", "Descrição e recomendação"], ach.map((p, i) => [String(i + 1), D.areaNome(p.area), `${p.titulo}: ${p.resultado}`]), [.08, .14, .78]);
     if (!ach.length) par(P, "Sem pontos de recomendação registrados.");

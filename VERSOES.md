@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v3.35 — 2026-11-29 · ESG e sustentabilidade: práticas, endereço, materialidade, investidores e relatórios
+- Aba "ESG e sustentabilidade" (antes de Relatórios): todos os targets com local, nota de sustentabilidade, nota de práticas, temas materiais e investidores ESG aderentes; lista dos investidores que exigem ESG (tese ESG cadastrada ou estrangeiros, pelo padrão internacional: SFDR e Taxonomia da UE, Padrões de Desempenho do IFC) com quantos targets são aderentes.
+- Risco ESG pelo endereço e pelo setor: Amazônia Legal, Matopiba e Cerrado, semiárido (risco hídrico) e polos industriais, combinados com a atividade (CNAE): agro, extrativa, alimentos, química e metalurgia, energia e saneamento, construção, logística e saúde.
+- Questionário de práticas ESG no dossiê do target (aba Risco): 19 perguntas ligadas aos 6 temas (licença ambiental, emissões, metas, resíduos, água, origem livre de desmatamento, passivo ambiental, saúde e segurança, processos trabalhistas, diversidade, fornecedores, comunidades, LGPD, conselho, canal de denúncias, integridade, auditoria, relatório de sustentabilidade, partes relacionadas). Nota de práticas por pilar; nota de sustentabilidade = média da nota ESG consolidada e da nota de práticas (limitada a 59 com red flag alta).
+- Matriz de materialidade do target: impacto (riscos do dossiê, endereço, setor, lacunas de prática e red flags) × relevância financeira (exigência dos investidores que pedem ESG e exposição do setor), com os quadrantes.
+- Relatório de sustentabilidade (PDF) do target (sumário, pilares, cadeia monitorada, risco pelo endereço, materialidade, red flags e recomendações para o contrato, questionário e investidores) e do investidor (targets pela aderência ESG e resumo dos aderentes, pelo nome-código).
+- Relatório de Due Diligence: nova seção "ESG e sustentabilidade" no completo e resumo ESG no resumo. Investidor que exige ESG ganha o cartão de aderência na aba M&A do dossiê.
+
 ## v3.34 — 2026-11-29 · ESG dos targets (método das cadeias)
 - Nova aba ESG no menu (depois do Impairment): carteira de targets com nota consolidada, própria e da cadeia, cobertura e principal red flag; importação dos pacotes "kinseytec-esg-cadeia" exportados pelos sistemas de cadeias (ESG › Notas para M&A), ligados ao target pelo CNPJ do cliente.
 - Mesmo método ESG das cadeias (esg.js, cópia fiel): 6 temas (clima e biodiversidade, poluição, trabalho, comunidades, conduta, rastreabilidade), nota por pilar e nota = 35% E + 35% S + 30% G. Nota consolidada = 60% própria + 40% cadeia; com red flag alta, no máximo 59.

@@ -1,8 +1,8 @@
-# KinseyTec – M&A · tutorial para republicar (versão 3.34)
+# KinseyTec – M&A · tutorial para republicar (versão 3.35)
 
 O sistema já está publicado. Republicar **substitui** a versão no ar e **não apaga nenhum dado**: empresas, documentos, balancetes, análises e usuários continuam. Tempo: cerca de 10 minutos, tudo no navegador.
 
-Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.34.zip; não envie o pacote inteiro, só este arquivo).
+Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.35.zip; não envie o pacote inteiro, só este arquivo).
 
 ## Seus dados ficam guardados (o que a publicação troca e o que não troca)
 | O que | Onde fica | Na publicação |
@@ -49,7 +49,7 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma
 
 5. Pronto quando aparecer **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo.
 
-## Importante nesta versão (3.34, inclui as versões 3.03 a 3.33)
+## Importante nesta versão (3.35, inclui as versões 3.03 a 3.34)
 Esta versão corrige o problema de os documentos não serem reconhecidos nem analisados no sistema publicado. **As funções precisam ser publicadas junto** (o comando de deploy acima já publica tudo): a leitura dos arquivos agora passa por uma função nova do servidor, chamada **lerArquivo**. Se o deploy das funções falhar, me envie a mensagem: sem ela, a análise automática continua sem conseguir abrir os documentos guardados.
 
 **Assinatura:** as funções só rodam no plano Blaze; confira em Firebase › Uso e faturamento (passo 1 do tutorial "Resolver a leitura automática dos documentos"). O que acontecia:
@@ -67,6 +67,8 @@ echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebasea
 - Aba **ESG**: toque em **Importar notas das cadeias (.json)** e escolha os pacotes exportados pelos sistemas de cadeias. Cada pacote se liga ao target com o mesmo CNPJ do cliente da cadeia.
 - No dossiê do target (aba Risco), o cartão **ESG do target** mostra a nota, as red flags e as recomendações para o contrato.
 - No cadastro do investidor, a **Tese ESG** (nota mínima, exclusões e cadeia monitorada) tira do matching os targets fora da tese.
+- **Práticas e materialidade:** no dossiê do target (aba Risco), responda o **Questionário de práticas ESG** (19 perguntas). O sistema soma o risco pelo endereço e pelo setor, monta a matriz de materialidade e mostra os investidores que exigem ESG (tese ESG ou estrangeiros) com a aderência.
+- **Relatórios:** botão **Relatório de sustentabilidade (PDF)** no target e no investidor; o relatório de Due Diligence ganha a seção **ESG e sustentabilidade**.
 - Exportar e importar pacotes só com autorização do cliente da cadeia. A nota é pré-análise automática: não substitui diligência ambiental de campo.
 
 ## Ranking de investidores e gatilhos de venda
@@ -84,7 +86,7 @@ echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebasea
 - **Confronto entre fontes:** as divergências aparecem como ponto da Due Diligence, no procedimento "Confronto entre fontes".
 - **Gastos não usuais:** o razão (Excel com data, histórico, débito e crédito) e os lançamentos da ECD são analisados. Multas, indenizações, acordos, doações, sinistros, despesas de exercícios anteriores, custos da transação e lançamentos muito acima do padrão da conta vão para a Due Diligence; os não recorrentes viram sugestão de ajuste de EBITDA, que só vale depois do OK do consultor.
 - **Documentos já importados:** depois de publicar esta versão, abra a empresa e toque em **Analisar documentos**: tudo o que já está no dossiê é relido uma vez com o leitor novo.
-- **Conferência com a planilha (versão 3.34):** em cada período, receita líquida, EBITDA, lucro líquido e ativo total calculados são comparados com os totais da própria planilha. Se aparecer "Atenção", confira a classificação das contas indicadas. Períodos gravados errado pela leitura anterior (data-base futura, dezenas de exercícios) são retirados sozinhos ao tocar em **Analisar documentos**.
+- **Conferência com a planilha (versão 3.35):** em cada período, receita líquida, EBITDA, lucro líquido e ativo total calculados são comparados com os totais da própria planilha. Se aparecer "Atenção", confira a classificação das contas indicadas. Períodos gravados errado pela leitura anterior (data-base futura, dezenas de exercícios) são retirados sozinhos ao tocar em **Analisar documentos**.
 
 ## Documentos importados: como ficam guardados
 Todo arquivo importado fica no Storage do Firebase da Kinsey, separado por cliente, por empresa e pela natureza do documento, com a data e o nome original:

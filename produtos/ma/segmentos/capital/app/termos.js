@@ -39,7 +39,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
     aplica(document.body); obs.observe(document.body, {childList:true, subtree:true, characterData:true}); };
   if (document.body) liga(); else document.addEventListener("DOMContentLoaded", liga);
   /* PDFs e PowerPoints */
-  if (typeof KTPdf === "function"){ const _K = KTPdf; KTPdf = function(){ const P = _K.apply(this, arguments), tx = P.text; P.text = (x, y, s, ...r) => tx(x, y, troca(String(s ?? "")), ...r); return P; }; }
+  if (typeof KTPdf === "function"){ const _K = KTPdf; KTPdf = function(){ const P = _K.apply(this, arguments), tx = P.text; P.text = (x, y, s, ...r) => tx(x, y, P.semTermos ? String(s ?? "") : troca(String(s ?? "")), ...r); return P; }; } /* P.semTermos: trechos ESG (cadeia do cliente) saem como escritos */
   if (typeof ktPptx === "function"){ const _P = ktPptx; ktPptx = function(slides, title){ (slides || []).forEach(sl => (sl.sh || []).forEach(o => (o.p || []).forEach(q => { (Array.isArray(q.r) ? q.r : [q]).forEach(r => { if (r.t) r.t = troca(String(r.t)); }); }))); return _P(slides, troca(title || "")); }; }
   window.KT_TERMOS = {troca};
 })();
