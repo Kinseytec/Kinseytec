@@ -12,7 +12,7 @@ kinseytec-plataforma/
 ├── produtos/
 │   ├── cadeias/segmentos/       Cacau, Soja, Açaí, Gado, Café, Cobre e Metal
 │   ├── ma/                      M&A · Kinsey Capital (segmento capital)
-│   ├── esg/                     ESG · empresa e cadeia de suprimentos (segmento corporativo)
+│   ├── esg/                     ESG · corporativo (com cadeia) e sustentabilidade (somente ESG)
 │   └── fraudes/                 Fraudes e Investigações (em preparação)
 ├── ferramentas/
 │   ├── construir.py             gera qualquer sistema: núcleo + segmento
@@ -37,7 +37,7 @@ Requisitos: Python 3 com Pillow, Node.js 18+ e zip.
 python3 ferramentas/construir.py lista            # produtos e segmentos
 python3 ferramentas/construir.py cadeias todos    # todos os sistemas de cadeias
 python3 ferramentas/construir.py cadeias metal    # só o Cobre e Metal
-python3 ferramentas/construir.py esg corporativo  # KinseyTec – ESG
+python3 ferramentas/construir.py esg todos        # KinseyTec – ESG e ESG e Sustentabilidade
 ```
 
 Resultado em `dist/` (não vai para o repositório): `dist/cadeias/<segmento>/firebase/` pronto para

@@ -43,7 +43,7 @@ jobs:
       - name: Construir o M&A (confere se nada quebrou)
         run: python3 ferramentas/construir.py ma capital
       - name: Construir o ESG (confere se nada quebrou)
-        run: python3 ferramentas/construir.py esg corporativo
+        run: python3 ferramentas/construir.py esg todos
 
   publicar:
     needs: testar

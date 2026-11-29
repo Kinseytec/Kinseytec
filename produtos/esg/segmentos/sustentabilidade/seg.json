@@ -1,0 +1,379 @@
+{
+ "name": "KinseyTec – ESG e Sustentabilidade",
+ "file": "ESG_Sustentabilidade",
+ "projeto": "kinseytec-esg-sustentabilidade",
+ "base": "esg/corporativo",
+ "forbid": "cacau",
+ "pt": [
+  [
+   "Investigação das traders",
+   "Investigação dos fornecedores"
+  ],
+  [
+   ")} traders na base",
+   ")} fornecedores diretos na base"
+  ],
+  [
+   "traders na base",
+   "fornecedores diretos na base"
+  ],
+  [
+   "Endereço do local de extração (propriedade de origem)",
+   "Endereço da origem (fazenda, mina, fábrica ou unidade produtiva)"
+  ],
+  [
+   "Traders que vendem ao cliente contratante (N1), seus fornecedores (N2) e os produtores na origem (N3).",
+   "Fornecedores diretos da empresa (N1), os subfornecedores deles (N2) e as origens das matérias-primas (N3)."
+  ],
+  [
+   "Trader (vende ao cliente contratante)",
+   "Fornecedor direto (vende à empresa)"
+  ],
+  [
+   "Fornecedor de trader",
+   "Subfornecedor, terceirizado ou intermediário"
+  ],
+  [
+   "\"Produtor rural\"]",
+   "\"Origem: produtor, extração ou fabricante de insumo\"]"
+  ],
+  [
+   "(trader, fornecedor ou produtor)",
+   "(fornecedor direto, subfornecedor ou origem)"
+  ],
+  [
+   "N1 trader · N2 fornecedor da trader · N3 produtor",
+   "N1 fornecedor direto · N2 subfornecedor · N3 origem"
+  ],
+  [
+   "l===\"N1\"?\"Traders\":l===\"N2\"?\"Fornecedores\":\"Produtores\"",
+   "l===\"N1\"?\"Fornecedores diretos\":l===\"N2\"?\"Subfornecedores\":\"Origens\""
+  ],
+  [
+   "N1 · Traders",
+   "N1 · Fornecedores diretos"
+  ],
+  [
+   "N2 · Fornecedores",
+   "N2 · Subfornecedores"
+  ],
+  [
+   "N3 · Produtores",
+   "N3 · Origens"
+  ],
+  [
+   "Ex.: Trader Xingu Ltda",
+   "Ex.: Insumos Paulista Ltda"
+  ],
+  [
+   "s.uf===\"PA\")} no Pará",
+   "s.uf===\"SP\")} em São Paulo"
+  ],
+  [
+   " no Pará ·",
+   " em São Paulo ·"
+  ],
+  [
+   "\">Nº do CAR</label>",
+   "\">Nº do CAR ou da licença ambiental</label>"
+  ],
+  [
+   "`<dt>CAR</dt>",
+   "`<dt>CAR / licença</dt>"
+  ],
+  [
+   "Propriedade sem número do CAR informado",
+   "Origem sem CAR ou licença ambiental informado"
+  ],
+  [
+   "Área plantada com cacau (ha)",
+   "Área da unidade de origem (ha)"
+  ],
+  [
+   "Área de cacau",
+   "Área da origem"
+  ],
+  [
+   "Volume vendido comparado com área de cacau (CAR) × produtividade de referência em ${esc(s.uf||\"—\")}: ${ref} kg/ha (valor inicial, a calibrar com o cliente).",
+   "Volume fornecido comparado com a área da origem × capacidade de referência em ${esc(s.uf||\"—\")} (valor inicial, a calibrar com a empresa)."
+  ],
+  [
+   "Volume anual (t de cacau)",
+   "Volume anual comprado (t)"
+  ],
+  [
+   "Endereço de extração",
+   "Endereço da origem"
+  ],
+  [
+   "extração (propriedade de origem)",
+   "origem (unidade produtiva)"
+  ],
+  [
+   "KinseyTec – Cacau",
+   "KinseyTec – ESG e Sustentabilidade"
+  ],
+  [
+   "KINSEYTEC – CACAU",
+   "KINSEYTEC – ESG E SUSTENTABILIDADE"
+  ],
+  [
+   "KinseyTec_Cacau",
+   "KinseyTec_ESG_Sustentabilidade"
+  ],
+  [
+   "kinseytec-cacau",
+   "kinseytec-esg-sustentabilidade"
+  ],
+  [
+   "KinseyTec Cacau",
+   "KinseyTec ESG e Sustentabilidade"
+  ],
+  [
+   "– Cacau",
+   "– ESG e Sustentabilidade"
+  ],
+  [
+   "R$ por arroba (15 kg)",
+   "R$ por kg"
+  ],
+  [
+   "por arroba",
+   "por kg"
+  ],
+  [
+   "arroba",
+   "kg"
+  ],
+  [
+   "R$/@",
+   "R$/kg"
+  ],
+  [
+   "/@",
+   "/kg"
+  ],
+  [
+   "Cotações do cacau",
+   "Cotações de referência"
+  ],
+  [
+   "Cotação de referência do cacau",
+   "Cotação de referência"
+  ],
+  [
+   "Cacau<span",
+   "Mercado<span"
+  ],
+  [
+   "Cacau Brasil",
+   "Mercado"
+  ],
+  [
+   "cadeia de cacau",
+   "cadeia de suprimentos"
+  ],
+  [
+   "da cadeia do cacau",
+   "da cadeia de suprimentos"
+  ],
+  [
+   "do cacau",
+   "dos insumos"
+  ],
+  [
+   "Do cacau",
+   "Dos insumos"
+  ],
+  [
+   "no cacau",
+   "nos insumos"
+  ],
+  [
+   "ao cacau",
+   "aos insumos"
+  ],
+  [
+   " o cacau",
+   " os insumos"
+  ],
+  [
+   "O cacau",
+   "Os insumos"
+  ],
+  [
+   "de cacau",
+   "de insumos"
+  ],
+  [
+   "com cacau",
+   "com insumos"
+  ],
+  [
+   "cacau",
+   "insumos"
+  ],
+  [
+   "Cacau",
+   "Insumos"
+  ],
+  [
+   "Cocoa",
+   "Inputs"
+  ],
+  [
+   "cocoa",
+   "inputs"
+  ],
+  [
+   "Importar traders (N1)",
+   "Importar fornecedores diretos (N1)"
+  ],
+  [
+   "Importar traders",
+   "Importar fornecedores"
+  ],
+  [
+   "Base de traders do cliente",
+   "Base de fornecedores da empresa"
+  ],
+  [
+   "Comece pelas traders N1 da base do cliente",
+   "Comece pelos fornecedores diretos (N1) da base da empresa"
+  ],
+  [
+   "Contratos entre traders e fornecedores",
+   "Contratos com fornecedores e subfornecedores"
+  ],
+  [
+   "cadastre traders (N1), fornecedores (N2) e produtores (N3)",
+   "cadastre os fornecedores diretos (N1), os subfornecedores e terceirizados (N2) e as origens das matérias-primas (N3)"
+  ],
+  [
+   "${s.nivel===\"N1\" ? \"da trader\" : \"do fornecedor\"}",
+   "do fornecedor"
+  ],
+  [
+   "enviá-la às traders",
+   "enviá-la aos fornecedores"
+  ],
+  [
+   "Trader Exemplo Ltda;Medicilândia;PA;1200",
+   "Fornecedor Exemplo Ltda;Campinas;SP;1200"
+  ],
+  [
+   "${n} trader(s) importada(s)",
+   "${n} fornecedor(es) importado(s)"
+  ],
+  [
+   "tipo:\"Trader\", parentId:\"\"",
+   "tipo:\"Fornecedor direto\", parentId:\"\""
+  ],
+  [
+   "primeira trader de alto risco",
+   "primeiro fornecedor de alto risco"
+  ]
+ ],
+ "en": [
+  [
+   "Trader investigation",
+   "Supplier investigation"
+  ],
+  [
+   "traders in the base",
+   "direct suppliers in the base"
+  ],
+  [
+   "Traders selling to the contracting client (N1), their suppliers (N2) and the producers at origin (N3).",
+   "The company's direct suppliers (N1), their sub-suppliers (N2) and the origins of raw materials (N3)."
+  ],
+  [
+   "N1 trader · N2 supplier to the trader · N3 producer",
+   "N1 direct supplier · N2 sub-supplier · N3 origin"
+  ],
+  [
+   "N1 · Traders",
+   "N1 · Direct suppliers"
+  ],
+  [
+   "N2 · Suppliers",
+   "N2 · Sub-suppliers"
+  ],
+  [
+   "N3 · Producers",
+   "N3 · Origins"
+  ],
+  [
+   "in Pará",
+   "in São Paulo"
+  ],
+  [
+   "KinseyTec – Cacau",
+   "KinseyTec – ESG e Sustentabilidade"
+  ],
+  [
+   "KINSEYTEC – CACAU",
+   "KINSEYTEC – ESG E SUSTENTABILIDADE"
+  ],
+  [
+   "per arroba (15 kg)",
+   "per kg"
+  ],
+  [
+   "arroba (15 kg)",
+   "kg"
+  ],
+  [
+   "/@",
+   "/kg"
+  ],
+  [
+   "arroba",
+   "kg"
+  ],
+  [
+   "Cocoa quotes",
+   "Reference quotes"
+  ],
+  [
+   "Cocoa",
+   "Inputs"
+  ],
+  [
+   "cocoa",
+   "inputs"
+  ],
+  [
+   "Cacau",
+   "ESG"
+  ],
+  [
+   "cacau",
+   "inputs"
+  ],
+  [
+   "Import traders (N1)",
+   "Import direct suppliers (N1)"
+  ],
+  [
+   "Import traders",
+   "Import suppliers"
+  ],
+  [
+   "Client trader base",
+   "Company supplier base"
+  ],
+  [
+   "Contracts between traders and suppliers",
+   "Contracts with suppliers and sub-suppliers"
+  ],
+  [
+   "register traders (N1), suppliers (N2) and producers (N3)",
+   "register direct suppliers (N1), sub-suppliers and contractors (N2) and raw-material origins (N3)"
+  ],
+  [
+   "sending it to traders",
+   "sending it to suppliers"
+  ]
+ ]
+}

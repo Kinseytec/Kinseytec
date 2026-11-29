@@ -1,0 +1,140 @@
+/* ================= KINSEYTEC – ESG E SUSTENTABILIDADE · GLOBO NATUREZA E PAINEL ESG =================
+   Produto somente ESG (relatórios completos de sustentabilidade). A cara do sistema é a natureza:
+   · Globo com continentes verdes e atmosfera verde-ciano; cada empresa (a avaliada e a sua cadeia) aparece como um
+     pedaço de natureza que reflete a nota ESG: floresta viva (75 a 100), cerrado dourado (50 a 74) ou brejo apagado
+     (abaixo de 50, cores fracas e lama); red flags aparecem como bandeira vermelha com árvores cortadas.
+   · Tocar na empresa abre o painel ESG: problemas e riscos, pontos bons e exemplares e recomendações, separados em
+     ambiental, social e governança, com a nota de cada pilar.
+   · Paleta: cores do branding KinseyTec (navy, azul, azul oceano, ciano) + amarelo ouro e verdes da sustentabilidade.
+   · Abas de auditoria de cadeia e Jurídico ficam fora deste produto (continuam no KinseyTec – ESG de cadeias). */
+(() => {
+  if (typeof ESGC === "undefined" || !ESGC || typeof ESG === "undefined") return;
+  const COR = {navy: "#011F4B", azul: "#0473C3", oceano: "#0A5CA8", ciano: "#38B6FF", ouro: "#D4A72C", verde: "#2E9E5B", folha: "#7BC67E", mata: "#1B5E20", menta: "#3DDC97", brejo: "#5E5A2E", lama: "#7A6A3A", verm: "#E5484D", cinza: "#8A97AB"};
+  window.KT_COR = COR;
+  const PIL = {E: ["Ambiental", COR.verde], S: ["Social", COR.ouro], G: ["Governança", COR.ciano]};
+
+  /* ---------- identidade do produto ---------- */
+  const st = document.createElement("style");
+  st.textContent = `:root{--ouro:${COR.ouro};--verde:${COR.verde};--folha:${COR.folha};--mata:${COR.mata};--ok:${COR.menta}}
+    .brand b span{color:${COR.menta}!important}.topbar{border-bottom:2px solid ${COR.ouro}!important}
+    nav.tabs [data-go="orbita"] svg{stroke:${COR.menta}}nav.tabs button[aria-current="page"]{box-shadow:inset 3px 0 0 ${COR.ouro}}
+    #esgc .eyebrow{color:${COR.ouro}}#esgc .fbtn[aria-pressed="true"]{background:linear-gradient(120deg,${COR.verde},${COR.mata});border-color:${COR.menta};color:#fff}
+    #esgc .btn.primary,.sheet .btn.primary{background:linear-gradient(120deg,${COR.verde},${COR.mata});border-color:${COR.menta}}
+    #esgc .card h3{border-left:3px solid ${COR.ouro};padding-left:8px}
+    .nat-leg{position:absolute;right:12px;bottom:64px;z-index:3;background:rgba(1,31,75,.82);border:1px solid rgba(212,167,44,.5);border-radius:12px;padding:8px 10px;font-size:11.5px;color:#E6E8EC;display:flex;flex-direction:column;gap:4px;max-width:250px;pointer-events:none}
+    .nat-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+    .nat-pil{border-radius:12px;padding:10px 12px;border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+    .nat-pil h4{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px}.nat-pil ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
+    .nat-tag{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}`;
+  document.head.appendChild(st);
+  const sm = $(".brand small"); if (sm) sm.textContent = "ESG e Sustentabilidade";
+  ["auditoria", "juridico"].forEach(v => { const b = $(`nav.tabs [data-go="${v}"]`); if (b) b.hidden = true; });
+  { const b = $(`nav.tabs [data-go="orbita"]`); if (b) b.lastChild.textContent = "Globo ESG"; }
+  { const v = $("#v-orbita"); if (v && !$(".nat-leg", v)){ if (getComputedStyle(v).position === "static") v.style.position = "relative"; v.insertAdjacentHTML("beforeend", `<div class="nat-leg" aria-hidden="true"><b style="color:${COR.ouro}">Natureza = nota ESG</b><span><i style="background:${COR.verde}"></i>Floresta · 75 a 100</span><span><i style="background:${COR.ouro}"></i>Cerrado · 50 a 74</span><span><i style="background:${COR.lama}"></i>Brejo · abaixo de 50</span><span><i style="background:${COR.verm}"></i>Bandeira · red flag, árvores cortadas</span><span>Toque na empresa para ver riscos, pontos bons e recomendações</span></div>`); } }
+
+  /* ---------- notas (com cache) ---------- */
+  let cache = {t: 0, m: new Map(), emp: null};
+  function notas(now){ if (now - cache.t < 2500 && cache.m.size === S.suppliers.length) return cache; const m = new Map();
+    S.suppliers.forEach(s => { try{ const f = ESG.fornecedor(s), r = riskOf(s); m.set(s.id, {nota: f.semDados ? null : f.nota, flag: r.level === "alto" || /desmat|Terra Ind|escravo|lista suja|embarg/i.test(r.reasons.map(x => x.txt).join(" ")) && f.nota < 75}); }catch(e){} });
+    let emp = null; try{ const a = ESGC.avaliar(); emp = {nota: a.cons, flag: a.flags.some(x => x.lvl === "alto")}; }catch(e){}
+    cache = {t: now, m, emp}; return cache; }
+  const corNota = v => v == null ? COR.cinza : v >= 75 ? COR.verde : v >= 50 ? COR.ouro : COR.lama;
+  window.ORB_COR = s => { const x = cache.m.get(s.id); return x ? corNota(x.nota) : null; };
+
+  /* ---------- desenho da natureza ---------- */
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  function arvore(ctx, x, y, h, cor, sway){ ctx.save(); ctx.translate(x, y); ctx.rotate(sway);
+    ctx.fillStyle = "#5B3A1E"; ctx.fillRect(-h * .07, -h * .32, h * .14, h * .32);
+    ctx.fillStyle = cor; ctx.beginPath(); ctx.moveTo(0, -h); ctx.lineTo(h * .38, -h * .32); ctx.lineTo(-h * .38, -h * .32); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(0, -h * 1.18); ctx.lineTo(h * .3, -h * .62); ctx.lineTo(-h * .3, -h * .62); ctx.closePath(); ctx.fill(); ctx.restore(); }
+  function toco(ctx, x, y, h){ ctx.fillStyle = "#6B4A2B"; ctx.fillRect(x - h * .12, y - h * .25, h * .24, h * .25); ctx.fillStyle = "#C9A66B"; ctx.beginPath(); ctx.ellipse(x, y - h * .25, h * .12, h * .05, 0, 0, 7); ctx.fill(); }
+  function bandeira(ctx, x, y, h, now){ const w = Math.sin(now / 300) * 1.5; ctx.strokeStyle = "#E6E8EC"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - h); ctx.stroke();
+    ctx.fillStyle = COR.verm; ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + h * .6, y - h * .82 + w); ctx.lineTo(x, y - h * .62); ctx.closePath(); ctx.fill(); }
+  function natureza(ctx, x, y, nota, flag, R, now, seed){
+    const rnd = i => { const v = Math.sin(seed * 9301 + i * 49297) * 233280; return v - Math.floor(v); };
+    if (nota == null){ ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = rgba(COR.cinza, .7); ctx.beginPath(); ctx.arc(x, y, R * .7, 0, 7); ctx.stroke(); ctx.restore(); return; }
+    if (nota >= 50){ /* floresta (verde) ou cerrado (dourado) */
+      const verde = nota >= 75, g = ctx.createRadialGradient(x, y, 0, x, y, R); g.addColorStop(0, rgba(verde ? COR.folha : COR.ouro, .55)); g.addColorStop(1, rgba(verde ? COR.verde : COR.ouro, 0));
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill();
+      const n = verde ? 3 + Math.round((nota - 75) / 6) : 2, h = R * (verde ? .55 : .42);
+      for (let i = 0; i < n; i++){ const a = rnd(i) * 6.28, dd = R * (.25 + rnd(i + 9) * .45), sw = Math.sin(now / 900 + i) * .05;
+        if (flag && i % 2) toco(ctx, x + Math.cos(a) * dd, y + Math.sin(a) * dd * .6 + h * .3, h); else arvore(ctx, x + Math.cos(a) * dd, y + Math.sin(a) * dd * .6 + h * .3, h * (.8 + rnd(i + 3) * .4), verde ? (i % 2 ? COR.mata : COR.verde) : "#B08A2E", sw); }
+    } else { /* brejo: lama e água parada, cores fracas, bolhas */
+      ctx.save(); ctx.globalAlpha = .75; for (let i = 0; i < 4; i++){ const g = ctx.createRadialGradient(x + (rnd(i) - .5) * R * .6, y + (rnd(i + 5) - .5) * R * .4, 0, x, y, R * (.6 + rnd(i + 2) * .4));
+        g.addColorStop(0, rgba(i % 2 ? COR.brejo : COR.lama, .55)); g.addColorStop(1, rgba(COR.brejo, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x + (rnd(i) - .5) * R * .5, y + (rnd(i + 7) - .5) * R * .3, R * (.6 + rnd(i + 1) * .4), R * (.35 + rnd(i + 4) * .25), rnd(i + 8), 0, 7); ctx.fill(); }
+      for (let i = 0; i < 4; i++){ const t = ((now / 1600 + rnd(i + 11)) % 1); ctx.strokeStyle = rgba("#C8C3A0", .6 * (1 - t)); ctx.beginPath(); ctx.arc(x + (rnd(i + 13) - .5) * R, y - t * R * .5, 1 + rnd(i) * 2, 0, 7); ctx.stroke(); }
+      for (let i = 0; i < 2; i++) toco(ctx, x + (rnd(i + 20) - .5) * R * .8, y + R * .1, R * .4);
+      ctx.restore(); }
+    if (flag) bandeira(ctx, x + R * .35, y - R * .05, R * .7, now);
+  }
+  EXT_ORB.push((ctx, now, list) => {
+    const N = notas(now), Rb = Math.max(12, Math.min(48, 10 + G.k * 3.2));
+    /* continentes verdes e Brasil em destaque */
+    ctx.save(); ctx.beginPath(); G.countries.forEach(f => { if (f !== G.brazil) G.path(f); }); ctx.fillStyle = "rgba(46,158,91,.30)"; ctx.fill();
+    ctx.beginPath(); G.path(G.brazil); const gb = ctx.createLinearGradient(0, 0, G.w, G.h); gb.addColorStop(0, "rgba(123,198,126,.42)"); gb.addColorStop(1, "rgba(27,94,32,.42)"); ctx.fillStyle = gb; ctx.fill();
+    ctx.beginPath(); G.path(G.brazil); ctx.strokeStyle = rgba(COR.ouro, .65); ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+    /* natureza de cada empresa da cadeia */
+    list.forEach(s => { if (!visible(s.lng, s.lat)) return; const p = G.proj([s.lng, s.lat]), x = N.m.get(s.id) || {}; natureza(ctx, p[0], p[1], x.nota, x.flag, Rb * (s.nivel === "N1" ? 1 : .8), now, s.id.length + s.id.charCodeAt(s.id.length - 1)); });
+    /* a empresa avaliada: maior */
+    const CL = CLI(); if (visible(CL.lng, CL.lat) && N.emp){ const p = G.proj([CL.lng, CL.lat]); natureza(ctx, p[0], p[1], N.emp.nota, N.emp.flag, Rb * 1.6, now, 7);
+      ctx.strokeStyle = COR.ouro; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p[0], p[1], Rb * .45, 0, 7); ctx.stroke(); G.empXY = p; }
+    else G.empXY = null;
+    if (!G.reduce) G.dirty = true;
+  });
+  /* toque na empresa avaliada (o núcleo só detecta os fornecedores) */
+  (() => { const c = $("#globe"); if (!c) return; let p0 = null;
+    c.addEventListener("pointerdown", e => { p0 = [e.clientX, e.clientY]; });
+    c.addEventListener("pointerup", e => { if (!p0 || Math.hypot(e.clientX - p0[0], e.clientY - p0[1]) > 8 || !G.empXY) return; const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const dE = Math.hypot(G.empXY[0] - x, G.empXY[1] - y), dH = Math.min(99, ...(G.hits || []).map(h => Math.hypot(h.x - x, h.y - y)));
+      if (dE < 30 && dE <= dH){ setTimeout(() => { selectSup(null); painel(null); }, 0); } }); })();
+
+  /* ---------- pontos bons (só com evidência registrada) ---------- */
+  function fortes(s){ const R = riskOf(s).reasons, tem = re => R.some(r => re.test(r.crit + " " + r.txt)), v = s.invest || {}, sn = k => v[k]?.v, out = [], ac = answersCount(s);
+    const ev = S.evidences.filter(e => e.supplierId === s.id), gps = ev.filter(e => PHOTO_TYPES.includes(e.tipo) && e.gps && !(e.distKm > 5));
+    if (v.situacao === "Ativa") out.push(["G", "CNPJ ativo na Receita Federal"]);
+    if (Object.keys(v).length && !tem(/lista|CEIS|CNEP|Cadastro de Empregadores|\bPEP\b|embarg/i)) out.push(["G", "Sem registro em listas restritivas, sanções ou embargos"]);
+    if (s.nda?.aceito) out.push(["G", "NDA e termo LGPD assinados"]);
+    if (ac.total && ac.done / ac.total >= .8) out.push(["G", `Questionário respondido (${ac.done}/${ac.total}): transparência`]);
+    if (sn("desmat") === "nao") out.push(["E", "Sem desmatamento após 31/12/2020 na área (verificado)"]);
+    if (sn("licenca") === "nao" && sn("contam") === "nao") out.push(["E", "Licença ambiental válida e sem área contaminada registrada"]);
+    if (sn("ibama") === "nao") out.push(["E", "Sem embargo ou autuação ambiental"]);
+    if (sn("mte") === "nao" && !tem(/trabalh|escravo|infantil|menor/i)) out.push(["S", "Sem indício de trabalho irregular (lista suja e respostas)"]);
+    if (sn("ti_uc") === "nao") out.push(["S", "Sem sobreposição com terras indígenas, quilombolas ou unidades de conservação"]);
+    if (gps.length >= 3) out.push(["E", `${gps.length} fotos com GPS no local declarado`]);
+    return out; }
+  /* recomendação para cada problema (base de recomendações do relatório do núcleo) */
+  const rec = r => { const ru = (typeof RPT_REC !== "undefined" && RPT_REC.find(([re]) => re.test(r.crit + " " + r.txt))) || (typeof RPT_DEF !== "undefined" ? RPT_DEF : [null, "Tratar o ponto com o fornecedor e documentar o plano de ação."]); return ru[1] + (ru[2] ? ` (${ru[2]})` : ""); };
+
+  /* ---------- painel ESG da empresa ou de um fornecedor ---------- */
+  function painel(id){
+    let titulo, sub, notaG, P = {E: null, S: null, G: null}, prob = {E: [], S: [], G: []}, bons = {E: [], S: [], G: []}, recs = {E: [], S: [], G: []}, extra = "";
+    if (!id){ const a = ESGC.avaliar(), cli = CLI(), A = ESGC.cfg().respostas || {};
+      titulo = cli.nome; sub = `Empresa avaliada · ${cli.local} · ${ESGC.PORTES[a.op.porte][0]}`; notaG = a.cons;
+      ["E", "S", "G"].forEach(k => P[k] = a.p[k] ?? a.c[k]);
+      const pil = t => (ESG.TEMAS.find(x => x.id === t) || ESGCAT.tema(t) || {p: "G"}).p;
+      a.flags.forEach(f => { const k = pil(f.tema); prob[k].push(`${f.lvl === "alto" ? "🔴" : "🟡"} ${f.txt}`); recs[k].push(f.acao); });
+      ESGC.Q.forEach(([q, t, txt, inv]) => { const v = A[q]?.v ?? A[q], k = ESGC.PIL[t]; if (!(v in ESGC.VAL)) return; const bom = inv ? v === "nao" : v === "sim";
+        if (bom) bons[k].push(txt.replace(/^(Possui|Tem|Faz|Avalia|Publica|Mede|As|Resíduos|Consumo|Transações)\s/, m => m).replace(/\?$/, "")); else if (!inv && v !== "sim") recs[k].push(`Implantar: ${txt.replace(/\?$/, "").toLowerCase()}`); });
+      const mat = a.M.filter(t => t.material); extra = `<p class="sub" style="margin:0">Temas materiais: ${mat.map(t => esc(t.nome.split(" (")[0])).join(", ") || "nenhum"}. Cadeia: ${a.c.n} fornecedores, nota média ${ESGC.n0(a.c.nota)}.</p>`;
+    } else { const s = supById(id); if (!s) return; const f = ESG.fornecedor(s);
+      titulo = s.nome; sub = `${s.nivel} · ${s.tipo || ""} · ${s.municipio || "—"}/${s.uf || "—"}`; notaG = f.semDados ? null : f.nota; P = {E: f.E, S: f.S, G: f.G};
+      ESG.TEMAS.forEach(t => (f.ev[t.id] || []).forEach(r => { prob[t.p].push(`${r.pts >= 4 ? "🔴" : "🟡"} ${r.txt.replace(/ — (SIM|NÃO)\b.*$/, (m, x) => ` → resposta ${x}`).replace(/ — .*$/, "")}`); recs[t.p].push(rec(r)); }));
+      fortes(s).forEach(([k, t]) => bons[k].push(t)); }
+    const uniq = L => [...new Set(L)];
+    const bloco = k => `<div class="nat-pil" style="border-color:${rgba(PIL[k][1], .6)}"><h4><span style="color:${PIL[k][1]}">${PIL[k][0]}</span><span style="color:${corNota(P[k])}">${ESGC.n0(P[k])}</span></h4>
+      <div class="nat-tag" style="color:${COR.verm}">Problemas e riscos</div><ul>${uniq(prob[k]).slice(0, 8).map(t => `<li>${esc(t)}</li>`).join("") || "<li class='sub'>Nenhum identificado.</li>"}</ul>
+      <div class="nat-tag" style="color:${COR.menta}">Pontos bons e exemplares</div><ul>${uniq(bons[k]).slice(0, 8).map(t => `<li>${esc(t)}</li>`).join("") || "<li class='sub'>Ainda sem evidência registrada.</li>"}</ul>
+      <div class="nat-tag" style="color:${COR.ouro}">Recomendações</div><ul>${uniq(recs[k]).slice(0, 6).map(t => `<li>${esc(t)}</li>`).join("") || "<li class='sub'>Manter o monitoramento.</li>"}</ul></div>`;
+    const amb = notaG == null ? "em avaliação" : notaG >= 75 ? "floresta" : notaG >= 50 ? "cerrado" : "brejo";
+    const close = sheet(`<div class="sheet-h"><div><div class="eyebrow" style="color:${COR.ouro}">ESG · ${amb}</div><h2>${esc(titulo)} <span style="color:${corNota(notaG)}">${ESGC.n0(notaG)}</span></h2><p class="sub" style="margin:0">${esc(sub)}</p></div></div>
+      <div class="sheet-b">${extra}<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px">${["E", "S", "G"].map(bloco).join("")}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">${id ? `<button type="button" class="btn sm" id="nat-dos">Abrir dossiê</button>` : `<button type="button" class="btn sm primary" id="nat-esg">Abrir ESG da empresa</button><button type="button" class="btn sm" id="nat-rel">Relatório</button>`}</div>
+      <p class="sub" style="margin:0">Pré-análise automática a partir das evidências e respostas registradas. Não substitui a asseguração independente.</p></div>`);
+    const q = (s, f) => { const e = $(s); if (e) e.onclick = f; };
+    q("#nat-dos", () => { close(); openSupplier(id, "risco"); }); q("#nat-esg", () => { close(); go("esg"); }); q("#nat-rel", () => { close(); go("esg"); ESGC.ir("relatorio"); });
+  }
+  EXT_TARGET.push((s, el) => { const x = cache.m.get(s.id), acts = el.querySelector(".acts"); if (!acts) return;
+    acts.insertAdjacentHTML("afterbegin", `<button type="button" class="btn sm" style="border-color:${COR.ouro}" data-nat>ESG <b style="color:${corNota(x?.nota)}">${ESGC.n0(x?.nota)}</b> · riscos e recomendações</button>`);
+    el.querySelector("[data-nat]").onclick = () => painel(s.id); });
+  window.KT_NAT = {painel, fortes, COR};
+})();

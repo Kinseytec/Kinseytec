@@ -130,5 +130,22 @@ service cloud.firestore {
       allow create, update: if doCliente(cliDe(request.resource.data)) || (signedIn() && request.auth.uid == uid && hasUser() && myRole() == 'fornecedor' && cliDe(request.resource.data) == myCli());
       allow delete: if isAdmin();
     }
+
+    // ESG · link de resposta: o token aleatório (id do documento) é a chave do link enviado ao respondente.
+    // Qualquer pessoa com o link lê só aquele link ativo; a equipe do cliente cria, lista e encerra.
+    match /esg_links/{tk} {
+      allow get: if resource.data.ativo == true || doCliente(cliDe(resource.data));
+      allow list: if doCliente(cliDe(resource.data));
+      allow create: if doCliente(cliDe(request.resource.data));
+      allow update, delete: if doCliente(cliDe(resource.data));
+    }
+    // ESG · respostas recebidas pelo link: gravadas sem login, só para um link ativo e do mesmo cliente; só a equipe lê
+    match /esg_respostas/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['tk', 'clienteId', 'nome', 'email', 'cargo', 'area', 'grupo', 'em', 'respostas', 'mat', 'docs', 'obs'])
+        && exists(/databases/$(database)/documents/esg_links/$(request.resource.data.tk))
+        && get(/databases/$(database)/documents/esg_links/$(request.resource.data.tk)).data.ativo == true
+        && get(/databases/$(database)/documents/esg_links/$(request.resource.data.tk)).data.clienteId == request.resource.data.clienteId;
+      allow read, update, delete: if doCliente(cliDe(resource.data));
+    }
   }
 }

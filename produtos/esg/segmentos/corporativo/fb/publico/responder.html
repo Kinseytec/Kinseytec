@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KinseyTec ESG · Questionário</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+:root{--navy:#011F4B;--azul:#0473C3;--oceano:#0A5CA8;--ciano:#38B6FF;--ouro:#D4A72C;--verde:#2E9E5B;--folha:#7BC67E;--fog:#F4F7FB;--txt:#1B2433;--mut:#5A6578;--line:#D5DEEA}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Montserrat,Arial,system-ui,sans-serif;color:var(--txt);background:var(--fog)}
+header{background:linear-gradient(120deg,var(--navy),var(--oceano));color:#fff;padding:22px 16px 18px;border-bottom:4px solid var(--ouro)}
+header .in,main{max-width:760px;margin:0 auto}header b{font-size:20px}header b span{color:var(--ciano)}header small{display:block;color:#C9D6EA;letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-top:4px}
+header h1{font-size:22px;margin:14px 0 4px}header p{margin:0;color:#DCE6F5}
+main{padding:16px}.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 4px;color:var(--navy)}.sub{color:var(--mut);font-size:13px;margin:0 0 8px}
+label{display:block;font-size:13px;font-weight:600;margin:8px 0 4px}input,textarea,select{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+textarea{min-height:80px}.op{display:flex;gap:6px;flex-wrap:wrap}.op label{font-weight:500;display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:99px;padding:6px 12px;margin:0;cursor:pointer}
+.op input{width:auto}.grp{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--verde);font-weight:700;margin:18px 0 8px}
+.range{display:flex;align-items:center;gap:10px}.range input{flex:1}.range b{width:24px;text-align:center;color:var(--navy)}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:13px 18px;background:linear-gradient(120deg,var(--verde),#1B7A44);color:#fff;cursor:pointer;width:100%}
+.lgpd{font-size:12.5px;color:var(--mut)}.ok{text-align:center;padding:40px 16px}.ok h1{color:var(--verde)}.err{color:#C62828}
+</style>
+</head>
+<body>
+<header><div class="in"><b>Kinsey<span>Tec</span> · ESG</b><small>Questionário de sustentabilidade</small><h1 id="tit">Carregando…</h1><p id="emp"></p></div></header>
+<main id="m"><div class="card">Carregando o questionário…</div></main>
+<script>
+/* Página pública de resposta: abre pelo link (?t=token, grava no sistema) ou como arquivo (dados embutidos em
+   window.ESG_FORM: gera um arquivo de respostas para devolver à Kinsey). Sem login; só grava em link ativo. */
+(function(){
+  var $ = function(s){ return document.querySelector(s); };
+  var esc = function(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+  var FORM = window.ESG_FORM || null, TK = new URLSearchParams(location.search).get("t"), db = null;
+  function carregaScripts(L, fim){ if (!L.length) return fim(); var s = document.createElement("script"); s.src = L[0]; s.onload = function(){ carregaScripts(L.slice(1), fim); }; s.onerror = function(){ erro("Não foi possível carregar o questionário. Verifique a conexão."); }; document.head.appendChild(s); }
+  function erro(t){ $("#tit").textContent = "Questionário indisponível"; $("#m").innerHTML = '<div class="card err">' + esc(t) + "</div>"; }
+  function campo(q){
+    var id = "q_" + q.id;
+    if (q.kind === "q") return '<div class="op">' + [["sim","Sim"],["parcial","Parcial"],["nao","Não"],["na","Não se aplica"]].map(function(o){ return '<label><input type="radio" name="' + id + '" value="' + o[0] + '"> ' + o[1] + "</label>"; }).join("") + "</div>";
+    if (q.kind === "tema") return '<div class="range"><span>0</span><input type="range" min="0" max="5" step="1" value="3" id="' + id + '" oninput="this.nextElementSibling.nextElementSibling.textContent=this.value"><span>5</span><b>3</b></div><input id="' + id + '_c" placeholder="Comentário (opcional)">';
+    if (q.kind === "doc") return '<input id="' + id + '" placeholder="Link do documento (Google Drive, OneDrive, Dropbox…)">';
+    return '<textarea id="' + id + '" placeholder="Sua resposta"></textarea><input id="' + id + '_e" placeholder="Link da evidência (opcional)">';
+  }
+  function mostra(F){
+    $("#tit").textContent = F.titulo || "Questionário ESG"; $("#emp").textContent = (F.empresa || "") + (F.intro ? " · " + F.intro : "");
+    var grupos = []; F.perguntas.forEach(function(q){ if (grupos.indexOf(q.grupo) < 0) grupos.push(q.grupo); });
+    $("#m").innerHTML = '<div class="card"><h2>Quem responde</h2><label>Nome</label><input id="r_nome" autocomplete="name"><label>E-mail</label><input id="r_email" type="email" autocomplete="email"><label>Cargo e área</label><input id="r_cargo">' +
+      (F.tipo === "partes" ? '<label>Você responde como</label><select id="r_grupo">' + (F.partes || []).map(function(p){ return '<option value="' + esc(p[0]) + '"' + (p[0] === F.grupo ? " selected" : "") + ">" + esc(p[1]) + "</option>"; }).join("") + "</select>" : "") +
+      '<p class="lgpd">Seus dados (nome, e-mail e cargo) são usados só para identificar a resposta no relatório de sustentabilidade da empresa, sob a LGPD (Lei 13.709/2018). Não envie dados pessoais de terceiros nem dados sensíveis.</p></div>' +
+      grupos.map(function(g){ return '<div class="grp">' + esc(g) + "</div>" + F.perguntas.filter(function(q){ return q.grupo === g; }).map(function(q){ return '<div class="card"><h2>' + esc(q.titulo) + "</h2>" + (q.pergunta ? '<p class="sub">' + esc(q.pergunta) + "</p>" : "") + campo(q) + "</div>"; }).join(""); }).join("") +
+      '<div class="card"><label>Observações</label><textarea id="r_obs"></textarea></div><button id="env">' + (FORM ? "Gerar o arquivo de respostas" : "Enviar respostas") + '</button><p class="lgpd" style="text-align:center;margin-top:10px">KinseyTec · Tecnologia que conecta, protege e revela.</p>';
+    $("#env").onclick = function(){ envia(F); };
+  }
+  function coleta(F){
+    var R = {}, M = {}, D = {};
+    F.perguntas.forEach(function(q){ var id = "q_" + q.id;
+      if (q.kind === "q"){ var x = document.querySelector('input[name="' + id + '"]:checked'); if (x) R[q.id] = {kind: "q", v: x.value}; }
+      else if (q.kind === "tema"){ M[q.id] = {v: +$("#" + id).value, c: ($("#" + id + "_c").value || "").slice(0, 500)}; }
+      else if (q.kind === "doc"){ var u = ($("#" + id).value || "").trim(); if (u) D[q.id] = u.slice(0, 500); }
+      else { var t = ($("#" + id).value || "").trim(), e = ($("#" + id + "_e").value || "").trim(); if (t || e) R[q.id] = {kind: "req", txt: t.slice(0, 4000), evid: e.slice(0, 500)}; } });
+    return {nome: ($("#r_nome").value || "").trim().slice(0, 120), email: ($("#r_email").value || "").trim().slice(0, 120), cargo: ($("#r_cargo").value || "").trim().slice(0, 120), area: "", grupo: $("#r_grupo") ? $("#r_grupo").value : (F.grupo || ""), em: new Date().toISOString(), respostas: R, mat: M, docs: D, obs: ($("#r_obs").value || "").trim().slice(0, 2000)};
+  }
+  function fim(t){ $("#m").innerHTML = '<div class="card ok"><h1>Obrigado!</h1><p>' + t + "</p></div>"; scrollTo(0, 0); }
+  function envia(F){
+    var r = coleta(F); if (!r.nome){ alert("Informe seu nome."); return; }
+    if (FORM){ var o = {formato: "kinseytec-esg-respostas", versao: 1, link: {tk: F.tk || null, tipo: F.tipo, titulo: F.titulo, empresa: F.empresa}, resposta: r};
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 1)], {type: "application/json"})); a.download = "respostas_ESG_" + (r.nome || "respondente").normalize("NFD").replace(/[^\w]+/g, "_") + ".json"; a.click();
+      fim("O arquivo de respostas foi gerado. Envie-o à equipe Kinsey (e-mail ou WhatsApp)."); return; }
+    $("#env").disabled = true; $("#env").textContent = "Enviando…";
+    var doc = {tk: TK, clienteId: F.clienteId}; for (var k in r) doc[k] = r[k];
+    db.collection("esg_respostas").add(doc).then(function(){ fim("Suas respostas foram recebidas e já estão no sistema da empresa."); }).catch(function(){ $("#env").disabled = false; $("#env").textContent = "Enviar respostas"; alert("Não foi possível enviar. O link pode ter sido encerrado; fale com quem enviou."); });
+  }
+  if (FORM){ mostra(FORM); return; }
+  if (!TK){ erro("Link incompleto: peça um novo link a quem enviou o questionário."); return; }
+  var V = "10.12.2"; carregaScripts(["/__/firebase/" + V + "/firebase-app-compat.js", "/__/firebase/" + V + "/firebase-firestore-compat.js", "/__/firebase/init.js"], function(){
+    db = firebase.firestore();
+    db.collection("esg_links").doc(TK).get().then(function(d){ if (!d.exists || !d.data().ativo) return erro("Este link foi encerrado ou não existe."); var F = d.data(); F.tk = TK; mostra(F); }).catch(function(){ erro("Este link foi encerrado ou não existe."); });
+  });
+})();
+</script>
+</body>
+</html>

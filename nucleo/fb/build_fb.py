@@ -41,6 +41,13 @@ for n, t in [('index.html', main), ('portal.html', portal)]:
     assert '1157' not in t, n
     open(f'{PUB}/{n}', 'w').write(t)
 
+# páginas públicas próprias do segmento (ex.: responder.html do ESG), em fb/publico/
+EXTRA = []
+if os.path.isdir(S + 'fb/publico'):
+    for n in sorted(os.listdir(S + 'fb/publico')):
+        t = open(S + 'fb/publico/' + n).read()
+        assert not any(x in t.lower() for x in json.loads(os.environ.get('KT_PROIBIDOS', '[]'))), n
+        open(f'{PUB}/{n}', 'w').write(t); EXTRA.append(f'{PUB}/{n}')
 # protege o código publicado: compacta e embaralha os scripts internos
 import subprocess as _sp; _sp.run(['node', S + 'minify/min.js', f'{PUB}/index.html', f'{PUB}/portal.html'], check=True)
 L = S + 'libs/'

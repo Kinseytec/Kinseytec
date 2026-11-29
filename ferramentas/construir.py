@@ -58,14 +58,19 @@ def construir(produto, seg):
     shutil.copy(NUC + 'build.py', W + 'build.py')
     for d in ['geo', 'libs', 'logo', 'minify']: os.symlink(NUC + 'recursos/' + d, W + d)
 
+    # segmento-base (opcional, "base": "produto/segmento" no seg.json): herda data.js, seed.js e as pastas app/portal/fb,
+    # e o próprio segmento acrescenta ou substitui o que quiser
+    BD = PROD + cfg['base'].replace('/', '/segmentos/', 1) + '/' if cfg.get('base') else None
+    fonte = lambda f: SD + f if os.path.exists(SD + f) or not BD else BD + f
     # conteúdo do segmento
-    data = open(SD + 'data.js').read()
+    data = open(fonte('data.js')).read()
     if 'function CLI(' not in data: data += '\n' + COMMON
     open(W + 'app/data.js', 'w').write(data)
-    shutil.copy(SD + 'seed.js', W + 'app/seed.js')
-    for extra in sorted(os.listdir(SD)):              # arquivos extras do segmento substituem os do núcleo (ex.: app/cobre.js)
-        if os.path.isdir(SD + extra) and extra in ('app', 'portal', 'fb'):
-            shutil.copytree(SD + extra, W + extra, dirs_exist_ok=True)
+    shutil.copy(fonte('seed.js'), W + 'app/seed.js')
+    for D in ([BD] if BD else []) + [SD]:              # arquivos extras do segmento substituem os do núcleo (ex.: app/cobre.js)
+        for extra in sorted(os.listdir(D)):
+            if os.path.isdir(D + extra) and extra in ('app', 'portal', 'fb'):
+                shutil.copytree(D + extra, W + extra, dirs_exist_ok=True)
 
     PT = [tuple(x) for x in cfg.get('pt', [])]
     EN = [tuple(x) for x in cfg.get('en', [])]
@@ -94,7 +99,7 @@ def construir(produto, seg):
     import re as _re
     h = open(OUT + '/kinseytec.html').read()
     if _re.search(r'google\.com/maps/(kg|sc|lata|@@)|earth\.google\.com/web/(kg|sc|lata)', h) or 'mapaSat(' not in h: print('ATENÇÃO: links de mapa alterados'); sys.exit(1)
-    md = open(SD + 'fb/COMO_PUBLICAR.md' if os.path.isfile(SD + 'fb/COMO_PUBLICAR.md') else NUC + 'fb/COMO_PUBLICAR.md').read()   # guia próprio do segmento, se houver
+    md = open(W + 'fb/COMO_PUBLICAR.md').read()   # guia próprio do segmento, se houver
     for a, b in PT: md = md.replace(a, b)
     open(OUT + '/firebase/COMO_PUBLICAR.md', 'w').write(md)
 

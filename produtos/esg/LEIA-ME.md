@@ -1,5 +1,18 @@
 # KinseyTec – ESG
 
+Dois sistemas no mesmo produto:
+
+| Segmento | Sistema | Foco |
+|---|---|---|
+| `corporativo` | KinseyTec – ESG (`kinseytec-esg`) | ESG da empresa com a diligência completa da cadeia (auditoria, Jurídico) |
+| `sustentabilidade` | KinseyTec – ESG e Sustentabilidade (`kinseytec-esg-sustentabilidade`) | somente ESG: relatórios completos de sustentabilidade, globo natureza, painel ESG por empresa |
+
+O segmento `sustentabilidade` herda tudo do `corporativo` (`"base": "esg/corporativo"` no seg.json) e acrescenta
+`app/esgs_natureza.js` (globo natureza, paleta ouro e verdes, painel ESG ao tocar na empresa, sem as abas de
+auditoria e Jurídico). Construção: `python3 ferramentas/construir.py esg todos`.
+
+Padrão do relatório, documentos e perguntas: [MODELO_RELATORIO.md](MODELO_RELATORIO.md).
+
 Um sistema KinseyTec, empresa do grupo KinseyBR. Avaliação ESG de uma empresa **e** da cadeia de suprimentos dela,
 sobre o núcleo comum da plataforma (órbita N1–N2–N3, diligência dos fornecedores, consultas públicas, satélite,
 Portal do Fornecedor, Jurídico, relatórios em PDF, vários clientes com isolamento de dados).
@@ -31,7 +44,10 @@ Materialidade (dupla, todas as bases, validação com ata e período anterior) �
 situação, resposta, evidência, responsável, prazo, histórico e preenchimento com os dados do sistema; planilha .csv) ·
 Clima e GEE (fatores com fonte, escopos, riscos climáticos, métricas e metas) · Governança e B3 (só grandes:
 pratique ou explique, diversidade, ISE B3) · Índices (IFRS/CBPS ou VSME, GRI, ESRS, SASB, ODS, FR/B3) ·
-Relatório (prontidão, PDF por modo, versão congelada com SHA-256, pacote do auditor).
+Relatório (prontidão, PDF por modo no padrão dos relatórios de referência, versão congelada com SHA-256, pacote do auditor) ·
+Documentos (o que a empresa envia, com upload ou link) · Links e respostas (link automático, questionário em arquivo,
+caixa de respostas) · Financeiro e valuation (balancetes, demonstrações, ECD/ECF, GRI 201-1, intensidades, FCD,
+múltiplos, ponte EV → equity e efeito financeiro de riscos climáticos, com os núcleos KT_FIN e KT_VALN do M&A).
 
 Base normativa, situação regulatória e fontes: [NORMAS.md](NORMAS.md).
 

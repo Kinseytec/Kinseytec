@@ -10,7 +10,7 @@
    depois exige nova versão. Pacote do auditor: os dados, a trilha de cada requisito e os fatores, com o mesmo hash. */
 (() => {
   if (!ESGC) return;
-  const C = ESGCAT, NAVY = [1, 31, 75], AZUL = [4, 115, 195], CIANO = [56, 182, 255], MUT = [90, 101, 120], VERDE = [46, 125, 50], AMB = [178, 106, 0], VERM = [198, 40, 40];
+  const C = ESGCAT, NAVY = [1, 31, 75], AZUL = [4, 115, 195], CIANO = [56, 182, 255], MUT = [90, 101, 120], VERDE = [46, 125, 50], AMB = [178, 106, 0], VERM = [198, 40, 40], OURO = [212, 167, 44], VERDE2 = [46, 158, 91], MATA = [27, 94, 32], OCEANO = [10, 92, 168];
   const rel = () => ESGC.cfg().rel || {}, nomeArq = t => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "_").slice(0, 40);
   const cor = v => v == null ? MUT : v >= 75 ? VERDE : v >= 50 ? AMB : VERM;
   function dados(){ const a = ESGC.avaliar(); return {empresa: ESGC.doc("esg_empresa"), mat: ESGC.doc("esg_mat"), coleta: ESGC.doc("esg_coleta"), ghg: ESGC.doc("esg_ghg"),
@@ -32,15 +32,18 @@
       const blocoReq = L => L.forEach(r => { P.para(`${r.titulo} · ${r.norma}`, {size: 9.5, bold: true, color: NAVY, gap: 1}); P.para(resp(r), {size: 9, gap: 6}); });
       let n = 0; const H = t => P.h1(++n, t);
       const ano = e.exercicio || I.ano || String(new Date().getFullYear() - 1);
-      /* capa */
-      P.page(); P.rect(0, 0, P.W, P.H, NAVY); P.rect(0, P.H - 8, P.W, 8, AZUL); P.rect(M, 196, 60, 3, CIANO);
+      /* capa (branding KinseyTec + ouro e verdes da sustentabilidade) */
+      P.page(); P.rect(0, 0, P.W, P.H, NAVY); P.rect(0, P.H * .62, P.W, P.H * .38, OCEANO); P.rect(0, P.H * .62, P.W, 5, OURO); P.rect(0, P.H - 70, P.W, 70, MATA); P.rect(0, P.H - 74, P.W, 4, VERDE2);
+      [[P.W - 120, 150, 70, VERDE2], [P.W - 70, 210, 44, [123, 198, 126]], [P.W - 160, 230, 30, OURO]].forEach(([x, y, r, c]) => P.pie(x, y, r, 0, 6.2832, c));
+      P.rect(M, 196, 60, 3, OURO);
       P.text(M, 230, pme ? "Relatório de sustentabilidade" : "Relatório de informações financeiras", 24, true, [255, 255, 255]);
       if (!pme) P.text(M, 258, "relacionadas à sustentabilidade", 24, true, [255, 255, 255]);
       P.text(M, pme ? 262 : 292, cli.nome, 15, true, [61, 220, 151]);
       P.text(M, pme ? 284 : 314, `${cli.doc ? "CNPJ " + cli.doc + " · " : ""}exercício ${ano} · ${pme ? "base VSME (EFRAG)" : "CBPS 01 e 02 (IFRS S1 e S2) e GRI"}`, 10, false, [200, 210, 225]);
-      P.text(M, pme ? 320 : 350, `Nota ESG consolidada ${ESGC.n0(a.cons)} · empresa ${ESGC.n0(a.p.nota)} · cadeia ${ESGC.n0(a.c.nota)}`, 12, true, [255, 255, 255]);
+      P.text(M, P.H * .62 + 40, `Nota ESG consolidada ${ESGC.n0(a.cons)}`, 20, true, OURO);
+      P.text(M, P.H * .62 + 62, `empresa ${ESGC.n0(a.p.nota)} · cadeia ${ESGC.n0(a.c.nota)} · ${mat.length} temas materiais`, 11, false, [230, 236, 245]);
       if (versao) P.text(M, P.H - 96, `Versão ${versao.n} congelada em ${dt(versao.em)} · ${versao.completo ? "completa" : "INCOMPLETA (rascunho)"} · SHA-256 ${versao.hash.slice(0, 32)}…`, 7.5, false, [200, 210, 225]);
-      P.text(M, P.H - 70, "KinseyTec · Tecnologia que conecta, protege e revela.", 9, true, [200, 210, 225]);
+      P.text(M, P.H - 32, "KinseyTec · Tecnologia que conecta, protege e revela.", 9, true, [230, 236, 245]);
       /* sobre o relatório */
       P.page(); H("Sobre o relatório");
       P.para(`Entidade: ${cli.nome}${cli.doc ? ` (CNPJ ${cli.doc})` : ""}, a mesma das demonstrações financeiras. Período: exercício ${ano}. ${pme ? `Norma: VSME (EFRAG), módulo ${e.abrangente ? "básico e abrangente" : "básico"}, adaptado às obrigações brasileiras.` : `Normas: CBPS 01 e CBPS 02 (IFRS S1 e IFRS S2), com conteúdos GRI e correspondência ESRS, SASB (${(C.SETORES[e.setor] || {sics: "setor a definir"}).sics}) e ODS.`}`);
@@ -49,6 +52,19 @@
         P.para(`Regime CVM: desde a Resolução CVM 244/2026 o relatório é voluntário para companhias abertas; a companhia que opta segue o CBPS 01 e 02 por inteiro, com asseguração de auditor independente registrado na CVM, por pelo menos 3 exercícios seguidos.${e.listada ? "" : " A empresa não é companhia aberta: relatório voluntário."}`, {size: 9, color: MUT}); }
       P.para(`Asseguração: ${R.auditor ? `${R.auditor}${R.nivel ? `, asseguração ${R.nivel}` : ""}` : "sem asseguração independente neste período"}. Contato: ${R.contato || "—"}.`, {size: 9.5});
       if (R.msg){ H("Mensagem da administração"); P.para(R.msg); }
+      /* destaques do ano (padrão dos relatórios de referência: números-chave logo no início) */
+      const FN = typeof ESGC_FIN !== "undefined" && ESGC_FIN ? ESGC_FIN.numeros() : null, e12 = gt && gt.temDados ? gt.e1 + gt.e2loc : (num(I.esc1) != null ? (num(I.esc1) || 0) + (num(I.esc2) || 0) : null);
+      const tiles = [["Nota ESG consolidada", ESGC.n0(a.cons), cor(a.cons)], ["Temas materiais", String(mat.length), NAVY], ["Fornecedores avaliados", `${a.c.comDados} de ${a.c.n}`, NAVY],
+        ["Emissões escopos 1 e 2 (tCO2e)", e12 != null ? fmt(e12, 0) : "—", MATA], ["Intensidade (tCO2e por R$ mi)", FN?.intens.ghg != null ? fmt(FN.intens.ghg, 1) : gt?.intens != null ? fmt(gt.intens, 1) : "—", MATA], ["Energia renovável", I.energiaRenov ? I.energiaRenov + "%" : "—", VERDE2],
+        ["Água captada (m³)", I.agua || "—", OCEANO], ["Resíduos reciclados", I.reciclados ? I.reciclados + "%" : "—", VERDE2], ["Empregados", I.empregados || e.empregados || "—", NAVY],
+        ["Mulheres na liderança", I.mulheresLid ? I.mulheresLid + "%" : "—", AMB], ["Taxa de frequência de acidentes", I.acidentes || "—", AMB], ["Valor econômico distribuído (R$ mi)", FN ? fmt((FN.dva.gerado - FN.dva.retido) / 1e6, 1) : "—", OURO]];
+      H("Destaques do ano"); { const gap = 8, tw = (CW - 2 * gap) / 3, th = 50; tiles.forEach(([l, v, c], i) => { if (i % 3 === 0) P.ensure(th + gap); const x = M + (i % 3) * (tw + gap), y = P.y;
+          P.rect(x, y, tw, th, [240, 246, 242]); P.rect(x, y, 3, th, c); P.text(x + 10, y + 24, String(v), 16, true, c); P.text(x + 10, y + 40, l, 7.5, false, MUT); if (i % 3 === 2 || i === tiles.length - 1) P.y += th + gap; }); }
+      String(R.destaques || "").split("\n").map(x => x.trim()).filter(Boolean).forEach(x => P.para("• " + x, {size: 9.5, gap: 2}));
+      /* estratégia, compromissos e metas */
+      const MT = ESGC.doc("esg_ghg").metas || [], CP = String(R.compromissos || "").split("\n").map(x => x.split("|").map(y => y.trim())).filter(x => x[0]);
+      if (MT.length || CP.length){ H("Compromissos e metas");
+        P.table([{t: "Compromisso ou meta", w: .46}, {t: "Base", w: .12}, {t: "Prazo", w: .12}, {t: "Situação", w: .3}], [...CP.map(x => [x[0], "—", x[1] || "—", x[2] || "—"]), ...MT.map(m => [`${m.desc || "Meta climática"}${m.red ? ` · redução de ${m.red}%` : ""}${m.esc ? ` (escopos ${m.esc})` : ""}${m.tipo === "int" ? " · intensidade" : m.tipo === "abs" ? " · absoluta" : ""}`, m.base || "—", m.alvo || "—", m.cred ? `créditos de carbono: ${m.cred}` : "em andamento"])], {size: 8}); }
       /* perfil e cadeia */
       H(pme ? "Perfil e cadeia de fornecimento" : "Perfil e cadeia de valor");
       P.para(`Setor: ${(C.SETORES[e.setor] || {nome: "não informado"}).nome}. ${e.receita ? `Receita bruta: R$ ${e.receita} milhões. ` : ""}${I.empregados || e.empregados ? `Empregados: ${I.empregados || e.empregados}. ` : ""}Cadeia monitorada: ${a.c.n} fornecedores (N1 ${a.c.porNivel.N1} · N2 ${a.c.porNivel.N2} · N3 ${a.c.porNivel.N3}), nota ESG média ${ESGC.n0(a.c.nota)}; ${a.c.faixas.critico} com nota crítica; rastreio até a origem em ${a.c.rastreio.n1ComCadeiaAteN3} de ${a.c.rastreio.n1} fornecedores diretos; ${a.c.eudr.verificados} de ${a.c.eudr.n3} origens verificadas por satélite, ${a.c.eudr.comDesmatamento} com desmatamento após 31/12/2020.`, {size: 9.5});
@@ -83,6 +99,22 @@
       else P.para(`Inventário de GEE ainda não calculado no sistema.${I.esc1 ? ` Valores informados: escopo 1 ${I.esc1} tCO2e, escopo 2 ${I.esc2 || "—"} tCO2e.` : ""}`, {size: 9});
       const IND = ESGC.IND.filter(([k]) => String(I[k] ?? "").trim());
       if (IND.length) P.table([{t: "Indicador", w: .55}, {t: "Valor", w: .2}, {t: "Unidade", w: .25}], IND.map(([k, l, u]) => [l, String(I[k]), u]), {size: 8});
+      /* desempenho econômico e base financeira (GRI 201-1; mesma entidade e período, IFRS S1) */
+      if (FN){ H("Desempenho econômico e base financeira"); const K = FN.K, b = FN.c.b, mi = v => fmt(v / 1e6, 1);
+        P.para(`Base: ${b.origem?.formato || "balancete"} ${FN.db}${b.origem?.arquivo ? ` (${b.origem.arquivo})` : ""}, ${b.meses} meses${+b.meses !== 12 ? " (valores anualizados)" : ""}. Conferências: balancete ${FN.c.fecha ? "fecha" : "NÃO fecha"}; ativo ${FN.c.bp ? "=" : "≠"} passivo + PL. Valores em R$ milhões.`, {size: 8.5, color: MUT});
+        P.table([{t: "Número", w: .5}, {t: "R$ mi", w: .2}, {t: "Uso no relatório", w: .3}], [["Receita líquida", mi(K.recLiq), "denominador das intensidades"], ["EBITDA", mi(K.ebitda), `margem ${FN.I.mEbitda != null ? fmt(FN.I.mEbitda * 100, 1) + "%" : "—"}`], ["Lucro líquido", mi(K.ll), ""], ["Ativo total", mi(K.AT), "ativos expostos (IFRS S2)"], ["Dívida líquida", mi(K.dl), ""]], {size: 8});
+        P.h2("Valor econômico gerado e distribuído (GRI 201-1) · estimativa a partir do balancete");
+        P.table([{t: "Linha", w: .7}, {t: "R$ mi", w: .3}], [["Valor econômico gerado", {t: mi(FN.dva.gerado), b: true}], ["Custos operacionais", mi(FN.dva.custos)], ["Salários e benefícios", mi(FN.dva.sal)], ["Pagamentos a financiadores", mi(FN.dva.fin)], ["Pagamentos ao governo", mi(FN.dva.gov)], ["Investimentos na comunidade", mi(FN.dva.doacoes)], ["Valor econômico retido", {t: mi(FN.dva.retido), b: true}]], {size: 8});
+        const EF = ESGC_FIN.efeitos(); if (EF && !EF.erro && EF.out.length){ P.h2("Efeito financeiro estimado de riscos climáticos (IFRS S1/S2)");
+          P.table([{t: "Cenário", w: .3}, {t: "Δ EBITDA/ano", w: .14}, {t: "Δ valor da empresa", w: .16}, {t: "Premissa", w: .4}], EF.out.map(x => [x.rot, mi(x.dEbitda), `${mi(x.dEv)} (${mi(Math.min(x.dEvMin, x.dEvMax))} a ${mi(Math.max(x.dEvMin, x.dEvMax))})`, x.premissa]), {size: 7.4});
+          P.para("Estimativas: diferença entre o cenário com o risco e o cenário base (fluxo de caixa descontado), com a faixa de ±1 p.p. no custo de capital. Não são valores certos.", {size: 7.8, color: MUT}); }
+        if (R.incluirVal){ const VA = ESGC_FIN.valuation(); if (!VA.erro){ P.h2("Valor da empresa (fluxo de caixa descontado e múltiplos)"); P.para(`WACC ${fmt(VA.W.wacc * 100, 1)}% · valor da empresa R$ ${mi(VA.fx.c.ev)} mi (faixa R$ ${mi(VA.fx.min)} a ${mi(VA.fx.max)} mi) · EV/EBITDA ${VA.fx.c.multEbitda ? fmt(VA.fx.c.multEbitda, 1) + "x" : "—"} · valor do patrimônio R$ ${mi(VA.ponte.equity)} mi. Parâmetros de mercado com fonte e data no anexo de metodologia.`, {size: 8.5}); } } }
+      /* casos e boas práticas */
+      const CS = String(R.casos || "").split("\n").map(x => x.trim()).filter(Boolean);
+      if (CS.length){ H("Casos e boas práticas"); CS.forEach(x => { const [t, ...r] = x.split(":"); P.para(r.length ? t.trim() : "Caso", {size: 10, bold: true, color: MATA, gap: 1}); P.para(r.length ? r.join(":").trim() : x, {size: 9, gap: 6}); }); }
+      /* relato integrado: capitais (Estrutura Internacional do Relato Integrado, Resolução CVM 14/2020) */
+      if (R.capitais){ H("Criação de valor e capitais (Relato Integrado)");
+        P.table([{t: "Capital", w: .22}, {t: "O que mostra", w: .48}, {t: "Indicadores deste relatório", w: .3}], [["Financeiro", "recursos financeiros e como são aplicados", FN ? `receita R$ ${fmt(FN.K.recLiq / 1e6, 1)} mi; valor distribuído` : "base financeira"], ["Manufaturado", "unidades, equipamentos e infraestrutura", "unidades e perímetro"], ["Intelectual", "conhecimento, marcas, sistemas e processos", "inovação e produtos sustentáveis"], ["Humano", "competências e bem-estar das pessoas", `${I.empregados || "—"} empregados; acidentes; treinamento`], ["Social e de relacionamento", "comunidades, fornecedores, clientes e confiança", `${a.c.n} fornecedores monitorados; consulta às partes interessadas`], ["Natural", "água, energia, clima, biodiversidade e resíduos", `${e12 != null ? fmt(e12, 0) + " tCO2e (1+2); " : ""}água, resíduos, biodiversidade`]], {size: 7.8}); }
       /* red flags */
       H("Pontos de atenção e plano de ação");
       if (a.flags.length) P.table([{t: "Nível", w: .08}, {t: "Ponto", w: .44}, {t: "Ação", w: .36}, {t: "Origem", w: .12}], a.flags.map(f => [{t: f.lvl === "alto" ? "Alta" : "Média", b: true, c: f.lvl === "alto" ? VERM : AMB}, f.txt, f.acao, f.origem]), {size: 7.6});
@@ -95,6 +127,7 @@
       /* metodologia */
       H("Metodologia");
       P.para("Notas ESG: método das cadeias KinseyTec (6 temas, base ESRS e GRI 13; nota = 35% ambiental + 35% social + 30% governança); práticas da empresa: sim = 1, parcial = 0,5, não = 0, perguntas de risco invertidas; nota consolidada = 60% empresa + 40% cadeia, máximo 59 com red flag alta. Materialidade: limiar " + fmt(typeof ESGC_MAT !== "undefined" ? ESGC_MAT.lim() : 2.5, 1) + " em qualquer lente. GEE: GHG Protocol Corporate Standard e Programa Brasileiro GHG Protocol, com fatores oficiais carregados por ano, fonte e versão. Pré-análise automática a partir das evidências registradas: não substitui a asseguração do auditor independente.", {size: 8, color: MUT});
+      if (typeof ESGC_FIN !== "undefined" && ESGC_FIN && (R.incluirVal || (ESGC_FIN.efeitos().out || []).length)){ const Pm = ESGC.doc("esg_fin").P || {}; P.para("Parâmetros de mercado do custo de capital: " + Object.entries(Pm).map(([k, x]) => `${k} ${x.v} (${x.fonte}, ${x.data})`).join("; ") + ".", {size: 7.4, color: MUT}); }
       if (versao) P.para(`Versão ${versao.n} congelada em ${dt(versao.em)}. Hash SHA-256 dos dados: ${versao.hash}.`, {size: 7.5, color: MUT});
       rptSave(P.out(`Relatório de sustentabilidade · ${cli.nome}`, `${cli.nome} · relatório de sustentabilidade ${ano}${versao ? ` · v${versao.n}` : " · rascunho"} · confidencial`, true), `KinseyTec_Relatorio_Sustentabilidade_${nomeArq(cli.nome)}_${ano}${versao ? "_v" + versao.n : ""}.pdf`, "application/pdf").then(() => toast("Relatório gerado"));
     }catch(err){ console.error(err); toast("Não foi possível gerar o relatório"); }
@@ -106,12 +139,17 @@
     ${ESGC.card(`Prontidão do relatório ${pr.completo ? "· pronto para congelar" : ""}`, `<ul style="margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px">${pr.L.map(([t, ok, x]) => `<li><span style="color:${ok ? "var(--ok)" : "var(--warn)"}">${ok ? "✓" : "○"}</span> ${esc(t)}${x ? ` <span class="sub" style="margin:0">(${esc(x)})</span>` : ""}</li>`).join("")}</ul>`)}
     ${ESGC.card("Informações do relatório", `<div class="fld"><label for="rl-msg">Mensagem da administração (texto da empresa)</label><textarea id="rl-msg" ${ro}>${esc(R.msg || "")}</textarea></div>
       <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div class="fld"><label for="rl-aud">Auditor independente${op.porte === "grande" ? " (registrado na CVM)" : ""}</label><input id="rl-aud" value="${esc(R.auditor || "")}" ${ro}></div><div class="fld"><label>Nível de asseguração</label>${ESGC.sel("id=rl-niv", R.nivel || "", [["", "—"], ["limitada", "Limitada"], ["razoável", "Razoável"]])}</div><div class="fld"><label for="rl-ct">Contato do relatório</label><input id="rl-ct" value="${esc(R.contato || "")}" ${ro}></div></div>
-      ${ro ? "" : `<div><button type="button" class="btn sm" id="rl-save">Gravar</button></div>`}`)}
+      <div class="fld"><label for="rl-dest">Destaques do ano (um por linha)</label><textarea id="rl-dest" ${ro} placeholder="ex.: 100% das unidades com licença de operação válida">${esc(R.destaques || "")}</textarea></div>
+      <div class="fld"><label for="rl-comp">Compromissos (um por linha: compromisso | prazo | situação)</label><textarea id="rl-comp" ${ro} placeholder="ex.: Zerar resíduos em aterro | 2030 | 68% reciclados em 2025">${esc(R.compromissos || "")}</textarea></div>
+      <div class="fld"><label for="rl-casos">Casos e boas práticas (um por linha: título: texto)</label><textarea id="rl-casos" ${ro} placeholder="ex.: Energia solar na fábrica de Campinas: 30% do consumo...">${esc(R.casos || "")}</textarea></div>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rl-val" ${R.incluirVal ? "checked" : ""} ${ro}> Incluir o valor da empresa (valuation) no relatório</label>
+      <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rl-cap" ${R.capitais ? "checked" : ""} ${ro}> Incluir a seção de capitais (Relato Integrado, Resolução CVM 14/2020)</label>
+      ${ro ? "" : `<div><button type="button" class="btn sm" id="rl-save">Gravar</button></div>`}`, "Estrutura no padrão dos melhores relatórios do mercado: destaques em números, compromissos e metas, materialidade, capítulos ambiental, social e de governança, desempenho econômico, casos, índices e asseguração.")}
     ${ESGC.card("Gerar e congelar", `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="rl-pdf">Relatório ${op.porte === "pme" ? "VSME" : "CBPS 01/02 + GRI"} (PDF, rascunho)</button>${ro ? "" : `<button type="button" class="btn" id="rl-cong">Congelar versão</button>`}<button type="button" class="btn ghost" id="rl-aud-pk">Pacote do auditor (.json)</button></div>
       ${V.length ? `<div class="tbl"><table><thead><tr><th>Versão</th><th>Data</th><th>Situação</th><th>SHA-256</th><th></th></tr></thead><tbody>${V.slice().reverse().map(x => `<tr><td>v${x.n}</td><td>${dt(x.em)}</td><td>${x.completo ? "Completa" : "Incompleta"}</td><td class="mono" style="font-size:11px">${x.hash.slice(0, 20)}…</td><td><button type="button" class="btn sm ghost" data-rlv="${x.n}">PDF</button></td></tr>`).join("")}</tbody></table></div>` : ""}`,
       "A versão congelada guarda o hash de todos os dados ESG usados. Se algo mudar depois, o PDF da versão avisa e é preciso congelar uma nova.")}`;
     const q = (id, f) => { const e = $(id, h); if (e) e.onclick = f; };
-    q("#rl-save", () => { ESGC.grava("esg_empresa", {rel: {...rel(), msg: $("#rl-msg", h).value, auditor: $("#rl-aud", h).value.trim(), nivel: $("#rl-niv", h).value, contato: $("#rl-ct", h).value.trim()}}); toast("Gravado"); render(h); });
+    q("#rl-save", () => { ESGC.grava("esg_empresa", {rel: {...rel(), msg: $("#rl-msg", h).value, destaques: $("#rl-dest", h).value, compromissos: $("#rl-comp", h).value, casos: $("#rl-casos", h).value, incluirVal: $("#rl-val", h).checked, capitais: $("#rl-cap", h).checked, auditor: $("#rl-aud", h).value.trim(), nivel: $("#rl-niv", h).value, contato: $("#rl-ct", h).value.trim()}}); toast("Gravado"); render(h); });
     q("#rl-pdf", () => pdf(null));
     q("#rl-cong", async () => { const p = prontidao(); if (!p.completo && !confirm("O relatório ainda tem pendências. Congelar como versão INCOMPLETA (rascunho)?")) return;
       const hs = await hash(dados()), L = ESGC.cfg().versoes || [], x = {n: L.length + 1, em: nowISO(), por: Store.me.id || "", hash: hs, completo: p.completo};
