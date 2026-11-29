@@ -43,6 +43,12 @@ window.SEED = (() => {
   ["config","esg_ghg",{fatores:[{id:"exf1",nome:"Óleo diesel (rodoviário)",unidade:"L",valor:"2,6",fonte:"EXEMPLO fictício — carregar o fator oficial do Programa Brasileiro GHG Protocol",ano:"2025",versao:"exemplo"},{id:"exf2",nome:"Eletricidade · fator médio anual do SIN",unidade:"MWh",valor:"60",fonte:"EXEMPLO fictício — carregar o fator oficial do MCTI",ano:"2025",versao:"exemplo"}],
     fontes:[{id:"exg1",escopo:1,cat:"Combustão móvel (frota própria)",desc:"EXEMPLO frota de entregas",qtd:"420000",fatorId:"exf1"},{id:"exg2",escopo:1,cat:"Processos industriais",desc:"EXEMPLO dado do laudo",direto:"11300"},{id:"exg3",escopo:2,cat:"Eletricidade comprada · por localização (fator médio do SIN/MCTI)",desc:"EXEMPLO fábricas",qtd:"62000",fatorId:"exf2"}],
     riscos:[{id:"exr1",tipo:"tr_pol",desc:"EXEMPLO: custo de cotas no mercado regulado de carbono",horiz:"medio",prob:"4",efeito:"R$ 3 a 6 mi/ano",resp:"Plano de eficiência energética · diretoria industrial"},{id:"exr2",tipo:"fis_agudo",desc:"EXEMPLO: enchentes na unidade de Camaçari (fornecedor)",horiz:"longo",prob:"2",efeito:"R$ 1 a 2 mi",resp:"Plano de contingência de fornecimento"}],em:t,por:""}],
+  ["config","esg_viab",{taxa:{origem:"manual",v:"9",fonte:"EXEMPLO (substituir pelo WACC real ou taxa com fonte)"},projetos:[
+    {id:"exv1",nome:"EXEMPLO Usina solar no telhado (Campinas)",pilar:"E",capex:"4,2",vida:"25",economia:"0,62",om:"0,05",residual:"0",tco2:"380"},
+    {id:"exv2",nome:"EXEMPLO Troca de motores e iluminação LED",pilar:"E",capex:"1,1",vida:"10",economia:"0,31",om:"0,01",tco2:"210"},
+    {id:"exv3",nome:"EXEMPLO Reúso de água no processo",pilar:"E",capex:"2,5",vida:"15",economia:"0,22",om:"0,04",tco2:"15"},
+    {id:"exv4",nome:"EXEMPLO Frota elétrica de entregas",pilar:"E",capex:"6,0",vida:"8",economia:"0,55",om:"0,12",residual:"0,8",tco2:"950",carbono:true},
+    {id:"exv5",nome:"EXEMPLO Programa de capacitação de fornecedores",pilar:"S",capex:"0,4",vida:"5",economia:"0,05",om:"0,03"}],em:t,por:""}],
   ["config","esg_coleta",{req:{b1:{st:"respondido",resp:"EXEMPLO: relatório individual, módulo básico, exercício 2025."},"br-lgpd":{st:"aprovado",resp:"EXEMPLO: DPO nomeado e inventário de dados concluído."}},em:t,por:""}]
   ];
 })();

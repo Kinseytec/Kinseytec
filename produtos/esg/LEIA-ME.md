@@ -37,17 +37,17 @@ Projeto Firebase: `kinseytec-esg` (criar no console antes da primeira publicaç�
 
 Sugestão automática: listada, receita bruta acima de R$ 300 milhões ou 250 empregados ou mais → Grandes e listadas.
 
-## Abas internas da tela ESG
+## Flags da tela ESG
 
-Painel (notas, próximos passos, red flags) · Empresa (perfil, modo, setor SASB, diagnóstico de práticas, indicadores) ·
-Materialidade (dupla, todas as bases, validação com ata e período anterior) · Coleta (requisitos por norma, com
-situação, resposta, evidência, responsável, prazo, histórico e preenchimento com os dados do sistema; planilha .csv) ·
-Clima e GEE (fatores com fonte, escopos, riscos climáticos, métricas e metas) · Governança e B3 (só grandes:
-pratique ou explique, diversidade, ISE B3) · Índices (IFRS/CBPS ou VSME, GRI, ESRS, SASB, ODS, FR/B3) ·
-Relatório (prontidão, PDF por modo no padrão dos relatórios de referência, versão congelada com SHA-256, pacote do auditor) ·
-Documentos (o que a empresa envia, com upload ou link) · Links e respostas (link automático, questionário em arquivo,
-caixa de respostas) · Financeiro e valuation (balancetes, demonstrações, ECD/ECF, GRI 201-1, intensidades, FCD,
-múltiplos, ponte EV → equity e efeito financeiro de riscos climáticos, com os núcleos KT_FIN e KT_VALN do M&A).
+| Flag | Conteúdo |
+|---|---|
+| Painel | notas, próximos passos, red flags, cadeia |
+| E · Ambiental | visão ambiental (notas, red flags, temas, perguntas, indicadores, requisitos, documentos, cadeia, normas, PDF) e Clima e GEE |
+| S · Social | visão social (o mesmo, para o pilar social) |
+| G · Governança | visão de governança, Governança e B3 (grandes), Financeiro e valuation, Viabilidade econômica (VPL, TIR, payback, custo de abatimento, MACC) |
+| Materialidade | dupla materialidade com todas as bases |
+| Relatórios | relatório de sustentabilidade pela norma escolhida (CBPS 01/02, GRI 2021, VSME, Relato Integrado), índices, versão congelada e pacote do auditor |
+| Dados da empresa | perfil e modo, documentos, coleta de requisitos, links e respostas |
 
 Base normativa, situação regulatória e fontes: [NORMAS.md](NORMAS.md).
 

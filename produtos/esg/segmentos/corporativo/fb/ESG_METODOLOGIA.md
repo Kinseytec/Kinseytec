@@ -79,3 +79,15 @@ Botão **Exportar para M&A** (exige o CNPJ da empresa em Usuários → Cliente c
 de fora), além do resumo da empresa (`resumo.empresa`). Importado na aba ESG do M&A, liga-se ao target pelo CNPJ.
 
 Pré-análise automática: não substitui diligência ambiental de campo nem asseguração independente do relatório.
+
+### Viabilidade econômica de projetos ESG (esgc_viab.js)
+
+| Item | Regra |
+|---|---|
+| Fluxos | ano 0: − investimento; anos 1 a vida útil: economia + receita − O&M (+ tCO2e evitadas × preço de carbono, se marcado e com fonte); último ano + valor residual. R$ mi, termos reais |
+| Taxa | WACC do valuation ou taxa real informada com fonte |
+| Indicadores | VPL, TIR (bisseção), payback simples e descontado, índice de lucratividade = (VPL + investimento) ÷ investimento |
+| Custo de abatimento | − VPL sem receita de carbono ÷ (tCO2e evitadas por ano × vida útil), em R$/tCO2e; negativo = gera valor |
+| Sensibilidade | VPL com fluxos −20% e +20% e com taxa ±2 p.p. |
+| MACC | projetos ordenados pelo custo de abatimento; largura = tCO2e evitadas por ano |
+

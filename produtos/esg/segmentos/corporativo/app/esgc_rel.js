@@ -25,7 +25,7 @@
 
   /* ---------- PDF ---------- */
   function pdf(versao){
-    try{ const a = ESGC.avaliar(), op = a.op, pme = op.porte === "pme", cli = CLI(), e = ESGC.cfg(), R = rel(), I = e.ind || {}, P = KTPdf(), M = P.M, CW = P.CW;
+    try{ const a = ESGC.avaliar(), op = a.op, R0 = rel(), PAD = R0.padrao || "auto", pme = PAD === "vsme" ? true : PAD === "auto" ? op.porte === "pme" : false, cli = CLI(), e = ESGC.cfg(), R = {...R0, capitais: R0.capitais || PAD === "integrado"}, I = e.ind || {}, P = KTPdf(), M = P.M, CW = P.CW;
       const col = typeof ESGC_COL !== "undefined" ? ESGC_COL : null, G = typeof ESGC_GHG !== "undefined" ? ESGC_GHG : null, MAT = a.M, mat = MAT.filter(t => t.material), gt = G ? G.total() : null;
       const req = (re, fn) => col ? col.lista().filter(r => re.test(r.grupo) && (!fn || fn(r))) : [];
       const resp = r => { const x = col.item(r.id); return x.st === "na" || x.st === "nm" ? `Omitido (${x.st === "na" ? "não se aplica" : "não material"})${x.resp ? ": " + x.resp : ""}` : String(x.resp || "").trim() || "Informação não disponível no período; com plano para obter."; };
@@ -36,10 +36,10 @@
       P.page(); P.rect(0, 0, P.W, P.H, NAVY); P.rect(0, P.H * .62, P.W, P.H * .38, OCEANO); P.rect(0, P.H * .62, P.W, 5, OURO); P.rect(0, P.H - 70, P.W, 70, MATA); P.rect(0, P.H - 74, P.W, 4, VERDE2);
       [[P.W - 120, 150, 70, VERDE2], [P.W - 70, 210, 44, [123, 198, 126]], [P.W - 160, 230, 30, OURO]].forEach(([x, y, r, c]) => P.pie(x, y, r, 0, 6.2832, c));
       P.rect(M, 196, 60, 3, OURO);
-      P.text(M, 230, pme ? "Relatório de sustentabilidade" : "Relatório de informações financeiras", 24, true, [255, 255, 255]);
-      if (!pme) P.text(M, 258, "relacionadas à sustentabilidade", 24, true, [255, 255, 255]);
-      P.text(M, pme ? 262 : 292, cli.nome, 15, true, [61, 220, 151]);
-      P.text(M, pme ? 284 : 314, `${cli.doc ? "CNPJ " + cli.doc + " · " : ""}exercício ${ano} · ${pme ? "base VSME (EFRAG)" : "CBPS 01 e 02 (IFRS S1 e S2) e GRI"}`, 10, false, [200, 210, 225]);
+      const T2 = PAD === "gri" ? ["Relatório de sustentabilidade", "Normas GRI 2021"] : PAD === "integrado" ? ["Relato integrado", "e de sustentabilidade"] : pme ? ["Relatório de sustentabilidade", ""] : ["Relatório de informações financeiras", "relacionadas à sustentabilidade"];
+      P.text(M, 230, T2[0], 24, true, [255, 255, 255]); if (T2[1]) P.text(M, 258, T2[1], 24, true, [255, 255, 255]);
+      P.text(M, T2[1] ? 292 : 262, cli.nome, 15, true, [61, 220, 151]);
+      P.text(M, T2[1] ? 314 : 284, `${cli.doc ? "CNPJ " + cli.doc + " · " : ""}exercício ${ano} · ${({vsme: "base VSME (EFRAG)", gri: "Normas GRI 2021, com SASB e ODS", integrado: "Estrutura do Relato Integrado (CVM 14/2020), CBPS 01 e 02 e GRI", cbps: "CBPS 01 e 02 (IFRS S1 e S2), CVM, com GRI"})[PAD] || (pme ? "base VSME (EFRAG)" : "CBPS 01 e 02 (IFRS S1 e S2) e GRI")}`, 10, false, [200, 210, 225]);
       P.text(M, P.H * .62 + 40, `Nota ESG consolidada ${ESGC.n0(a.cons)}`, 20, true, OURO);
       P.text(M, P.H * .62 + 62, `empresa ${ESGC.n0(a.p.nota)} · cadeia ${ESGC.n0(a.c.nota)} · ${mat.length} temas materiais`, 11, false, [230, 236, 245]);
       if (versao) P.text(M, P.H - 96, `Versão ${versao.n} congelada em ${dt(versao.em)} · ${versao.completo ? "completa" : "INCOMPLETA (rascunho)"} · SHA-256 ${versao.hash.slice(0, 32)}…`, 7.5, false, [200, 210, 225]);
@@ -47,6 +47,8 @@
       /* sobre o relatório */
       P.page(); H("Sobre o relatório");
       P.para(`Entidade: ${cli.nome}${cli.doc ? ` (CNPJ ${cli.doc})` : ""}, a mesma das demonstrações financeiras. Período: exercício ${ano}. ${pme ? `Norma: VSME (EFRAG), módulo ${e.abrangente ? "básico e abrangente" : "básico"}, adaptado às obrigações brasileiras.` : `Normas: CBPS 01 e CBPS 02 (IFRS S1 e IFRS S2), com conteúdos GRI e correspondência ESRS, SASB (${(C.SETORES[e.setor] || {sics: "setor a definir"}).sics}) e ODS.`}`);
+      if (PAD === "gri"){ const gr = col ? col.lista().filter(r => /^GRI/.test(r.norma)) : [], ok = gr.filter(r => col.OK.includes(col.item(r.id).st)).length; P.para(ok === gr.length && gr.length ? "Declaração: este relatório foi elaborado de acordo com as Normas GRI 2021 (GRI 1, 2 e 3 e normas temáticas dos temas materiais)." : `Este relatório foi elaborado com referência às Normas GRI 2021 (${ok} de ${gr.length} conteúdos universais respondidos); o índice GRI mostra as omissões.`, {size: 9.5}); }
+      if (PAD === "integrado") P.para("Este relato segue a Estrutura Internacional para Relato Integrado (Orientação CPC 09, tornada obrigatória para quem divulga relato integrado pela Resolução CVM 14/2020), mostrando a criação de valor pelos capitais.", {size: 9.5});
       if (!pme){ const pr = prontidao(); P.para(pr.completo ? "Declaração: a administração declara que este relatório atende aos requisitos aplicáveis do CBPS 01 e do CBPS 02." : "Este relatório ainda não atende a todos os requisitos do CBPS 01 e 02: a declaração explícita de conformidade não é feita; omissões estão no índice.", {size: 9.5});
         if (e.climaPrimeiro) P.para("Alívio de transição usado: apenas informações de clima (CBPS 02) no primeiro ano de aplicação.", {size: 9.5});
         P.para(`Regime CVM: desde a Resolução CVM 244/2026 o relatório é voluntário para companhias abertas; a companhia que opta segue o CBPS 01 e 02 por inteiro, com asseguração de auditor independente registrado na CVM, por pelo menos 3 exercícios seguidos.${e.listada ? "" : " A empresa não é companhia aberta: relatório voluntário."}`, {size: 9, color: MUT}); }
@@ -109,6 +111,11 @@
           P.table([{t: "Cenário", w: .3}, {t: "Δ EBITDA/ano", w: .14}, {t: "Δ valor da empresa", w: .16}, {t: "Premissa", w: .4}], EF.out.map(x => [x.rot, mi(x.dEbitda), `${mi(x.dEv)} (${mi(Math.min(x.dEvMin, x.dEvMax))} a ${mi(Math.max(x.dEvMin, x.dEvMax))})`, x.premissa]), {size: 7.4});
           P.para("Estimativas: diferença entre o cenário com o risco e o cenário base (fluxo de caixa descontado), com a faixa de ±1 p.p. no custo de capital. Não são valores certos.", {size: 7.8, color: MUT}); }
         if (R.incluirVal){ const VA = ESGC_FIN.valuation(); if (!VA.erro){ P.h2("Valor da empresa (fluxo de caixa descontado e múltiplos)"); P.para(`WACC ${fmt(VA.W.wacc * 100, 1)}% · valor da empresa R$ ${mi(VA.fx.c.ev)} mi (faixa R$ ${mi(VA.fx.min)} a ${mi(VA.fx.max)} mi) · EV/EBITDA ${VA.fx.c.multEbitda ? fmt(VA.fx.c.multEbitda, 1) + "x" : "—"} · valor do patrimônio R$ ${mi(VA.ponte.equity)} mi. Parâmetros de mercado com fonte e data no anexo de metodologia.`, {size: 8.5}); } } }
+      /* estudos de viabilidade econômica de projetos ESG */
+      const VB = typeof ESGC_VIAB !== "undefined" && ESGC_VIAB ? ESGC_VIAB.todos().filter(x => !x.c.erro) : [];
+      if (VB.length){ H("Projetos ESG e viabilidade econômica");
+        P.table([{t: "Projeto", w: .28}, {t: "Pilar", w: .06}, {t: "Investimento", w: .11}, {t: "VPL", w: .1}, {t: "TIR real", w: .1}, {t: "Payback desc.", w: .12}, {t: "tCO2e/ano", w: .11}, {t: "R$/tCO2e", w: .12}], VB.map(({p, c}) => [p.nome || "—", p.pilar || "E", fmt(num(p.capex) || 0, 2), {t: fmt(c.vpl, 2), b: true, c: c.vpl > 0 ? VERDE : VERM}, c.tir != null ? fmt(c.tir * 100, 1) + "%" : "—", c.pd != null ? fmt(c.pd, 1) + " anos" : "não paga", fmt(c.co2ano, 0), c.custoAbat != null ? fmt(c.custoAbat, 0) : "—"]), {size: 7.6});
+        P.para(`Valores em R$ milhões, em termos reais. Taxa de desconto ${fmt(VB[0].c.r * 100, 1)}% (${VB[0].c.fonte}). Custo de abatimento negativo = o projeto gera valor e reduz emissões. Estimativas que dependem das premissas.`, {size: 7.8, color: MUT}); }
       /* casos e boas práticas */
       const CS = String(R.casos || "").split("\n").map(x => x.trim()).filter(Boolean);
       if (CS.length){ H("Casos e boas práticas"); CS.forEach(x => { const [t, ...r] = x.split(":"); P.para(r.length ? t.trim() : "Caso", {size: 10, bold: true, color: MATA, gap: 1}); P.para(r.length ? r.join(":").trim() : x, {size: 9, gap: 6}); }); }
@@ -137,6 +144,13 @@
   function render(h){ const pr = prontidao(), R = rel(), V = ESGC.cfg().versoes || [], op = ESGC.opcoes(), ro = ESGC.ro();
     h.innerHTML = `
     ${ESGC.card(`Prontidão do relatório ${pr.completo ? "· pronto para congelar" : ""}`, `<ul style="margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:6px">${pr.L.map(([t, ok, x]) => `<li><span style="color:${ok ? "var(--ok)" : "var(--warn)"}">${ok ? "✓" : "○"}</span> ${esc(t)}${x ? ` <span class="sub" style="margin:0">(${esc(x)})</span>` : ""}</li>`).join("")}</ul>`)}
+    ${ESGC.card("Norma do relatório", `<div class="fld" style="max-width:520px">${ESGC.sel('id="rl-pad"', R.padrao || "auto", [["auto", `Automático pelo modo (${op.porte === "pme" ? "VSME" : "CBPS 01 e 02"})`], ["cbps", "CBPS 01 e 02 (IFRS S1 e S2) · Resolução CVM 193/2023 e 244/2026"], ["gri", "Normas GRI 2021 (de acordo com / com referência)"], ["vsme", "VSME (EFRAG) · pequenas e médias empresas"], ["integrado", "Relato Integrado (Resolução CVM 14/2020) + CBPS e GRI"]])}</div>
+      <div class="tbl"><table><thead><tr><th>Norma</th><th>Para quem</th><th>Situação vigente</th></tr></thead><tbody>
+        <tr><td><b>CBPS 01 e 02 (IFRS S1 e S2)</b></td><td>companhias abertas e grandes empresas</td><td>voluntário desde a Resolução CVM 244/2026; quem opta: norma completa, asseguração por auditor registrado na CVM, 3 exercícios seguidos</td></tr>
+        <tr><td><b>Formulário de Referência item 1.9 e Anexo ASG B3</b></td><td>companhias abertas</td><td>obrigatório no modelo pratique ou explique</td></tr>
+        <tr><td><b>Normas GRI 2021</b></td><td>qualquer empresa (lente de impacto)</td><td>voluntário; "de acordo com" exige GRI 1, 2, 3 e as normas temáticas dos temas materiais</td></tr>
+        <tr><td><b>VSME (EFRAG)</b></td><td>pequenas e médias empresas</td><td>voluntário; recomendação da Comissão Europeia 2025/1710</td></tr>
+        <tr><td><b>Relato Integrado</b></td><td>quem publica relato integrado</td><td>Orientação CPC 09, obrigatória para relato integrado (Resolução CVM 14/2020)</td></tr></tbody></table></div>`, "Situação registrada em 29/11/2026; confira o texto vigente (produtos/esg/NORMAS.md). Os relatórios de cada pilar saem nas flags E, S e G.")}
     ${ESGC.card("Informações do relatório", `<div class="fld"><label for="rl-msg">Mensagem da administração (texto da empresa)</label><textarea id="rl-msg" ${ro}>${esc(R.msg || "")}</textarea></div>
       <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div class="fld"><label for="rl-aud">Auditor independente${op.porte === "grande" ? " (registrado na CVM)" : ""}</label><input id="rl-aud" value="${esc(R.auditor || "")}" ${ro}></div><div class="fld"><label>Nível de asseguração</label>${ESGC.sel("id=rl-niv", R.nivel || "", [["", "—"], ["limitada", "Limitada"], ["razoável", "Razoável"]])}</div><div class="fld"><label for="rl-ct">Contato do relatório</label><input id="rl-ct" value="${esc(R.contato || "")}" ${ro}></div></div>
       <div class="fld"><label for="rl-dest">Destaques do ano (um por linha)</label><textarea id="rl-dest" ${ro} placeholder="ex.: 100% das unidades com licença de operação válida">${esc(R.destaques || "")}</textarea></div>
@@ -145,12 +159,13 @@
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rl-val" ${R.incluirVal ? "checked" : ""} ${ro}> Incluir o valor da empresa (valuation) no relatório</label>
       <label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rl-cap" ${R.capitais ? "checked" : ""} ${ro}> Incluir a seção de capitais (Relato Integrado, Resolução CVM 14/2020)</label>
       ${ro ? "" : `<div><button type="button" class="btn sm" id="rl-save">Gravar</button></div>`}`, "Estrutura no padrão dos melhores relatórios do mercado: destaques em números, compromissos e metas, materialidade, capítulos ambiental, social e de governança, desempenho econômico, casos, índices e asseguração.")}
-    ${ESGC.card("Gerar e congelar", `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="rl-pdf">Relatório ${op.porte === "pme" ? "VSME" : "CBPS 01/02 + GRI"} (PDF, rascunho)</button>${ro ? "" : `<button type="button" class="btn" id="rl-cong">Congelar versão</button>`}<button type="button" class="btn ghost" id="rl-aud-pk">Pacote do auditor (.json)</button></div>
+    ${ESGC.card("Gerar e congelar", `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="rl-pdf">Relatório de sustentabilidade · ${({auto: op.porte === "pme" ? "VSME" : "CBPS 01/02 + GRI", cbps: "CBPS 01/02", gri: "GRI 2021", vsme: "VSME", integrado: "Relato Integrado"})[R.padrao || "auto"]} (PDF, rascunho)</button>${ro ? "" : `<button type="button" class="btn" id="rl-cong">Congelar versão</button>`}<button type="button" class="btn ghost" id="rl-aud-pk">Pacote do auditor (.json)</button></div>
       ${V.length ? `<div class="tbl"><table><thead><tr><th>Versão</th><th>Data</th><th>Situação</th><th>SHA-256</th><th></th></tr></thead><tbody>${V.slice().reverse().map(x => `<tr><td>v${x.n}</td><td>${dt(x.em)}</td><td>${x.completo ? "Completa" : "Incompleta"}</td><td class="mono" style="font-size:11px">${x.hash.slice(0, 20)}…</td><td><button type="button" class="btn sm ghost" data-rlv="${x.n}">PDF</button></td></tr>`).join("")}</tbody></table></div>` : ""}`,
       "A versão congelada guarda o hash de todos os dados ESG usados. Se algo mudar depois, o PDF da versão avisa e é preciso congelar uma nova.")}`;
     const q = (id, f) => { const e = $(id, h); if (e) e.onclick = f; };
     q("#rl-save", () => { ESGC.grava("esg_empresa", {rel: {...rel(), msg: $("#rl-msg", h).value, destaques: $("#rl-dest", h).value, compromissos: $("#rl-comp", h).value, casos: $("#rl-casos", h).value, incluirVal: $("#rl-val", h).checked, capitais: $("#rl-cap", h).checked, auditor: $("#rl-aud", h).value.trim(), nivel: $("#rl-niv", h).value, contato: $("#rl-ct", h).value.trim()}}); toast("Gravado"); render(h); });
     q("#rl-pdf", () => pdf(null));
+    const pd = $("#rl-pad", h); if (pd) pd.onchange = () => { ESGC.grava("esg_empresa", {rel: {...rel(), padrao: pd.value}}); render(h); };
     q("#rl-cong", async () => { const p = prontidao(); if (!p.completo && !confirm("O relatório ainda tem pendências. Congelar como versão INCOMPLETA (rascunho)?")) return;
       const hs = await hash(dados()), L = ESGC.cfg().versoes || [], x = {n: L.length + 1, em: nowISO(), por: Store.me.id || "", hash: hs, completo: p.completo};
       await ESGC.grava("esg_empresa", {versoes: [...L, x]}); toast(`Versão ${x.n} congelada`); render(h); pdf(x); });

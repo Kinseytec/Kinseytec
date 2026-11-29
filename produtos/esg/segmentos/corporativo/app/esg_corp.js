@@ -118,12 +118,19 @@ const ESGC = (() => {
   const ABAS = [];
   function aba(o){ const i = ABAS.findIndex(x => x.id === o.id); if (i >= 0) ABAS[i] = o; else ABAS.push(o); ABAS.sort((a, b) => (a.ordem || 50) - (b.ordem || 50)); }
   let atual = "painel";
+  /* flags principais: E (ambiental), S (social), G (governança, valuation e viabilidade), materialidade e relatórios;
+     cada flag agrupa as abas do pilar (segunda linha). O que não tem flag própria fica em "Dados da empresa". */
+  const FLAGS = [["painel", "Painel", "#93A3BC", ["painel"]], ["E", "E · Ambiental", "#2E9E5B", ["amb", "clima"]], ["S", "S · Social", "#D4A72C", ["soc"]],
+    ["G", "G · Governança", "#38B6FF", ["govv", "gov", "financeiro", "viab"]], ["mat", "Materialidade", "#3DDC97", ["materialidade"]], ["rel", "Relatórios", "#D4A72C", ["relatorio", "indices"]], ["dados", "Dados da empresa", "#93A3BC", []]];
+  const flagDe = id => (FLAGS.find(f => f[3].includes(id)) || FLAGS[FLAGS.length - 1])[0];
   function render(){
     const host = $("#esgc"); if (!host) return; const op = opcoes(), vis = ABAS.filter(a => !a.so || a.so === op.porte);
     if (!vis.some(a => a.id === atual)) atual = "painel";
-    const cli = CLI(), pt = PORTES[op.porte];
-    host.innerHTML = `<div class="head" style="margin-bottom:0"><div><div class="eyebrow">ESG e sustentabilidade · ${esc(pt[0])}</div><h2>${esc(cli.nome)}</h2><p class="sub">${cli.doc ? `CNPJ ${esc(cli.doc)} · ` : ""}${esc(cli.local)}${cfg().porte ? "" : " · modo sugerido automaticamente (escolha em Empresa)"}</p></div></div>
-      <div class="filters" role="tablist" style="flex-wrap:wrap">${vis.map(a => `<button type="button" class="fbtn" data-esgab="${a.id}" aria-pressed="${a.id === atual}">${esc(a.nome)}</button>`).join("")}</div><div id="esgc-corpo" style="display:flex;flex-direction:column;gap:16px"></div>`;
+    const cli = CLI(), pt = PORTES[op.porte], fl = flagDe(atual), subs = vis.filter(a => flagDe(a.id) === fl).sort((a, b) => { const L = FLAGS.find(f => f[0] === fl)[3]; return (L.indexOf(a.id) + 1 || 99) - (L.indexOf(b.id) + 1 || 99) || (a.ordem || 50) - (b.ordem || 50); });
+    host.innerHTML = `<div class="head" style="margin-bottom:0"><div><div class="eyebrow">ESG e sustentabilidade · ${esc(pt[0])}</div><h2>${esc(cli.nome)}</h2><p class="sub">${cli.doc ? `CNPJ ${esc(cli.doc)} · ` : ""}${esc(cli.local)}${cfg().porte ? "" : " · modo sugerido automaticamente (escolha em Dados da empresa › Empresa)"}</p></div></div>
+      <div class="esg-flags" role="tablist">${FLAGS.filter(f => vis.some(a => flagDe(a.id) === f[0])).map(([k, n, c]) => `<button type="button" role="tab" data-esgflag="${k}" aria-selected="${k === fl}" style="--fc:${c}">${esc(n)}</button>`).join("")}</div>
+      ${subs.length > 1 ? `<div class="filters" style="flex-wrap:wrap;margin-top:-4px">${subs.map(a => `<button type="button" class="fbtn" data-esgab="${a.id}" aria-pressed="${a.id === atual}">${esc(a.nome)}</button>`).join("")}</div>` : ""}<div id="esgc-corpo" style="display:flex;flex-direction:column;gap:16px"></div>`;
+    $$("[data-esgflag]", host).forEach(b => b.onclick = () => { const f = b.dataset.esgflag, L = vis.filter(a => flagDe(a.id) === f).sort((x, y) => { const O = FLAGS.find(q => q[0] === f)[3]; return (O.indexOf(x.id) + 1 || 99) - (O.indexOf(y.id) + 1 || 99) || (x.ordem || 50) - (y.ordem || 50); }); if (L.length){ atual = L[0].id; render(); } });
     $$("[data-esgab]", host).forEach(b => b.onclick = () => { atual = b.dataset.esgab; render(); });
     const a = ABAS.find(x => x.id === atual); try{ a.render($("#esgc-corpo", host)); }catch(e){ console.error(e); $("#esgc-corpo", host).innerHTML = `<div class="card">Não foi possível abrir esta parte: ${esc(e.message)}</div>`; }
   }
@@ -202,10 +209,14 @@ const ESGC = (() => {
     if (ref) ref.insertAdjacentHTML("afterend", bt); else nav.insertAdjacentHTML("afterbegin", bt);
     const v = $("#v-cadeia"); if (v && !$("#v-esg")) v.insertAdjacentHTML("beforebegin", `<section class="view" id="v-esg" data-view="esg" hidden><div class="pad"><div id="esgc" style="display:flex;flex-direction:column;gap:14px"></div></div></section>`);
     $("[data-go=esg]", nav).onclick = () => go("esg");
-    const st = document.createElement("style"); st.textContent = `nav.tabs [data-go="esg"] svg{stroke:#3DDC97;color:#3DDC97;fill:none}#esgc textarea{width:100%;min-height:64px;font:inherit;background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px}#esgc input[type=number]{width:72px}`; document.head.appendChild(st); })();
+    const st = document.createElement("style"); st.textContent = `nav.tabs [data-go="esg"] svg{stroke:#3DDC97;color:#3DDC97;fill:none}#esgc textarea{width:100%;min-height:64px;font:inherit;background:transparent;color:inherit;border:1px solid var(--line);border-radius:8px;padding:6px}#esgc input[type=number]{width:72px}
+    .esg-flags{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:0}
+    .esg-flags button{font:inherit;font-weight:700;font-size:13.5px;color:var(--muted);background:transparent;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:9px 14px;cursor:pointer;position:relative;top:1px}
+    .esg-flags button::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--fc);margin-right:7px;vertical-align:0}
+    .esg-flags button[aria-selected="true"]{color:var(--fog);background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 22%,transparent),transparent);border-color:var(--fc);box-shadow:inset 0 3px 0 var(--fc)}`; document.head.appendChild(st); })();
   EXT_VIEWS.esg = render;
   RPT_EXT.push(P => { const a = avaliar(); P.h2("ESG da empresa (práticas próprias e nota consolidada)");
     P.para(`Modo: ${PORTES[a.op.porte][0]}. Nota ESG consolidada ${n0(a.cons)} · empresa ${n0(a.p.nota)} (E ${n0(a.p.E)}, S ${n0(a.p.S)}, G ${n0(a.p.G)}) · cadeia ${n0(a.c.nota)}. Temas materiais: ${a.M.filter(t => t.material).map(t => t.nome).join(", ") || "nenhum"}. Red flags: ${a.flags.filter(x => x.lvl === "alto").length} altas e ${a.flags.filter(x => x.lvl !== "alto").length} médias.`, {size: 9}); });
-  const api = {avaliar, pacote, exportar, praticas, cadeia, Q, IND, PORTES, PIL, VAL, aba, render, ir, doc, grava, cfg, opcoes, sugerePorte, card, stat, sel, ro, corN, n0, NOME};
+  const api = {FLAGS, flagDe, avaliar, pacote, exportar, praticas, cadeia, Q, IND, PORTES, PIL, VAL, aba, render, ir, doc, grava, cfg, opcoes, sugerePorte, card, stat, sel, ro, corN, n0, NOME};
   window.KT_ESGC = api; return api;
 })();

@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.41 — 2026-11-29 · Flags E, S, G, Materialidade e Relatórios; estudos de viabilidade econômica; norma do relatório
+- Tela ESG organizada em flags: Painel · **E · Ambiental** (visão ambiental, Clima e GEE) · **S · Social** (visão social) · **G · Governança** (visão de governança, Governança e B3, Financeiro e valuation, Viabilidade econômica) · **Materialidade** · **Relatórios** (relatório e índices) · Dados da empresa (Empresa, Documentos, Coleta, Links e respostas).
+- Visão de cada pilar: notas da empresa e da cadeia, red flags e plano de ação, temas do pilar na materialidade, perguntas do diagnóstico (respondidas ali), indicadores, requisitos das normas com situação, documentos, fornecedores com pior nota no pilar e normas vigentes; relatório do pilar em PDF. A flag G mostra também conselho, valuation e viabilidade.
+- Estudos de viabilidade econômica de projetos ESG: VPL, TIR real, payback simples e descontado, índice de lucratividade, sensibilidade (fluxos ±20%, taxa ±2 p.p.), custo marginal de abatimento (R$/tCO2e) e curva MACC; taxa de desconto = WACC do valuation ou taxa informada com fonte; preço de carbono opcional, com fonte. Entra no relatório de sustentabilidade.
+- Relatórios: escolha da norma (automático pelo modo, CBPS 01/02 com regime CVM, Normas GRI 2021 "de acordo com" ou "com referência", VSME, Relato Integrado pela Resolução CVM 14/2020), com quadro da situação vigente de cada norma; capa e declaração conforme a norma escolhida.
+- Núcleo: configuração esg_viab por cliente.
+
 ## v3.40 — 2026-11-29 · Novo sistema KinseyTec – ESG e Sustentabilidade, valuation, documentos, link de resposta e relatório de referência
 - Novo sistema somente ESG: segmento `produtos/esg/segmentos/sustentabilidade` (projeto Firebase `kinseytec-esg-sustentabilidade`), herdando o ESG corporativo. O construtor passa a aceitar segmento-base ("base" no seg.json).
 - Globo natureza: continentes verdes; cada empresa vira floresta (nota 75+), cerrado dourado (50 a 74) ou brejo apagado (abaixo de 50), com bandeira vermelha e árvores cortadas nas red flags; legenda. Tocar na empresa avaliada ou num fornecedor abre o painel ESG com problemas e riscos, pontos bons e exemplares e recomendações, em ambiental, social e governança. Paleta do branding KinseyTec com amarelo ouro e verdes; sem as abas de auditoria e Jurídico.
