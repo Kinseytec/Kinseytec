@@ -39,7 +39,20 @@
 | Nota da empresa | questionário de 19 práticas: sim = 1, parcial = 0,5, não = 0 (perguntas de risco invertidas: e7, s2, s5); média por pilar × 100; nota = 35% E + 35% S + 30% G sobre os pilares respondidos |
 | Nota consolidada | 60% empresa + 40% cadeia; só uma delas quando falta a outra |
 | Teto | com red flag alta, nota consolidada máxima de 59 |
-| Materialidade da empresa | impacto = impacto do tema na cadeia + 2 × lacuna de prática do tema + 0,5 × risco do setor; financeira = relevância financeira na cadeia + 0,75 × risco do setor + lacuna de prática (máximo 5; material a partir de 2,5) |
+| Materialidade da empresa | ver "Dupla materialidade da empresa" abaixo |
+
+### Dupla materialidade da empresa (esgc_mat.js)
+
+| Lente | Base | Cálculo (0 a 5) |
+|---|---|---|
+| Impacto | GRI 3, ESRS 1 | severidade = média de escala, alcance e irremediabilidade; real = severidade; potencial = severidade × probabilidade ÷ 5; temas sociais (direitos humanos): a severidade prevalece; positivo = média de escala e alcance × probabilidade ÷ 5 |
+| Financeira | IFRS S1 / CBPS 01 | por horizonte (curto, médio, longo): probabilidade × magnitude ÷ 5; vale o maior |
+| Partes interessadas | GRI 2-29, 3-1 | média ponderada (investidores 1,5; colaboradores, clientes e comunidade 1; fornecedores e governo 0,8); peso na nota definido pela empresa (padrão 0%) |
+| Sugestão (tema não avaliado) | cadeia, SASB, práticas, IFRS S2 | impacto = impacto da cadeia × peso do tema na cadeia (1 nos temas da cadeia, 0,25 nos da operação) + 0,9 × relevância SASB do setor (0 a 2) + 1,2 × lacuna de prática; financeira = idem com a relevância financeira da cadeia, 0,6 × lacuna e +0,8 para clima no modo Grandes |
+
+Material: impacto ou financeira ≥ limiar (padrão 2,5, configurável). Lente informada no relatório (dupla, impacto ou
+financeira). Clima nunca sai da avaliação; não material exige justificativa. Validação com data e ata; período
+anterior guardado para mostrar mudanças. Pequenas e médias: 12 temas e uma nota por lente.
 
 ### Red flags
 
