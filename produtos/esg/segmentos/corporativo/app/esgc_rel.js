@@ -70,6 +70,9 @@
       /* perfil e cadeia */
       H(pme ? "Perfil e cadeia de fornecimento" : "Perfil e cadeia de valor");
       P.para(`Setor: ${(C.SETORES[e.setor] || {nome: "não informado"}).nome}. ${e.receita ? `Receita bruta: R$ ${e.receita} milhões. ` : ""}${I.empregados || e.empregados ? `Empregados: ${I.empregados || e.empregados}. ` : ""}Cadeia monitorada: ${a.c.n} fornecedores (N1 ${a.c.porNivel.N1} · N2 ${a.c.porNivel.N2} · N3 ${a.c.porNivel.N3}), nota ESG média ${ESGC.n0(a.c.nota)}; ${a.c.faixas.critico} com nota crítica; rastreio até a origem em ${a.c.rastreio.n1ComCadeiaAteN3} de ${a.c.rastreio.n1} fornecedores diretos; ${a.c.eudr.verificados} de ${a.c.eudr.n3} origens verificadas por satélite, ${a.c.eudr.comDesmatamento} com desmatamento após 31/12/2020.`, {size: 9.5});
+      if (a.c.fonte) P.para(`Cadeia de valor a partir do ${a.c.fonte} (sistema de cadeias KinseyTec), como pré-análise automática.`, {size: 8.5, color: MUT});
+      if ((a.c.indicesGri || []).length){ P.h2("Índice GRI e ESRS da cadeia de fornecimento");
+        P.table([{t: "Indicador", w: .34}, {t: "GRI", w: .14}, {t: "ESRS", w: .14}, {t: "Valor", w: .28}, {t: "Cobertura", w: .1}], a.c.indicesGri.map(x => [x.indicador, x.gri, x.esrs, String(x.valor ?? ""), ({total: "total", parcial: "parcial", nao: "não"})[x.cobertura] || x.cobertura || ""]), {size: 7.2}); }
       /* materialidade */
       H("Materialidade");
       P.para(pme ? "Avaliação simplificada (VSME): uma nota de 0 a 5 para o impacto da empresa nas pessoas e no meio ambiente e outra para o efeito financeiro na empresa." : "Dupla materialidade: impacto (GRI 3 e ESRS 1: escala, alcance, irremediabilidade e probabilidade) e financeira (IFRS S1: probabilidade × magnitude do efeito em caixa, financiamento ou custo de capital, por horizonte). Lista longa a partir do SASB do setor, GRI, ESRS, IFRS S2 e evidências da cadeia; consulta às partes interessadas.", {size: 9});

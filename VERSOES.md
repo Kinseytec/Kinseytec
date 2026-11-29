@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.43 — 2026-11-29 · ESG importa as cadeias dos sistemas de commodities
+- Nova aba Cadeias importadas (Dados da empresa): importa os pacotes "kinseytec-esg-cadeia" (v1) exportados pelos sistemas de cadeias (aba ESG › Notas para M&A), com validação (CPF nunca entra), um pacote por cliente (o mais antigo não substitui o mais novo) e registro de quem, quando e qual arquivo.
+- Ligação pelo CNPJ: o pacote do cliente que é a própria empresa vira a cadeia de valor dela (nota da cadeia quando não há fornecedores avaliados aqui, temas da cadeia como fonte da materialidade, red flags de EUDR, terra indígena, rastreio e fornecedores críticos, capítulo da cadeia no relatório com o índice GRI/ESRS da cadeia); fornecedores daqui com o mesmo CNPJ mostram a nota da cadeia de origem ao lado da local; a empresa como fornecedora em outra cadeia com nota abaixo de 50 vira red flag.
+- Conforme a nova versão da skill ESG (references/base_esg_cadeias.md e pacote_cadeia.md); o esg.js da base das cadeias é idêntico ao usado aqui.
+
 ## v3.42 — 2026-11-29 · Lições da skill ESG (etapa 1) aplicadas
 - Modo local com chave própria por produto (kinseytec-esg-v1 e kinseytec-esg-sust-v1): os dados de demonstração do ESG não se misturam com os sistemas de cadeias nem entre os dois ESG no mesmo navegador.
 - Flags com rótulo curto no celular (E, S, G, Materialid., Relatórios, Dados), trocado por matchMedia.

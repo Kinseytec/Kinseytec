@@ -79,6 +79,8 @@ const ESGC = (() => {
     const temN3 = s => { const fil = S.suppliers.filter(k => k.parentId === s.id); return fil.some(k => k.nivel === "N3" || temN3(k)); };
     const N1 = S.suppliers.filter(s => s.nivel === "N1"), rastreio = {n1: N1.length, n1ComCadeiaAteN3: N1.filter(temN3).length};
     const T = S.suppliers.length ? ESG.cadeia() : [];
+    /* sem fornecedores avaliados aqui: usa a cadeia importada do sistema de commodities (pacote kinseytec-esg-cadeia) */
+    if (!V.length && typeof ESGC_PAC !== "undefined" && ESGC_PAC){ const r = ESGC_PAC.cadeiaResumo(); if (r) return r; }
     return {F, n: F.length, comDados: V.length, nota: V.length ? med("nota") : null, E: V.length ? med("E") : null, S: V.length ? med("S") : null, G: V.length ? med("G") : null, porNivel, faixas, eudr, rastreio, T}; }
 
   /* ---------- materialidade (o módulo esgc_mat.js substitui esta versão simples) ---------- */
@@ -102,6 +104,7 @@ const ESGC = (() => {
     if (c.eudr.n3 && c.eudr.verificados < c.eudr.n3) add("medio", "orig", `Só ${c.eudr.verificados} de ${c.eudr.n3} origens verificadas por satélite`, "Completar a verificação de satélite (PRODES/DETER, MapBiomas Alerta)", "cadeia");
     if (c.rastreio.n1 && c.rastreio.n1ComCadeiaAteN3 / c.rastreio.n1 < .8) add("medio", "orig", `Rastreio incompleto: ${c.rastreio.n1ComCadeiaAteN3} de ${c.rastreio.n1} fornecedores diretos com cadeia mapeada até a origem`, "Pedir aos fornecedores diretos a lista de subfornecedores e origens", "cadeia");
     if (c.faixas.critico) add(c.faixas.critico / Math.max(1, c.comDados) >= .2 ? "alto" : "medio", "cond", `${c.faixas.critico} fornecedor(es) com nota ESG abaixo de 50`, "Plano de desenvolvimento com prazo; substituir quem não evoluir", "cadeia");
+    if (typeof ESGC_PAC !== "undefined" && ESGC_PAC) ESGC_PAC.comoFornecedora().filter(x => !x.semDados && x.nota < 50).forEach(x => add("medio", "cond", `Nota ESG ${x.nota} como fornecedora (${x.nivel}) na cadeia monitorada de ${x.cliente}`, "Tratar os alertas apontados pelo cliente e registrar o plano de correção", "cadeia"));
     M.filter(t => t.material && t.quadrante === "Prioridade máxima").forEach(t => add("alto", t.base || t.id, `Tema material de prioridade máxima: ${t.nome}`, "Meta, indicador e responsável no plano de ação; divulgação no relatório", "materialidade"));
     return L.sort((a, b) => (a.lvl === "alto" ? 0 : 1) - (b.lvl === "alto" ? 0 : 1)); }
 
