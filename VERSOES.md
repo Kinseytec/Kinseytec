@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.40 — 2026-11-29 · ESG com foco no target em consulta
+- Aba ESG focada no target em consulta: cada tabela mostra só ele (destacado e sempre em 1º); "Ver os demais targets" expande e "Mostrar só ..." volta.
+- Lista de investidores que exigem ESG mostra só os ligados ao target em consulta pela tese ESG; "Ver os demais investidores" expande.
+- O filtro de situação (red flag, atenção, verde, sem nota) abre as listas com os targets daquela situação.
+- Tabelas sem linhas espremidas: colunas de texto com largura mínima.
+
 ## v3.39 — 2026-11-29 · ESG mais sintético: materialidade no topo, filtro por situação e matriz mais clara
 - Aba ESG começa pela materialidade do target em análise (o último aberto no dossiê; sem dossiê aberto, o de maior risco), com a matriz, o risco ESG e os temas por risco; dá para trocar de target e abrir o dossiê. A materialidade da carteira fica logo abaixo, recolhida.
 - Filtro por situação ESG em todas as tabelas de targets: red flag (alerta alto ou nota abaixo de 50), atenção (50 a 74), verde (75 ou mais) e sem nota, com a quantidade de cada um.
