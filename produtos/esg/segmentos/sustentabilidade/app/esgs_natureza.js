@@ -151,7 +151,9 @@
       const pil = t => (ESG.TEMAS.find(x => x.id === t) || ESGCAT.tema(t) || {p: "G"}).p;
       a.flags.forEach(f => { const k = pil(f.tema); prob[k].push(`${f.lvl === "alto" ? "🔴" : "🟡"} ${f.txt}`); recs[k].push(f.acao); });
       ESGC.Q.forEach(([q, t, txt, inv]) => { const v = A[q]?.v ?? A[q], k = ESGC.PIL[t]; if (!(v in ESGC.VAL)) return; const bom = inv ? v === "nao" : v === "sim";
-        if (bom) bons[k].push(txt.replace(/^(Possui|Tem|Faz|Avalia|Publica|Mede|As|Resíduos|Consumo|Transações)\s/, m => m).replace(/\?$/, "")); else if (!inv && v !== "sim") recs[k].push(`Implantar: ${txt.replace(/\?$/, "").toLowerCase()}`); });
+        /* pergunta de risco respondida "não" vira afirmação positiva (não a própria pergunta) */
+        const NEG = {e7: "Sem passivo ambiental, área contaminada ou autuação ambiental conhecida", s2: "Sem processos trabalhistas relevantes nem autuações do MTE nos últimos 5 anos", s5: "Sem conflito com comunidades do entorno, povos indígenas ou tradicionais"};
+        if (bom) bons[k].push(inv ? (NEG[q] || txt.replace(/\?$/, "")) : txt.replace(/\?$/, "")); else if (!inv && v !== "sim") recs[k].push(`Implantar: ${txt.replace(/\?$/, "").toLowerCase()}`); });
       const mat = a.M.filter(t => t.material); extra = `<p class="sub" style="margin:0">Temas materiais: ${mat.map(t => esc(t.nome.split(" (")[0])).join(", ") || "nenhum"}. Cadeia: ${a.c.n} fornecedores, nota média ${ESGC.n0(a.c.nota)}.</p>`;
     } else { const s = supById(id); if (!s) return; const f = ESG.fornecedor(s);
       titulo = s.nome; sub = `${s.nivel} · ${s.tipo || ""} · ${s.municipio || "—"}/${s.uf || "—"}`; notaG = f.semDados ? null : f.nota; P = {E: f.E, S: f.S, G: f.G};

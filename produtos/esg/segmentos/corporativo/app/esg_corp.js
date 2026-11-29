@@ -107,7 +107,17 @@ const ESGC = (() => {
     if (c.rastreio.n1 && c.rastreio.n1ComCadeiaAteN3 / c.rastreio.n1 < .8) add("medio", "orig", `Rastreio incompleto: ${c.rastreio.n1ComCadeiaAteN3} de ${c.rastreio.n1} fornecedores diretos com cadeia mapeada até a origem`, "Pedir aos fornecedores diretos a lista de subfornecedores e origens", "cadeia");
     if (c.faixas.critico) add(c.faixas.critico / Math.max(1, c.comDados) >= .2 ? "alto" : "medio", "cond", `${c.faixas.critico} fornecedor(es) com nota ESG abaixo de 50`, "Plano de desenvolvimento com prazo; substituir quem não evoluir", "cadeia");
     if (typeof ESGC_PAC !== "undefined" && ESGC_PAC) ESGC_PAC.comoFornecedora().filter(x => !x.semDados && x.nota < 50).forEach(x => add("medio", "cond", `Nota ESG ${x.nota} como fornecedora (${x.nivel}) na cadeia monitorada de ${x.cliente}`, "Tratar os alertas apontados pelo cliente e registrar o plano de correção", "cadeia"));
-    M.filter(t => t.material && t.quadrante === "Prioridade máxima").forEach(t => add("alto", t.base || t.id, `Tema material de prioridade máxima: ${t.nome}`, "Meta, indicador e responsável no plano de ação; divulgação no relatório", "materialidade"));
+    /* direitos humanos e meio ambiente na cadeia, fornecedor a fornecedor (diligência devida: CSDDD, GRI 408, 409 e 414) */
+    /* só evidência real: pergunta de processo ("faz homologação?", "tem contratos?") respondida "não" não é achado (regra da base ESG das cadeias) */
+    const processo = r => r.crit === "Questionário" && /homologa|cruza|Faz |Tem |Possui |Avalia|Entregou|cláusulas|contratos/i.test(r.txt);
+    const quem = re => S.suppliers.filter(s => riskOf(s).reasons.some(r => !processo(r) && re.test(r.txt))).map(s => s.nome.replace(/^EXEMPLO /, ""));
+    const esc_ = quem(/Cadastro de Empregadores|lista suja|escravo|retenção de documentos|restrição de saída/i), inf = quem(/infantil|menores de 18/i), emb = quem(/Embargo/i), san = quem(/CEIS|CNEP/i);
+    if (esc_.length) add("alto", "trab", `Trabalho análogo à escravidão na cadeia: ${esc_.slice(0, 3).join(", ")}${esc_.length > 3 ? ` e mais ${esc_.length - 3}` : ""}`, "Suspender o fornecedor, remediar os trabalhadores com ele e auditar toda a cadeia (Código Penal art. 149; Cadastro de Empregadores do MTE)", "cadeia");
+    if (inf.length) add("alto", "trab", `Trabalho infantil na cadeia: ${inf.slice(0, 3).join(", ")}`, "Afastar o adolescente com proteção e renda à família, notificar o Conselho Tutelar e auditar o fornecedor (CF art. 7º, XXXIII; ECA)", "cadeia");
+    if (emb.length) add("medio", "bio", `Embargo ambiental em fornecedor: ${emb.slice(0, 3).join(", ")}`, "Bloquear compras da área embargada e exigir comprovação de origem (Decreto 6.514/2008, art. 54)", "cadeia");
+    if (san.length) add("medio", "cond", `Fornecedor em lista de sanções (CEIS/CNEP): ${san.slice(0, 3).join(", ")}`, "Avaliar a continuidade do contrato com o Jurídico (Lei 12.846/2013)", "cadeia");
+    /* tema material de prioridade máxima é prioridade de gestão (atenção), não red flag; impacto positivo não entra */
+    M.filter(t => t.material && t.quadrante === "Prioridade máxima" && t.tipo !== "pos").forEach(t => add("medio", t.base || t.id, `Tema material de prioridade máxima: ${t.nome}`, "Meta, indicador e responsável no plano de ação; divulgação no relatório", "materialidade"));
     return L.sort((a, b) => (a.lvl === "alto" ? 0 : 1) - (b.lvl === "alto" ? 0 : 1)); }
 
   /* ---------- avaliação geral ---------- */

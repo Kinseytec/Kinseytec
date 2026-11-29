@@ -52,7 +52,7 @@ const ESGC_MAT = (() => {
       const lente = impacto >= L && fin >= L ? "dupla" : impacto >= L ? "impacto" : fin >= L ? "financeira" : "—";
       const quadrante = impacto >= L && fin >= L ? "Prioridade máxima" : impacto >= L ? "Impacto alto" : fin >= L ? "Exposição financeira" : "Monitorar";
       const ch = t.base ? (c.T || []).find(y => y.id === t.base) : null;
-      return {...t, impacto, fin, material, calc, lente, quadrante, avaliado, sug: sg, partes: r1(pa), horiz: fa.h, just: x.just || "", val: x.val || "", exp: ch ? ch.exp : [],
+      return {...t, tipo: x.tipo || "", impacto, fin, material, calc, lente, quadrante, avaliado, sug: sg, partes: r1(pa), horiz: fa.h, just: x.just || "", val: x.val || "", exp: ch ? ch.exp : [],
         pendente: (!avaliado && !x.val) || (t.s2 && !material && !String(x.just || "").trim())}; })
       .sort((a, b) => (b.impacto + b.fin) - (a.impacto + a.fin)); }
   const validada = () => !!d().validacao?.em;
