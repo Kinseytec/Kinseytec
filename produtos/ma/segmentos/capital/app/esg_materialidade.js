@@ -35,14 +35,33 @@ if (window.KT_ESGP && typeof ESGMA !== "undefined") (() => {
   const COR = {alto:"var(--bad)", "médio":"var(--warn)", baixo:"var(--ok)"};
   const ROT = s => s.mandato?.codinome || s.nome;
   /* matriz em SVG (tela) */
-  function matrizSVG(pts, titulo){ const W = 340, H = 250, x0 = 40, y0 = 14, w = 280, h = 200, X = v => x0 + v / 5 * w, Y = v => y0 + h - v / 5 * h, C = {E:"#3DDC97", S:"#F2C14E", G:"#38B6FF"};
+  /* matriz de materialidade: fundo em faixas de risco (verde = baixo, amarelo = médio, vermelho = alto, pelo mesmo índice
+     60% impacto + 40% financeiro), bolinhas pelo pilar (E, S, G) e rótulos e bolinhas afastados quando caem no mesmo ponto */
+  const corRisco = v => { const r = Math.max(0, Math.min(1, v / 100)), mix = (a, b, t) => a.map((x, k) => Math.round(x + (b[k] - x) * t));
+    const c = r < .35 ? [61, 220, 151] : r < .6 ? mix([61, 220, 151], [242, 193, 78], (r - .35) / .25) : mix([242, 193, 78], [255, 92, 92], Math.min(1, (r - .6) / .3)); return `rgb(${c.join(",")})`; };
+  function matrizSVG(pts, titulo){ const W = 340, H = 250, x0 = 40, y0 = 14, w = 280, h = 200, X = v => x0 + v / 5 * w, Y = v => y0 + h - v / 5 * h, C = {E:"#2ECC8F", S:"#F5B829", G:"#3AA8FF"};
+    const cel = []; for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++){ const fin = (a + .5) / 2, imp = (b + .5) / 2, idx = (imp * .6 + fin * .4) / 5 * 100;
+      cel.push(`<rect x="${X(a / 2)}" y="${Y((b + 1) / 2)}" width="${w / 10 + .4}" height="${h / 10 + .4}" fill="${corRisco(idx)}" fill-opacity=".52"/>`); }
+    const pos = []; const P = pts.map(m => { let cx = X(Math.min(5, Math.max(0, m.fin))), cy = Y(Math.min(5, Math.max(0, m.impacto))), k = 0;
+      const r = 6 + Math.min(5, (m.materiais || 0)), x00 = cx, y00 = cy;
+      while (k < 16 && pos.some(p => Math.hypot(p.cx - cx, p.cy - cy) < p.r + r + 2)){ const ang = k * Math.PI / 4, d = (p => 2 * r + 4 + Math.floor(k / 8) * (r + 4))(); cx = x00 + d * Math.cos(ang); cy = y00 - d * Math.sin(ang); k++; }
+      cx = Math.max(x0 + 6, Math.min(x0 + w - 6, cx)); cy = Math.max(y0 + 6, Math.min(y0 + h - 6, cy)); const p = {m, cx, cy, r}; pos.push(p); return p; });
+    const usados = P.map(p => ({x1:p.cx - p.r, x2:p.cx + p.r, y:p.cy + 3}));
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(titulo)}" style="width:100%;max-width:520px;height:auto">
-      <rect x="${X(2.5)}" y="${Y(5)}" width="${w / 2}" height="${h / 2}" fill="rgba(255,107,107,.16)"/><rect x="${X(0)}" y="${Y(5)}" width="${w / 2}" height="${h / 2}" fill="rgba(242,179,61,.10)"/><rect x="${X(2.5)}" y="${Y(2.5)}" width="${w / 2}" height="${h / 2}" fill="rgba(242,179,61,.10)"/>
-      ${[0, 1, 2, 3, 4, 5].map(v => `<line x1="${X(v)}" y1="${Y(0)}" x2="${X(v)}" y2="${Y(5)}" stroke="currentColor" stroke-opacity=".12"/><line x1="${X(0)}" y1="${Y(v)}" x2="${X(5)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${X(v)}" y="${Y(0) + 12}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">${v}</text><text x="${X(0) - 6}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="currentColor" opacity=".7">${v}</text>`).join("")}
-      <text x="${X(2.5)}" y="${H - 2}" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".8">Relevância financeira</text><text x="10" y="${Y(2.5)}" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".8" transform="rotate(-90 10 ${Y(2.5)})">Impacto</text>
-      <text x="${X(4.95)}" y="${Y(2.62)}" font-size="8.5" text-anchor="end" fill="currentColor" opacity=".6">prioridade máxima</text>
-      ${pts.map(m => `<circle cx="${X(Math.min(5, m.fin))}" cy="${Y(Math.min(5, m.impacto))}" r="${6 + Math.min(6, (m.materiais || 0))}" fill="${C[m.p] || "#38B6FF"}" fill-opacity=".85" stroke="#fff" stroke-opacity=".5"/><text x="${X(Math.min(5, m.fin)) + (m.fin > 3.6 ? -10 : 10)}" y="${Y(Math.min(5, m.impacto)) + (m.impacto > 4.7 ? 14 : 3)}" font-size="9.5" text-anchor="${m.fin > 3.6 ? "end" : "start"}" fill="currentColor">${esc(CURTO[m.t] || m.nome)}</text>`).join("")}
-    </svg><div class="sub" style="margin:0;font-size:11.5px"><span style="color:#3DDC97">●</span> Ambiental · <span style="color:#F2C14E">●</span> Social · <span style="color:#38B6FF">●</span> Governança · área rosa: prioridade máxima</div>`; }
+      <rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="4" fill="#E8F1FB" fill-opacity=".22"/>${cel.join("")}
+      ${[0, 1, 2, 3, 4, 5].map(v => `<line x1="${X(v)}" y1="${Y(0)}" x2="${X(v)}" y2="${Y(5)}" stroke="#fff" stroke-opacity=".14"/><line x1="${X(0)}" y1="${Y(v)}" x2="${X(5)}" y2="${Y(v)}" stroke="#fff" stroke-opacity=".14"/><text x="${X(v)}" y="${Y(0) + 12}" font-size="9" text-anchor="middle" fill="currentColor" opacity=".8">${v}</text><text x="${X(0) - 6}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="currentColor" opacity=".8">${v}</text>`).join("")}
+      <text x="${X(2.5)}" y="${H - 2}" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".9">Relevância financeira →</text><text x="10" y="${Y(2.5)}" font-size="9.5" text-anchor="middle" fill="currentColor" opacity=".9" transform="rotate(-90 10 ${Y(2.5)})">Impacto →</text>
+      ${P.map(({m, cx, cy, r}) => { const dir = cx > X(3.6) ? -1 : 1, nome = CURTO[m.t] || m.nome, lg = nome.length * 5.4, tx = cx + dir * 11, x1 = dir > 0 ? tx : tx - lg, x2 = dir > 0 ? tx + lg : tx; const cabe = y => y > y0 + 8 && y < y0 + h - 2, livre = y => !usados.some(u => Math.abs(u.y - y) < 11 && x1 < u.x2 + 2 && x2 > u.x1 - 2);
+        let ty = cy + 3; if (!(cabe(ty) && livre(ty))){ const op = [cy + 3, cy - 12, cy + 16, cy - 24, cy + 28, cy - 36, cy + 40].filter(cabe); ty = op.find(livre) ?? op[0] ?? cy + 3; }
+        usados.push({x1, x2, y:ty});
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${C[m.p] || "#3AA8FF"}" stroke="#fff" stroke-width="1.5"/><text x="${tx}" y="${ty}" font-size="9.5" font-weight="600" text-anchor="${dir < 0 ? "end" : "start"}" fill="currentColor" paint-order="stroke" stroke="rgba(1,31,75,.55)" stroke-width="2.5">${esc(nome)}</text>`; }).join("")}
+    </svg><div class="sub" style="margin:0;font-size:11.5px;display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center">
+      <span>Fundo:</span><span style="display:inline-flex;align-items:center;gap:4px"><i style="width:34px;height:8px;border-radius:4px;display:inline-block;background:linear-gradient(90deg,#3DDC97,#F2C14E,#FF5C5C)"></i>risco baixo → alto</span>
+      <span>Temas: <span style="color:${C.E}">●</span> Ambiental <span style="color:${C.S}">●</span> Social <span style="color:${C.G}">●</span> Governança</span></div>
+    <details style="margin-top:6px;font-size:12px"><summary style="cursor:pointer;color:var(--glow)">Como ler a materialidade</summary>
+      <div class="sub" style="margin:6px 0 0;font-size:12px;line-height:1.5">Cada bolinha é um tema ESG. Para <b>cima</b>, maior o impacto da empresa nas pessoas e no meio ambiente (lente de impacto, GRI). Para a <b>direita</b>, maior o efeito no caixa, no custo de capital e no valor (lente financeira, IFRS S1). As notas vão de 0 a 5.
+        <br>O fundo mostra o risco de cada posição (60% impacto + 40% financeiro): <b style="color:#3DDC97">verde</b> abaixo de 35 é risco baixo, <b style="color:#F2C14E">amarelo</b> de 35 a 59 é médio e <b style="color:#FF5C5C">vermelho</b> a partir de 60 é alto, prioridade na diligência e no contrato.
+        <br>Bolinha maior: tema material em mais targets. Quanto mais temas no verde, melhor a materialidade do target.</div></details>`; }
   /* ---------- tela: aba ESG ---------- */
   function abaHTML(){ const C = carteira(); if (!C.L.length) return "";
     const cel = m => { const bg = m.nivel === "alto" ? "rgba(255,107,107,.28)" : m.nivel === "médio" ? "rgba(242,179,61,.22)" : "rgba(61,220,151,.12)"; return `<td class="dd-num" style="background:${bg};font-size:12px" title="${esc(m.nome)}: impacto ${m.impacto} · financeiro ${m.fin} · ${m.q}">${m.idx}</td>`; };

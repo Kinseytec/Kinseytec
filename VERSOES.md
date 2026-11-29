@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.39 — 2026-11-29 · ESG mais sintético: materialidade no topo, filtro por situação e matriz mais clara
+- Aba ESG começa pela materialidade do target em análise (o último aberto no dossiê; sem dossiê aberto, o de maior risco), com a matriz, o risco ESG e os temas por risco; dá para trocar de target e abrir o dossiê. A materialidade da carteira fica logo abaixo, recolhida.
+- Filtro por situação ESG em todas as tabelas de targets: red flag (alerta alto ou nota abaixo de 50), atenção (50 a 74), verde (75 ou mais) e sem nota, com a quantidade de cada um.
+- Listas sintéticas: cada tabela mostra 5 linhas e o botão "Ver todos" expande.
+- Matriz de materialidade com fundo em faixas de risco (verde, amarelo, vermelho), fundo mais claro, bolinhas e nomes sem sobrepor e o quadro "Como ler a materialidade".
+- Publicação automática: o script de configuração usa o nome do repositório como o GitHub informa (Kinseytec/Kinseytec).
+
 ## v3.38 — 2026-11-29 · ESG: dupla materialidade, clima (IFRS S2) e prontidão regulatória
 - Dupla materialidade com as duas lentes: impacto (GRI 3) e financeira (IFRS S1), horizonte típico do efeito (curto, médio, longo prazo) e validação do analista por tema (material ou não, com justificativa obrigatória, autor e data). Clima sempre avaliado: se não for material, o sistema pede a justificativa (IFRS S2).
 - Riscos e oportunidades climáticos (IFRS S2): físicos (agudos e crônicos) e de transição (política e legal, mercado, reputação, mercado de capitais), pelo endereço, setor, red flags e práticas; oportunidades de eficiência e mercado.
