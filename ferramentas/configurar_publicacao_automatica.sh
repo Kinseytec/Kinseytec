@@ -5,7 +5,7 @@
 # e só este repositório (branch main e a branch de trabalho) tem permissão de publicar.
 set -e
 PROJ=${1:-kinsey-capital-ma}
-REPO=${2:-kinseytec/kinseytec}
+REPO=${2:-Kinseytec/Kinseytec}  # exatamente como aparece no GitHub (maiusculas contam)
 SA=publicador-github@$PROJ.iam.gserviceaccount.com
 
 gcloud config set project "$PROJ" >/dev/null
