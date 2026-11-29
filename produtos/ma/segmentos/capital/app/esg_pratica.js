@@ -77,7 +77,9 @@ if (typeof ESGMA !== "undefined" && ESGMA.avaliar && window.KT_DD) (() => {
       const dem = ex.length ? ex.filter(v => (teseDe(v).exclusoes || []).includes(excl[t]) || (estrangeiro(v) && ["bio", "trab", "com", "cond"].includes(t))).length / ex.length : 0;
       const fin = Math.min(5, dem * 3 + lo * .4 + (a.flags.some(f => f.tema === t) ? 1 : 0));
       const q = impacto >= 2.5 && fin >= 2.5 ? "Prioridade máxima" : impacto >= 2.5 ? "Impacto alto" : fin >= 2.5 ? "Exposição financeira" : "Monitorar";
-      return {t, nome:TEMA[t], p:PIL[t], impacto:Math.round(impacto * 10) / 10, fin:Math.round(fin * 10) / 10, material:impacto >= 2.5 || fin >= 2.5, q, lac, local:L.filter(x => x.t === t).map(x => x.txt)}; }); }
+      /* dupla materialidade: lente de impacto (GRI 3) e lente financeira (IFRS S1); o analista pode validar com justificativa */
+      const auto = impacto >= 2.5 || fin >= 2.5, vv = s.esgVal?.[t], lente = impacto >= 2.5 && fin >= 2.5 ? "ambas" : fin >= 2.5 ? "financeira (IFRS S1)" : impacto >= 2.5 ? "impacto (GRI)" : "—";
+      return {t, nome:TEMA[t], p:PIL[t], impacto:Math.round(impacto * 10) / 10, fin:Math.round(fin * 10) / 10, material:vv?.v ? vv.v === "sim" : auto, auto, validado:vv?.v ? vv : null, lente, q, lac, local:L.filter(x => x.t === t).map(x => x.txt)}; }); }
   function resumo(s){ const a = ESGMA.avaliar(s), pr = praticas(s), M = materialidade(s), L = local(s), ex = exigentes().map(v => ({v, r:aderencia(v, s)}));
     const vals = [a.nota, pr.nota].filter(x => x != null), nota = vals.length ? Math.round(vals.reduce((x, y) => x + y, 0) / vals.length) : null;
     return {a, pr, M, L, ex, nota:a.teto && nota != null ? Math.min(nota, ESGMA.TETO_ALTO) : nota}; }
@@ -118,6 +120,7 @@ if (typeof ESGMA !== "undefined" && ESGMA.avaliar && window.KT_DD) (() => {
     P.h2("Matriz de materialidade"); tabP(P, ["Tema", "Pilar", "Impacto (0-5)", "Financeiro (0-5)", "Quadrante"], R.M.map(m => [m.nome, m.p, String(m.impacto).replace(".", ","), String(m.fin).replace(".", ","), m.q]), [.34, .08, .16, .16, .26]);
     P.para("Impacto: riscos apurados no dossiê, endereço, setor e lacunas de prática. Financeiro: exigência dos investidores que pedem ESG e exposição do setor. Material: impacto ou financeiro a partir de 2,5.", {size:8});
     if (window.KT_ESGM) KT_ESGM.secaoPdf(P, s); /* análise de risco da materialidade, com a matriz desenhada */
+    if (window.KT_ESGN) KT_ESGN.secaoPdf(P, s); /* lentes, horizontes, clima (IFRS S2), prontidão regulatória e normas de referência */
     P.h2("Red flags ESG e recomendações para o contrato"); a.flags.length ? tabP(P, ["Nível", "Red flag", "Recomendação"], a.flags.map(f => [f.lvl === "alto" ? "alta" : "atenção", f.txt, ESGMA.recomendacoes({flags:[f]})[0] || ""]), [.1, .45, .45]) : P.para("Nenhuma red flag ESG.", {size:9});
     P.h2("Práticas ESG (questionário)"); const A = s.esgQ || {}, rot = {sim:"Sim", parcial:"Parcial", nao:"Não", na:"Não se aplica"};
     tabP(P, ["Pilar", "Pergunta", "Resposta"], Q.map(([id, t, txt]) => [PIL[t], txt, rot[A[id]?.v] || "não respondida"]), [.08, .74, .18]);

@@ -81,6 +81,7 @@ if (window.KT_ESGP && typeof ESGMA !== "undefined") (() => {
     let n = 2; C.L.filter(x => x.X.nivel !== "baixo").slice(0, 8).forEach(({s, X}) => { R.sec(P, ++n, `${ROT(s)} · materialidade e risco`);
       P.para(`Risco ESG ${X.idx}/100 (${X.nivel}) · nota de sustentabilidade ${X.R.nota ?? "—"} · ${[s.municipio, s.uf].filter(Boolean).join("/") || "local não informado"}.`, {size:9});
       P.table([{t:"Tema", w:.22}, {t:"Risco", w:.1}, {t:"Por quê", w:.38}, {t:"Ação", w:.3}], X.T.filter(t => t.nivel !== "baixo").map(t => [t.nome, `${t.idx} · ${t.q}`, t.mot.slice(0, 3).join("; ") || "—", t.acao])); });
+    if (window.KT_ESGN) KT_ESGN.carteiraPdf(P, C, t => R.sec(P, ++n, t));
     P.semTermos = false; P.para("Pré-análise automática: não substitui diligência ambiental de campo nem verificação de terceira parte. Targets pelo nome-código. Confidencial.", {size:8});
     await rptSave(P.out("Relatório ESG da carteira", "Kinsey Capital · Relatório ESG da carteira · confidencial"), `Kinsey_relatorio_ESG_carteira_${new Date().toISOString().slice(0, 10)}.pdf`, "application/pdf"); }
 

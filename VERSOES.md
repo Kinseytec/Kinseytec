@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.38 — 2026-11-29 · ESG: dupla materialidade, clima (IFRS S2) e prontidão regulatória
+- Dupla materialidade com as duas lentes: impacto (GRI 3) e financeira (IFRS S1), horizonte típico do efeito (curto, médio, longo prazo) e validação do analista por tema (material ou não, com justificativa obrigatória, autor e data). Clima sempre avaliado: se não for material, o sistema pede a justificativa (IFRS S2).
+- Riscos e oportunidades climáticos (IFRS S2): físicos (agudos e crônicos) e de transição (política e legal, mercado, reputação, mercado de capitais), pelo endereço, setor, red flags e práticas; oportunidades de eficiência e mercado.
+- Prontidão regulatória do target para a CVM 193 (CBPS 01/02 = IFRS S1/S2), o Formulário de Referência (item ASG) e o Anexo ASG da B3, com o que falta. Compradores listados na base: aviso de que o target entra no relatório e no inventário de emissões deles depois da compra.
+- Normas de referência (GRI e IFRS) e ODS por tema; regra contra greenwashing nos textos. Tudo no dossiê, na aba ESG, no relatório ESG do target, no da carteira e na Due Diligence. Marco regulatório de referência em fb/ESG_MARCO_REGULATORIO.md (pontos "[conferir]" a validar no texto vigente).
+
 ## v3.37 — 2026-11-29 · Análise de risco da materialidade e relatório ESG em Relatórios
 - Análise de risco da materialidade automática: índice de risco de 0 a 100 por tema (60% impacto + 40% relevância financeira; alto a partir de 60, médio a partir de 35), com os motivos (endereço e setor, red flags das cadeias, lacunas do questionário de práticas e evidências do dossiê), a ação de gestão e a recomendação para o contrato. Risco ESG do target = o maior índice.
 - Aba ESG: matriz de materialidade consolidada da carteira (desenhada), temas que mais pesam e mapa de calor targets × temas, com o botão do relatório da carteira. Dossiê do target (aba Risco): análise dos temas de risco médio e alto.
