@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.36 — 2026-11-29 · Menu: aba "ESG"
+- A aba do menu passa a se chamar só "ESG" (a dica ao passar o mouse continua "ESG e sustentabilidade"). Conteúdo da aba sem mudança.
+
 ## v3.35 — 2026-11-29 · ESG e sustentabilidade: práticas, endereço, materialidade, investidores e relatórios
 - Aba "ESG e sustentabilidade" (antes de Relatórios): todos os targets com local, nota de sustentabilidade, nota de práticas, temas materiais e investidores ESG aderentes; lista dos investidores que exigem ESG (tese ESG cadastrada ou estrangeiros, pelo padrão internacional: SFDR e Taxonomia da UE, Padrões de Desempenho do IFC) com quantos targets são aderentes.
 - Risco ESG pelo endereço e pelo setor: Amazônia Legal, Matopiba e Cerrado, semiárido (risco hídrico) e polos industriais, combinados com a atividade (CNAE): agro, extrativa, alimentos, química e metalurgia, energia e saneamento, construção, logística e saúde.

@@ -165,7 +165,7 @@ if (typeof ESGMA !== "undefined" && ESGMA.avaliar && window.KT_DD) (() => {
     w.setAttribute("data-sem-termos", ""); h.appendChild(w);
     $$("[data-esgp-pdf]", w).forEach(b => b.onclick = () => pdfTarget(supById(b.dataset.esgpPdf)).catch(e => { console.error(e); toast("Não foi possível gerar o relatório"); }));
     $$("[data-esgp-inv]", w).forEach(b => b.onclick = () => pdfInvest(supById(b.dataset.esgpInv)).catch(e => { console.error(e); toast("Não foi possível gerar o relatório"); })); }; }
-  /* nome da aba */
-  setTimeout(() => { const b = document.querySelector('nav.tabs [data-go="esg"]'); if (b){ const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (t) t.textContent = "ESG e sustentabilidade"; b.title = "ESG e sustentabilidade"; } }, 0);
+  /* nome da aba: só "ESG" no menu (a dica mostra "ESG e sustentabilidade") */
+  setTimeout(() => { const b = document.querySelector('nav.tabs [data-go="esg"]'); if (b){ const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (t) t.textContent = "ESG"; b.title = "ESG e sustentabilidade"; } }, 0);
   window.KT_ESGP = {Q, praticas, local, materialidade, exigentes, aderencia, resumo, pdfTarget, pdfInvest, ddSecao, ddResumo};
 })();
