@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.44 — 2026-11-29 · ESG e Sustentabilidade organizado no celular
+- Topo: no celular aparece só "KinseyTec" com o subtítulo cortado com reticências; o nome não fica mais por baixo do PT/EN.
+- Globo: com o cartão de uma empresa aberto, a busca, a legenda e os botões de nível saem de cena e o cartão rola por dentro (até 52% da altura da tela); legenda em uma linha acima da lista de empresas; linha do HUD mais curta ("KINSEYTEC ESG · GLOBO").
+- Flags E, S, G, Materialidade e Relatórios em uma linha com rolagem lateral no celular.
+- Conferido sem sobreposição em telas de 390, 430 e 480 px.
+
 ## v3.43 — 2026-11-29 · ESG importa as cadeias dos sistemas de commodities
 - Nova aba Cadeias importadas (Dados da empresa): importa os pacotes "kinseytec-esg-cadeia" (v1) exportados pelos sistemas de cadeias (aba ESG › Notas para M&A), com validação (CPF nunca entra), um pacote por cliente (o mais antigo não substitui o mais novo) e registro de quem, quando e qual arquivo.
 - Ligação pelo CNPJ: o pacote do cliente que é a própria empresa vira a cadeia de valor dela (nota da cadeia quando não há fornecedores avaliados aqui, temas da cadeia como fonte da materialidade, red flags de EUDR, terra indígena, rastreio e fornecedores críticos, capítulo da cadeia no relatório com o índice GRI/ESRS da cadeia); fornecedores daqui com o mesmo CNPJ mostram a nota da cadeia de origem ao lado da local; a empresa como fornecedora em outra cadeia com nota abaixo de 50 vira red flag.

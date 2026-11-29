@@ -25,12 +25,28 @@
     .nat-leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
     .nat-pil{border-radius:12px;padding:10px 12px;border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
     .nat-pil h4{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px}.nat-pil ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
-    .nat-tag{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}`;
+    .nat-tag{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+    .brand>div{min-width:0;overflow:hidden}.brand b{display:block;overflow:hidden;text-overflow:ellipsis}
+    #v-orbita.alvo-aberto .nat-leg{display:none}
+    @media (max-width:760px){
+      .brand b .sys{display:none}.brand small{max-width:44vw}.modechip{display:none!important}.topbar{gap:8px}
+      #v-orbita.alvo-aberto .orb-busca,#v-orbita.alvo-aberto .lvl{display:none}
+      #target{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+      .nat-leg{left:8px;right:8px;bottom:58px;max-width:none;flex-direction:row;flex-wrap:wrap;gap:4px 10px;padding:5px 9px;font-size:10.5px;border-radius:10px}
+      .nat-leg b,.nat-leg span:last-child{display:none}.nat-leg i{width:8px;height:8px;margin-right:4px}}
+    @media (max-width:440px){.brand small{display:block!important;max-width:38vw}}`;
   document.head.appendChild(st);
   const sm = $(".brand small"); if (sm) sm.textContent = "ESG e Sustentabilidade";
   ["auditoria", "juridico"].forEach(v => { const b = $(`nav.tabs [data-go="${v}"]`); if (b) b.hidden = true; });
   { const b = $(`nav.tabs [data-go="orbita"]`); if (b) b.lastChild.textContent = "Globo ESG"; }
+  { const l = $("#v-orbita .hud-tl .hud-line"); if (l) l.textContent = "KINSEYTEC ESG · GLOBO"; }
   { const v = $("#v-orbita"); if (v && !$(".nat-leg", v)){ if (getComputedStyle(v).position === "static") v.style.position = "relative"; v.insertAdjacentHTML("beforeend", `<div class="nat-leg" aria-hidden="true"><b style="color:${COR.ouro}">Natureza = nota ESG</b><span><i style="background:${COR.verde}"></i>Floresta · 75 a 100</span><span><i style="background:${COR.ouro}"></i>Cerrado · 50 a 74</span><span><i style="background:${COR.lama}"></i>Brejo · abaixo de 50</span><span><i style="background:${COR.verm}"></i>Bandeira · red flag, árvores cortadas</span><span>Toque na empresa para ver riscos, pontos bons e recomendações</span></div>`); } }
+
+  /* com o cartão de uma empresa aberto, a busca e a legenda saem de cena (nada fica por cima do cartão) */
+  (() => { const t = $("#target"), v = $("#v-orbita"); if (!t || !v) return; const f = () => v.classList.toggle("alvo-aberto", !t.hidden);
+    new MutationObserver(f).observe(t, {attributes: true, attributeFilter: ["hidden"]}); f(); })();
+  /* rótulos curtos da legenda no celular */
+  { const L = $(".nat-leg"); if (L) [...L.querySelectorAll("span")].slice(0, 4).forEach((sp, i) => sp.setAttribute("data-curto", ["Floresta", "Cerrado", "Brejo", "Red flag"][i])); }
 
   /* ---------- notas (com cache) ---------- */
   let cache = {t: 0, m: new Map(), emp: null};

@@ -220,6 +220,7 @@ const ESGC = (() => {
     .esg-flags{display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:0}
     .esg-flags button{font:inherit;font-weight:700;font-size:13.5px;color:var(--muted);background:transparent;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;padding:9px 14px;cursor:pointer;position:relative;top:1px}
     .esg-flags button::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--fc);margin-right:7px;vertical-align:0}
+    @media (max-width:760px){.esg-flags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.esg-flags::-webkit-scrollbar{display:none}.esg-flags button{flex:none;padding:8px 11px;font-size:12.5px}}
     .esg-flags button[aria-selected="true"]{color:var(--fog);background:linear-gradient(180deg,color-mix(in srgb,var(--fc) 22%,transparent),transparent);border-color:var(--fc);box-shadow:inset 0 3px 0 var(--fc)}`; document.head.appendChild(st); })();
   EXT_VIEWS.esg = render;
   RPT_EXT.push(P => { const a = avaliar(); P.h2("ESG da empresa (práticas próprias e nota consolidada)");
