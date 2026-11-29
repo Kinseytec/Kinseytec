@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v3.38 — 2026-11-29 · Novo produto: KinseyTec – ESG (empresa e cadeia de suprimentos)
+- Novo sistema `produtos/esg/` (segmento `corporativo`, projeto Firebase `kinseytec-esg`), montado sobre o núcleo das cadeias: a empresa avaliada no centro (N0), fornecedores diretos (N1), subfornecedores e terceirizados (N2) e origens das matérias-primas (N3), para qualquer setor. Conteúdo multissetor: investigação com CEIS/CNEP, licença ambiental e área contaminada; questionários, documentos, inspeções, cláusulas, minuta de NDA/LGPD e testes de asseguração ligados a IFRS S1 e S2 (CVM 193/2023), mercado regulado de carbono (Lei 15.042/2024), EUDR e CSDDD; exemplos de demonstração.
+- Aba ESG (logo depois da Órbita): nota consolidada = 60% práticas da empresa + 40% cadeia (máximo 59 com red flag alta), notas E, S e G da empresa e da cadeia; questionário de 19 práticas da empresa e setor; red flags da empresa e da cadeia com a ação recomendada; matriz de dupla materialidade da empresa (cadeia + lacunas de prática + risco do setor); indicadores (emissões escopos 1, 2 e 3, energia, água, resíduos, pessoas e segurança); aderência às normas; fornecedores com menor nota.
+- Relatório de sustentabilidade em PDF (capa, sumário, materialidade, red flags e plano de ação, indicadores, cadeia, práticas e normas) e resumo ESG da empresa no relatório de pontos.
+- Exportar para M&A: gera o pacote "kinseytec-esg-cadeia" (versão 1) que a aba ESG do M&A já importa, ligado ao target pelo CNPJ da empresa.
+- Núcleo: configuração esg_empresa por cliente no Firebase; o construtor inclui o módulo esg_corp.js quando o segmento o tiver (demais sistemas sem mudança de tela). O teste automático do GitHub passa a construir também o ESG.
+- Metodologia em produtos/esg/segmentos/corporativo/fb/ESG_METODOLOGIA.md e visão do produto em produtos/esg/LEIA-ME.md.
+
 ## v3.37 — 2026-11-29 · Análise de risco da materialidade e relatório ESG em Relatórios
 - Análise de risco da materialidade automática: índice de risco de 0 a 100 por tema (60% impacto + 40% relevância financeira; alto a partir de 60, médio a partir de 35), com os motivos (endereço e setor, red flags das cadeias, lacunas do questionário de práticas e evidências do dossiê), a ação de gestão e a recomendação para o contrato. Risco ESG do target = o maior índice.
 - Aba ESG: matriz de materialidade consolidada da carteira (desenhada), temas que mais pesam e mapa de calor targets × temas, com o botão do relatório da carteira. Dossiê do target (aba Risco): análise dos temas de risco médio e alto.
