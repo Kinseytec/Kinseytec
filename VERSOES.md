@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.45 — 2026-11-29 · Valuation calculado nos dados de exemplo
+- Dados de exemplo do ESG com o balancete fictício da skill de valuation (2024-12) e o exercício anterior da planilha de exemplo (2023-12), parâmetros de mercado, beta, crescimento, comparáveis e preço de carbono, todos marcados EXEMPLO: a flag G › Financeiro e valuation abre já calculada (WACC 13,45%, valor da empresa R$ 19,98 mi, faixa R$ 17,78 a 22,83 mi, patrimônio R$ 17,84 mi), com o efeito financeiro dos riscos climáticos.
+- A viabilidade dos projetos de exemplo passa a usar o WACC do valuation como taxa de desconto.
+
 ## v3.44 — 2026-11-29 · ESG e Sustentabilidade organizado no celular
 - Topo: no celular aparece só "KinseyTec" com o subtítulo cortado com reticências; o nome não fica mais por baixo do PT/EN.
 - Globo: com o cartão de uma empresa aberto, a busca, a legenda e os botões de nível saem de cena e o cartão rola por dentro (até 52% da altura da tela); legenda em uma linha acima da lista de empresas; linha do HUD mais curta ("KINSEYTEC ESG · GLOBO").
