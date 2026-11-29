@@ -37,7 +37,28 @@
     @media (max-width:440px){.brand small{display:block!important;max-width:38vw}}`;
   document.head.appendChild(st);
   const sm = $(".brand small"); if (sm) sm.textContent = "ESG e Sustentabilidade";
-  ["auditoria", "juridico"].forEach(v => { const b = $(`nav.tabs [data-go="${v}"]`); if (b) b.hidden = true; });
+  ["auditoria", "juridico", "evidencias", "relatorio"].forEach(v => { const b = $(`nav.tabs [data-go="${v}"]`); if (b) b.hidden = true; });
+  /* menu principal: Globo · Painel · Materialidade · E · S · G · Relatórios · Cadeia (as flags do ESG viram o menu) */
+  (() => { const nav = $("nav.tabs"), esg = $('nav.tabs [data-go="esg"]'); if (!nav || !esg || $("[data-esgnav]", nav)) return;
+    /* "Dados da empresa" (perfil, documentos, coleta, links, cadeias importadas) fica dentro do Painel */
+    const F = ESGC.FLAGS, P = F.find(f => f[0] === "painel"); if (P) ["empresa", "documentos", "coleta", "links", "cadeias"].forEach(id => { if (!P[3].includes(id)) P[3].push(id); });
+    const letra = (l, c) => `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="stroke:${c};fill:${c}22"/><text x="12" y="16.3" text-anchor="middle" style="font:800 12px Montserrat,Arial;fill:${c};stroke:none">${l}</text></svg>`;
+    const IT = [["painel", "Painel", "Painel", `<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>`],
+      ["mat", "Materialidade", "Matriz", `<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><circle cx="9" cy="14" r="2"/><circle cx="15" cy="9" r="2.6"/><circle cx="17.5" cy="15.5" r="1.6"/></svg>`],
+      ["E", "Ambiental", "Amb.", letra("E", COR.verde)], ["S", "Social", "Social", letra("S", COR.ouro)], ["G", "Governança", "Gov.", letra("G", COR.ciano)],
+      ["rel", "Relatórios", "Relat.", `<svg viewBox="0 0 24 24"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14.5 2.5V7H19M9 12h7M9 15.5h7M9 8.5h3"/></svg>`]];
+    const mq = matchMedia("(max-width: 760px)");
+    esg.insertAdjacentHTML("afterend", IT.map(([k, l, c, ic]) => `<button type="button" data-go="esg" data-esgnav="${k}" title="${l}">${ic}<span class="nl" data-l="${l}" data-c="${c}">${l}</span></button>`).join(""));
+    esg.hidden = true;
+    const glo = $('nav.tabs [data-go="orbita"]');
+    const rot = () => { nav.querySelectorAll("[data-esgnav] .nl").forEach(sp => { sp.textContent = mq.matches ? sp.dataset.c : sp.dataset.l; }); if (glo) glo.lastChild.textContent = mq.matches ? "Globo" : "Globo ESG"; }; rot(); if (mq.addEventListener) mq.addEventListener("change", rot);
+    /* o núcleo liga o clique de cada botão do menu a go(data-go) na abertura; aqui a flag é escolhida antes (o ouvinte é registrado primeiro) */
+    nav.querySelectorAll("[data-esgnav]").forEach(b => b.addEventListener("click", () => { ESGC.irFlag(b.dataset.esgnav); setTimeout(marca, 0); }));
+    function marca(){ const f = S.view === "esg" ? ESGC.flagDe(ESGC.atual()) : null; nav.querySelectorAll("[data-esgnav]").forEach(b => { if (b.dataset.esgnav === f) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); }); }
+    const host = $("#esgc"); if (host) new MutationObserver(marca).observe(host, {childList: true});
+    const st2 = document.createElement("style"); st2.id = "kt-esgnav-css";
+    st2.textContent = `nav.tabs [data-esgnav] svg{stroke:currentColor;fill:none}#esgc .esg-flags{display:none}
+      @media (max-width:760px){nav.tabs{grid-template-columns:repeat(8,minmax(0,1fr))}nav.tabs button{font-size:9.5px;letter-spacing:0;padding:8px 0 7px;white-space:nowrap;overflow:hidden}nav.tabs button svg{width:20px;height:20px}}`; document.head.appendChild(st2); })();
   { const b = $(`nav.tabs [data-go="orbita"]`); if (b) b.lastChild.textContent = "Globo ESG"; }
   { const l = $("#v-orbita .hud-tl .hud-line"); if (l) l.textContent = "KINSEYTEC ESG · GLOBO"; }
   { const v = $("#v-orbita"); if (v && !$(".nat-leg", v)){ if (getComputedStyle(v).position === "static") v.style.position = "relative"; v.insertAdjacentHTML("beforeend", `<div class="nat-leg" aria-hidden="true"><b style="color:${COR.ouro}">Natureza = nota ESG</b><span><i style="background:${COR.verde}"></i>Floresta · 75 a 100</span><span><i style="background:${COR.ouro}"></i>Cerrado · 50 a 74</span><span><i style="background:${COR.lama}"></i>Brejo · abaixo de 50</span><span><i style="background:${COR.verm}"></i>Bandeira · red flag, árvores cortadas</span><span>Toque na empresa para ver riscos, pontos bons e recomendações</span></div>`); } }

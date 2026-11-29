@@ -87,6 +87,7 @@ const ESGC_MAT = (() => {
         <td style="min-width:200px"><textarea data-mt="${t.id}" data-k="just" placeholder="${esc(t.s2 && !t.material ? "Clima não material: justificativa obrigatória (IFRS S2)" : "Justificativa e evidência")}" ${ro}>${esc(x.just || "")}</textarea><div class="sub" style="margin:2px 0 0;font-size:10.5px">Sugestão: ${esc(t.sug.pq)}</div></td></tr>`; };
     const mud = ant ? M.map(t => { const a = (ant.temas || []).find(y => y.id === t.id); return a && a.material !== t.material ? `${t.nome}: ${a.material ? "deixou de ser material" : "passou a ser material"}` : !a && t.material ? `${t.nome}: novo tema material` : ""; }).filter(Boolean) : [];
     h.innerHTML = `
+    ${typeof ESGC_ROT !== "undefined" && ESGC_ROT ? ESGC_ROT.card("mat") : ""}
     ${ESGC.card("Dupla materialidade", `${matriz(M)}
       <div class="sub" style="margin:0;font-size:11.5px"><span style="color:${ESG.RGB.E}">●</span> Ambiental · <span style="color:${ESG.RGB.S}">●</span> Social · <span style="color:${ESG.RGB.G}">●</span> Governança · limiar ${fmt(lim(), 1)}</div>
       <details class="esg-exp"><summary style="cursor:pointer;font-weight:700">Como ler e como é calculado</summary>
@@ -104,6 +105,7 @@ const ESGC_MAT = (() => {
       ${mud.length ? `<p class="sub" style="margin:0">Mudanças em relação a ${esc(ant.ano || "o período anterior")}: ${mud.map(esc).join("; ")}.</p>` : ant ? `<p class="sub" style="margin:0">Sem mudanças nos temas materiais em relação a ${esc(ant.ano || "o período anterior")}.</p>` : ""}
       ${ESGC.ro() ? "" : `<div class="form" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"><div class="fld"><label for="mt-ata">Ata ou documento de aprovação (comitê ou diretoria)</label><input id="mt-ata" value="${esc(v.ata || "")}"></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="mt-val">Validar matriz</button><button type="button" class="btn sm ghost" id="mt-ant">Guardar como período anterior</button></div>`}`)}`;
+    if (typeof ESGC_ROT !== "undefined" && ESGC_ROT) ESGC_ROT.liga(h);
     /* gravação */
     const T0 = () => ({...(d().temas || {})});
     $$("[data-mt]", h).forEach(el => el.onchange = () => { const id = el.dataset.mt, k = el.dataset.k, f = el.dataset.f, T = T0(), x = {...(T[id] || {})};

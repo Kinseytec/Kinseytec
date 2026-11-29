@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v3.46 — 2026-11-29 · Menu do ESG e Sustentabilidade pelas flags e roteiros de cada pilar
+- Menu principal (barra de baixo no celular, lateral no computador): Globo ESG · Painel · Materialidade · E Ambiental · S Social · G Governança · Relatórios · Cadeia. "Dados da empresa" (perfil, documentos, coleta, links, cadeias importadas) fica dentro do Painel. Evidências e o relatório de pontos da cadeia saem do menu deste produto.
+- Roteiro em cada flag, com a situação de cada etapa calculada pelos dados (feito, em andamento, pendente) e atalho "Ir":
+  - E · o que avaliamos no ambiental (licenças, emissões, riscos climáticos, energia, água, resíduos, biodiversidade, metas, projetos e viabilidade);
+  - S · o que é feito no social quando a empresa é cadastrada (quadro de pessoal, saúde e segurança, igualdade salarial, diversidade, capacitação, relações de trabalho, direitos humanos na cadeia, comunidades, consumidores e dados, investimento social);
+  - G · os 5 princípios do Código do IBGC (integridade, transparência, equidade, responsabilização, sustentabilidade) ligados às práticas, e o que avaliamos na governança, incluindo valor da empresa (valuation), viabilidade econômica dos projetos e efeito financeiro dos riscos;
+  - Materialidade · as 7 etapas da dupla materialidade.
+
 ## v3.45 — 2026-11-29 · Valuation calculado nos dados de exemplo
 - Dados de exemplo do ESG com o balancete fictício da skill de valuation (2024-12) e o exercício anterior da planilha de exemplo (2023-12), parâmetros de mercado, beta, crescimento, comparáveis e preço de carbono, todos marcados EXEMPLO: a flag G › Financeiro e valuation abre já calculada (WACC 13,45%, valor da empresa R$ 19,98 mi, faixa R$ 17,78 a 22,83 mi, patrimônio R$ 17,84 mi), com o efeito financeiro dos riscos climáticos.
 - A viabilidade dos projetos de exemplo passa a usar o WACC do valuation como taxa de desconto.

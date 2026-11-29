@@ -144,6 +144,9 @@ const ESGC = (() => {
     const a = ABAS.find(x => x.id === atual); try{ a.render($("#esgc-corpo", host)); }catch(e){ console.error(e); $("#esgc-corpo", host).innerHTML = `<div class="card">Não foi possível abrir esta parte: ${esc(e.message)}</div>`; }
   }
   const ir = id => { atual = id; render(); };
+  /* vai para a primeira aba de uma flag (usado pelo menu principal do ESG e Sustentabilidade) */
+  const irFlag = f => { const op = opcoes(), L = ABAS.filter(a => (!a.so || a.so === op.porte) && flagDe(a.id) === f), O = (FLAGS.find(q => q[0] === f) || [, , , []])[3];
+    L.sort((x, y) => (O.indexOf(x.id) + 1 || 99) - (O.indexOf(y.id) + 1 || 99) || (x.ordem || 50) - (y.ordem || 50)); if (L.length){ atual = L[0].id; render(); } };
 
   /* ---------- aba Painel ---------- */
   aba({id: "painel", nome: "Painel", ordem: 1, render(h){
@@ -227,6 +230,6 @@ const ESGC = (() => {
   EXT_VIEWS.esg = render;
   RPT_EXT.push(P => { const a = avaliar(); P.h2("ESG da empresa (práticas próprias e nota consolidada)");
     P.para(`Modo: ${PORTES[a.op.porte][0]}. Nota ESG consolidada ${n0(a.cons)} · empresa ${n0(a.p.nota)} (E ${n0(a.p.E)}, S ${n0(a.p.S)}, G ${n0(a.p.G)}) · cadeia ${n0(a.c.nota)}. Temas materiais: ${a.M.filter(t => t.material).map(t => t.nome).join(", ") || "nenhum"}. Red flags: ${a.flags.filter(x => x.lvl === "alto").length} altas e ${a.flags.filter(x => x.lvl !== "alto").length} médias.`, {size: 9}); });
-  const api = {FLAGS, flagDe, avaliar, pacote, exportar, praticas, cadeia, Q, IND, PORTES, PIL, VAL, aba, render, ir, doc, grava, cfg, opcoes, sugerePorte, card, stat, sel, ro, corN, n0, NOME};
+  const api = {FLAGS, flagDe, irFlag, atual: () => atual, avaliar, pacote, exportar, praticas, cadeia, Q, IND, PORTES, PIL, VAL, aba, render, ir, doc, grava, cfg, opcoes, sugerePorte, card, stat, sel, ro, corN, n0, NOME};
   window.KT_ESGC = api; return api;
 })();
