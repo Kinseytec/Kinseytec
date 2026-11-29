@@ -35,8 +35,10 @@ if (window.KT_DD) (() => {
     const part = (T.participacao || []).map(nrm), p = N.pct >= .99 ? ["100%", "controle"] : N.pct > .5 ? ["controle"] : ["minoritaria"];
     add("Participação", !part.length || p.some(x => part.includes(nrm(x))) ? 10 : 0, 10, `à venda: ${t.mandato?.participacao || "não definida"}`);
     const rs = nrm(T.restricoes), elim = rs && ((seg && rs.includes(nrm(seg)) && /nao|exceto|sem/.test(rs)) || (/recuperacao judicial/.test(rs) && t.invest?.rj?.v === "sim") || (/minoritaria/.test(rs) && N.pct >= .99 && !part.includes("100%")) || (/auditad/.test(rs) && t.answers?.n3_05?.v !== "sim"));
-    const total = elim ? 0 : M.reduce((a, m) => a + m.pts, 0);
-    return {score:total, M, elim, motivo:elim ? `Restrição da tese: ${T.restricoes}` : "", N};
+    /* tese ESG do investidor (nota mínima, exclusões, cadeia monitorada): fora da tese elimina; dentro soma até 10 pontos */
+    let elimEsg = null; if (inv.teseEsg && typeof ESGMA !== "undefined" && ESGMA.aderencia){ try{ const a = ESGMA.aderencia(inv, t); if (!a.ok) elimEsg = a.motivos.join("; "); else if (inv.teseEsg.notaMin || (inv.teseEsg.exclusoes || []).length) add("ESG", a.pts || 5, 10, a.motivos.join("; ") || "sem red flag ESG nas exclusões da tese"); }catch(e){} }
+    const total = elim || elimEsg ? 0 : Math.min(100, M.reduce((a, m) => a + m.pts, 0));
+    return {score:total, M, elim:elim || !!elimEsg, motivo:elim ? `Restrição da tese: ${T.restricoes}` : elimEsg ? `Fora da tese ESG: ${elimEsg}` : "", N};
   }
   const barra = sc => `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:70px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:inline-block"><i style="display:block;height:100%;width:${sc}%;background:${sc >= 70 ? "#3DDC97" : sc >= 45 ? "#F2C14E" : "#FF6B6B"}"></i></span><b class="mono">${sc}</b></span>`;
   const detalhe = r => r.elim ? r.motivo : r.M.map(m => `${m.crit} ${m.pts}/${m.max}: ${m.txt}`).join(" · ");

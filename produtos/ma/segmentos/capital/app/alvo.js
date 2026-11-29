@@ -89,7 +89,7 @@ body.kt-compacto .topbar,body.kt-compacto .pricebar{display:none !important}}`;
   if (typeof renderJuridico === "function"){ const _rj2 = renderJuridico; renderJuridico = function(){ const r = _rj2.apply(this, arguments); try{ botoesFechar(); }catch(e){} return r; }; }
   /* ordem do menu: Prospecção, Base inicial, Órbita, Análises financeiras, Valuation, Due Diligence, Jurídico, PPA
      (Pós-aquisição), Avaliação de ativos, Impairment e Relatórios (a Apresentação, que consolida todos os relatórios) */
-  const ORDEM = ["prospeccao", "cadeia", "orbita", "financas", "valuation", "auditoria", "juridico", "pos", "ativos", "impairment", "apresentacao"];
+  const ORDEM = ["prospeccao", "cadeia", "orbita", "financas", "valuation", "auditoria", "juridico", "pos", "ativos", "impairment", "esg", "apresentacao"];
   function ordenaMenu(){ const nav = $("nav.tabs"); if (!nav) return; let mudou = false;
     ORDEM.forEach(v => { const b = nav.querySelector(`[data-go="${v}"]`); if (b){ nav.appendChild(b); mudou = true; } });
     [...nav.children].forEach(b => { if (!ORDEM.includes(b.dataset?.go)) nav.appendChild(b); }); /* ocultos ficam no fim */

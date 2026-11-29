@@ -55,9 +55,10 @@ if (window.KT_DD) (() => {
       out.push({area:D.areaNome ? D.areaNome(p.area) : p.area, t:p.t, txt:String(r.txt || "").replace(/<[^>]+>/g, ""), imp, fonte:"Due Diligence"}); });
     if (window.KT_EXP){ const ano = +String(b.dataBase || per).slice(0, 4); KT_EXP.lista(s).forEach(e => { let c = {}; try{ c = KT_EXP.calc(e, ano); }catch(x){}
       const v = c.qual ?? (e.aval === "provavel" ? c.max : null); out.push({area:"Contingências", t:e.titulo, txt:`${{provavel:"Provável", possivel:"Possível", remota:"Remota"}[e.aval] || "Não qualificada"}${c.min != null ? ` · de ${mi(c.min)} a ${mi(c.max)}` : ""}`, imp:v != null ? -v : null, fonte:"Exposições"}); }); }
+    if (typeof ESGMA !== "undefined" && ESGMA.avaliar){ try{ const a = ESGMA.avaliar(s); a.flags.forEach(f => { const rc = ESGMA.recomendacoes({flags:[f]})[0]; out.push({area:"ESG", t:f.lvl === "alto" ? "Red flag ESG alta" : "Ponto de atenção ESG", txt:f.txt + (rc ? ` Contrato: ${rc}` : ""), imp:null, fonte:"ESG", fix:f.lvl === "alto" ? "alta" : "média"}); }); }catch(e){} }
     if (window.KT_BEV) KT_BEV.conflitos(s).forEach(c => out.push({area:"Contábil", t:`Duas versões da data-base ${c.per.split("-").reverse().join("/")}`, txt:`${c.x.arquivo || c.k}: escolha qual vale (sininho dos documentos)`, imp:null, fonte:"Documentos"}));
     const lim = ev ? ev * .05 : 1e6;
-    out.forEach(f => f.grav = f.imp != null && Math.abs(f.imp) >= lim ? "alta" : f.imp != null && Math.abs(f.imp) >= lim / 5 ? "média" : f.imp == null && /contingên|jur[ií]d|tribut/i.test(f.area) ? "média" : "baixa");
+    out.forEach(f => f.grav = f.fix ? f.fix : f.imp != null && Math.abs(f.imp) >= lim ? "alta" : f.imp != null && Math.abs(f.imp) >= lim / 5 ? "média" : f.imp == null && /contingên|jur[ií]d|tribut/i.test(f.area) ? "média" : "baixa");
     const ord = {alta:0, "média":1, baixa:2}; out.sort((a, b) => ord[a.grav] - ord[b.grav] || Math.abs(b.imp || 0) - Math.abs(a.imp || 0));
     return {L:out, per, ev, mult, total:out.reduce((t, f) => t + (f.imp || 0), 0)}; }
   const COR = {alta:"var(--bad)", "média":"var(--warn)", baixa:"var(--muted)"};

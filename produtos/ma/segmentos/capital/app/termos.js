@@ -23,14 +23,14 @@ if (typeof MA_MODELOS !== "undefined") (() => {
     [/\bInspeção física in loco\b/g, "Visitas e reuniões"], [/\bInspeção\b/g, "Visitas"]
   ];
   const CONTABIL = /^\s*(\(-\)\s*)?Fornecedores(\s+(a pagar|em atraso|nacionais|estrangeiros|\(CP\)|\(LP\)))?\s*$/; /* linha contábil: mantém "Fornecedores" nas demonstrações */
-  const troca = t => { if (!t || !/ornecedor|contratante|adeia|nspeção/.test(t) || CONTABIL.test(t)) return t; let o = t; R.forEach(([re, sub]) => { o = o.replace(re, sub); }); return o; };
+  const troca = t => { if (!t || !/ornecedor|contratante|adeia|nspeção/.test(t) || CONTABIL.test(t) || /^ESG: nota consolidada|cadeia monitorada|Nota ESG média da cadeia|da cadeia com nota ESG|como fornecedor \(/.test(t)) return t; /* textos ESG da cadeia do cliente ficam como estão */ let o = t; R.forEach(([re, sub]) => { o = o.replace(re, sub); }); return o; };
   const PULA = /^(SCRIPT|STYLE|TEXTAREA|INPUT|CODE)$/;
   function aplica(root){
     if (typeof LANG !== "undefined" && LANG !== "pt") return; if (!root) return;
-    if (root.nodeType === 3){ const p = root.parentElement; if (p && !PULA.test(p.tagName) && !p.isContentEditable){ const v = troca(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
+    if (root.nodeType === 3){ const p = root.parentElement; if (p && !PULA.test(p.tagName) && !p.isContentEditable && !p.closest("[data-sem-termos]")){ const v = troca(root.nodeValue); if (v !== root.nodeValue) root.nodeValue = v; } return; }
     if (root.nodeType !== 1 || PULA.test(root.tagName)) return;
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
-    while ((n = w.nextNode())){ const p = n.parentElement; if (!p || PULA.test(p.tagName) || p.isContentEditable) continue; const v = troca(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+    while ((n = w.nextNode())){ const p = n.parentElement; if (!p || PULA.test(p.tagName) || p.isContentEditable || p.closest("[data-sem-termos]")) continue; /* ESG: cadeia e fornecedores são do cliente da cadeia */ const v = troca(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
     const els = [root, ...root.querySelectorAll("[placeholder],[aria-label],[title]")];
     els.forEach(e => e.getAttribute && ["placeholder","aria-label","title"].forEach(a => { const v = e.getAttribute(a); if (v){ const t = troca(v); if (t !== v) e.setAttribute(a, t); } }));
   }

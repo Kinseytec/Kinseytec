@@ -34,6 +34,7 @@ if (window.KT_DD && window.KT_VAL) (() => {
     const fo = Bs.focus, yL = Object.keys(fo.selic || {}).sort(); if (yL.length) mercado.push(`Selic em ${fmt(Bs.mercado.selic, 2)}%, com expectativa de ${fmt(fo.selic[yL[Math.min(2, yL.length - 1)]], 2)}% em ${yL[Math.min(2, yL.length - 1)]} (Focus de ${new Date(fo.data + "T12:00").toLocaleDateString("pt-BR")}): queda de juros favorece fusões e aquisições.`);
     (t.setor || "").split("\n").map(x => x.trim()).filter(Boolean).forEach(x => mercado.push(x));
     (t.destaques || "").split("\n").map(x => x.trim()).filter(Boolean).forEach(x => destaques.unshift(x));
+    try{ const esg = typeof ESGMA !== "undefined" && ESGMA.teaser ? ESGMA.teaser(s) : ""; if (esg) destaques.push(esg); }catch(e){} /* linha ESG anônima, sem nomes de clientes ou fornecedores */
     const linhas = (p.linhas || []).map(l => ({nome:l.nome, pct:l.pct, desc:pre ? "" : l.desc}));
     const noticias = ((S.mercado?.noticias_seg || {})[seg] || []).filter(n => POS.test(n.titulo)).slice(0, pre ? 3 : 6);
     const materiais = pre ? [] : S.evidences.filter(e => e.supplierId === s.id && /apresenta|release|institucional|teaser|comunicado/i.test(e.tipo + " " + (e.nome || ""))).map(e => `${e.tipo}${e.nome ? ": " + e.nome : ""}`);

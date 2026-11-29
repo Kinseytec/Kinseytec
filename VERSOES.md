@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.34 — 2026-11-29 · ESG dos targets (método das cadeias)
+- Nova aba ESG no menu (depois do Impairment): carteira de targets com nota consolidada, própria e da cadeia, cobertura e principal red flag; importação dos pacotes "kinseytec-esg-cadeia" exportados pelos sistemas de cadeias (ESG › Notas para M&A), ligados ao target pelo CNPJ do cliente.
+- Mesmo método ESG das cadeias (esg.js, cópia fiel): 6 temas (clima e biodiversidade, poluição, trabalho, comunidades, conduta, rastreabilidade), nota por pilar e nota = 35% E + 35% S + 30% G. Nota consolidada = 60% própria + 40% cadeia; com red flag alta, no máximo 59.
+- Dossiê do target (aba Risco): cartão "ESG do target" com a cadeia monitorada, as red flags ESG e as recomendações para o contrato (condição precedente, declaração e garantia, escrow, ajuste de preço).
+- Red flags ESG entram no painel do mandato e no PDF de red flags; linha ESG anônima no teaser (sem nomes de clientes ou fornecedores); tese ESG do investidor no cadastro (nota mínima, exclusões e cadeia monitorada), aplicada no matching e no ranking de investidores (fora da tese elimina; dentro soma até 10 pontos).
+- Textos do ESG mantêm "cadeia" e "fornecedores" (são da cadeia do cliente) e não passam pela troca de termos do M&A. Configurações esg_cadeias e esg_validacao por cliente no Firebase. Metodologia em produtos/ma/segmentos/capital/fb/ESG_METODOLOGIA.md.
+
 ## v3.33 — 2026-11-28 · Publicação por aprovação, volta de versão e manual de publicação
 - Cada versão enviada ao repositório é montada e testada no GitHub, mas só vai ao ar quando aprovada na conversa de desenvolvimento (a aprovação dispara a publicação), quando entra na branch main ou quando a mensagem da versão contém [publicar].
 - Volta de versão: a publicação aceita o número da versão (ex.: v3.31) e publica de novo exatamente aquela versão. O site também pode voltar em 1 minuto pelo histórico do Firebase Hosting. O banco e os arquivos não mudam.

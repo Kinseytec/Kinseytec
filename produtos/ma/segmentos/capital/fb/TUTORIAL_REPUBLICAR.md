@@ -1,8 +1,8 @@
-# KinseyTec – M&A · tutorial para republicar (versão 3.33)
+# KinseyTec – M&A · tutorial para republicar (versão 3.34)
 
 O sistema já está publicado. Republicar **substitui** a versão no ar e **não apaga nenhum dado**: empresas, documentos, balancetes, análises e usuários continuam. Tempo: cerca de 10 minutos, tudo no navegador.
 
-Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.33.zip; não envie o pacote inteiro, só este arquivo).
+Arquivo: **KinseyTec_MA_Firebase.zip** (está dentro do pacote KinseyTec_MA_publicacao_v3.34.zip; não envie o pacote inteiro, só este arquivo).
 
 ## Seus dados ficam guardados (o que a publicação troca e o que não troca)
 | O que | Onde fica | Na publicação |
@@ -49,7 +49,7 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma
 
 5. Pronto quando aparecer **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo.
 
-## Importante nesta versão (3.33, inclui as versões 3.03 a 3.32)
+## Importante nesta versão (3.34, inclui as versões 3.03 a 3.33)
 Esta versão corrige o problema de os documentos não serem reconhecidos nem analisados no sistema publicado. **As funções precisam ser publicadas junto** (o comando de deploy acima já publica tudo): a leitura dos arquivos agora passa por uma função nova do servidor, chamada **lerArquivo**. Se o deploy das funções falhar, me envie a mensagem: sem ela, a análise automática continua sem conseguir abrir os documentos guardados.
 
 **Assinatura:** as funções só rodam no plano Blaze; confira em Firebase › Uso e faturamento (passo 1 do tutorial "Resolver a leitura automática dos documentos"). O que acontecia:
@@ -62,6 +62,12 @@ Esta versão corrige o problema de os documentos não serem reconhecidos nem ana
 echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebaseapp.com","https://kinsey-capital-ma.web.app","https://kinsey-capital-ma.firebaseapp.com"],"method":["GET"],"maxAgeSeconds":3600}]' > cors.json && gcloud storage buckets update gs://$(gcloud storage buckets list --project kinsey-capital-ma --format="value(name)" | grep -E "firebasestorage.app|appspot.com" | head -1) --cors-file=cors.json
 ```
 (Se o sistema for acessado por outro domínio, me avise para incluir. Com este passo a leitura funciona mesmo se a função do servidor falhar.)
+
+## ESG dos targets
+- Aba **ESG**: toque em **Importar notas das cadeias (.json)** e escolha os pacotes exportados pelos sistemas de cadeias. Cada pacote se liga ao target com o mesmo CNPJ do cliente da cadeia.
+- No dossiê do target (aba Risco), o cartão **ESG do target** mostra a nota, as red flags e as recomendações para o contrato.
+- No cadastro do investidor, a **Tese ESG** (nota mínima, exclusões e cadeia monitorada) tira do matching os targets fora da tese.
+- Exportar e importar pacotes só com autorização do cliente da cadeia. A nota é pré-análise automática: não substitui diligência ambiental de campo.
 
 ## Ranking de investidores e gatilhos de venda
 - No dossiê do target (aba M&A), **Investidores para este target** lista os 10 melhores: os da base pela tese e pela atividade recente, e os consolidadores listados e gestoras ainda fora da base. Toque em **Indicar** (ou **Cadastrar e indicar**).
@@ -78,7 +84,7 @@ echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebasea
 - **Confronto entre fontes:** as divergências aparecem como ponto da Due Diligence, no procedimento "Confronto entre fontes".
 - **Gastos não usuais:** o razão (Excel com data, histórico, débito e crédito) e os lançamentos da ECD são analisados. Multas, indenizações, acordos, doações, sinistros, despesas de exercícios anteriores, custos da transação e lançamentos muito acima do padrão da conta vão para a Due Diligence; os não recorrentes viram sugestão de ajuste de EBITDA, que só vale depois do OK do consultor.
 - **Documentos já importados:** depois de publicar esta versão, abra a empresa e toque em **Analisar documentos**: tudo o que já está no dossiê é relido uma vez com o leitor novo.
-- **Conferência com a planilha (versão 3.33):** em cada período, receita líquida, EBITDA, lucro líquido e ativo total calculados são comparados com os totais da própria planilha. Se aparecer "Atenção", confira a classificação das contas indicadas. Períodos gravados errado pela leitura anterior (data-base futura, dezenas de exercícios) são retirados sozinhos ao tocar em **Analisar documentos**.
+- **Conferência com a planilha (versão 3.34):** em cada período, receita líquida, EBITDA, lucro líquido e ativo total calculados são comparados com os totais da própria planilha. Se aparecer "Atenção", confira a classificação das contas indicadas. Períodos gravados errado pela leitura anterior (data-base futura, dezenas de exercícios) são retirados sozinhos ao tocar em **Analisar documentos**.
 
 ## Documentos importados: como ficam guardados
 Todo arquivo importado fica no Storage do Firebase da Kinsey, separado por cliente, por empresa e pela natureza do documento, com a data e o nome original:
