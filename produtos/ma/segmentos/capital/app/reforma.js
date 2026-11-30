@@ -56,7 +56,10 @@ if (window.RT_BASE && window.KT_DD) (() => {
     const pcAt = FX ? FX.pc : simples ? 0 : p.reg === "Lucro presumido" ? A.pisCofinsPres / 100 : A.pisCofinsReal / 100 * (1 - .85 * p.c);
     const icms = FX ? FX.icms : p.tipo === "icms" ? p.icms * (1 - .9 * p.c) * (1 - p.benef) : 0, iss = FX ? FX.iss : p.iss, ipi = FX ? FX.ipi : p.ipi * (1 - .6 * p.c);
     const atual = simples ? p.das : pcAt + icms + iss + ipi;
-    const cbsP = FX ? FX.cbs : rc / (1 + r) * vaf, ibsP = FX ? FX.ibs : ri / (1 + r) * vaf, isP = FX ? FX.is : p.is, nova = cbsP + ibsP + isP;
+    let cbsP = FX ? FX.cbs : rc / (1 + r) * vaf, ibsP = FX ? FX.ibs : ri / (1 + r) * vaf; const isP = FX ? FX.is : p.is;
+    /* serviços financeiros e planos de saúde: regime específico calibrado em lei para manter a carga atual (sem documentos, a referência é a carga mantida) */
+    const calibrado = !FX && !simples && p.trat === "fin"; if (calibrado && cbsP + ibsP > 0){ const k = (pcAt + icms + iss + ipi) / (cbsP + ibsP); cbsP *= k; ibsP *= k; }
+    const nova = cbsP + ibsP + isP;
     const rep = p.b2b * p.repB2B + (1 - p.b2b) * p.repB2C;
     const anos = B.ANOS.map(y => { const T = B.TRANS[y]; let c;
       if (fica) c = atual + (y >= 2027 ? p.is : 0);
@@ -72,7 +75,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     const hIcms = p.saldoIcms * (1 - fIcms), hPc = p.saldoPc * (1 - fPc);
     const benefAno = p.benef > 0 && p.benef < 1 ? icms * p.benef / (1 - p.benef) * p.rb : 0;
     const ipiEf = ipi;
-    return {p, A, FX, red, rc, ri, r, atual, nova, cbsP, ibsP, isP, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
+    return {p, A, FX, calibrado, red, rc, ri, r, atual, nova, cbsP, ibsP, isP, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
       tend:Math.abs(fim.dc) < .005 ? "neutro" : fim.dc > 0 ? "aumento" : "reducao", ebMg:p.eb && p.rb ? fim.de / p.eb : null}; }
 
   /* ---------- questionário de preparação (dossiê e prospecção) ---------- */

@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.46 — 2026-11-30 · Reforma Tributária: consulta de carga por segmento (hoje × 2033)
+- Estudo geral abre com a consulta rápida por segmento: carga sobre consumo hoje (2026) e em 2033, variação e tendência dos 21 segmentos, do maior aumento à maior redução, com a média real das empresas da base ao lado. "Ver ano a ano" mostra 2026 a 2033; o regime de referência troca entre lucro real e presumido.
+- Detalhar um segmento: curva ano a ano, o que separar de caixa a cada R$ 10 mi de receita (aumento de tributo por ano e capital de giro do split payment), caminhos para economizar e o que aumenta a carga; "Resumo do segmento para o cliente (PDF)", de uma página, sem dados de outras empresas.
+- Serviços financeiros e planos de saúde: regime específico calibrado para manter a carga (referência = carga mantida, sem documentos). Farmacêutico com ICMS médio de 12% na referência.
+
 ## v3.45 — 2026-11-30 · Reforma Tributária: abas em ordem de trabalho e Estudo geral das empresas
 - Menu em ordem de trabalho: 1. Cadastro, 2. Empresas, 3. Estudo geral, 4. Prospecção, 5. Segmentos, 6. Comercial, 7. Legislação, 8. Controles, Curso. O sistema abre no Cadastro.
 - Cadastro com o passo a passo: equipe (sócios e consultores), empresas cadastradas com o percentual de documentos, as perguntas respondidas, o consultor e o próximo passo de cada uma ("Continuar" abre a ficha), e o registro de exclusões no fim.

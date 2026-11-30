@@ -192,7 +192,7 @@ window.RT_BASE = (() => {
       gancho:"Telecom costuma ganhar na carga, mas perde margem se repassar tudo: vale simular por plano.",
       produto:"diag", emp:[["Telefônica Brasil (Vivo)","SP"],["TIM Brasil","RJ"],["Claro Brasil","RJ"],["Algar Telecom","MG"]]},
     {id:"farma", n:"Farmacêutico e cosméticos", cn:[[21,21]], perfil:"Indústria", tend:"misto", prio:"alta", trat:"r60",
-      d:{c:50, icms:15, iss:0, ipi:2, b2b:85, tipo:"icms"},
+      d:{c:50, icms:12, iss:0, ipi:2, b2b:85, tipo:"icms"},
       reduz:["Medicamentos com redução de 60% e alíquota zero para os listados", "Crédito amplo sobre insumos, embalagem e marketing", "Fim do regime monofásico e da lista positiva/negativa de PIS/Cofins"],
       aumenta:["Cosméticos e perfumaria na alíquota cheia", "Fim de benefícios estaduais (crédito presumido) da indústria farmacêutica", "Preço de medicamentos regulado (CMED): repasse depende de regra própria"],
       controles:["Matriz produto × lista (zero, 60%, cheia)", "Preço máximo ao consumidor com tributo por fora", "Mapa de benefícios estaduais"],
