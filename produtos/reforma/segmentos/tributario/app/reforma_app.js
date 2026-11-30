@@ -7,6 +7,8 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
   const SUB = [
     ["cadastro", "Cadastro", '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8v6M14 11h6"/>'],
     ["empresas", "Empresas", '<path d="M4 20V8l6-4v16"/><path d="M10 20V10l10 3v7"/><path d="M3 20h18"/>'],
+    ["diagnostico", "Diagnóstico", '<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/><path d="M8 8h3"/>'],
+    ["splitbase", "Split payment", '<path d="M3 12h7"/><path d="M10 12l4-5h7"/><path d="M10 12l4 5h7"/><circle cx="3" cy="12" r="1.5"/>'],
     ["estudo", "Estudo geral", '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>'],
     ["painel", "Prospecção", '<path d="M4 13h6V4H4z"/><path d="M14 20h6V11h-6z"/><path d="M4 20h6v-3H4z"/><path d="M14 7h6V4h-6z"/>'],
     ["segmentos", "Segmentos", '<circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/>'],

@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.56 — 2026-11-30 · Reforma Tributária: abas Diagnóstico e Split payment, leitura no celular
+- Nova aba "Diagnóstico": escolhe a empresa e mostra o diagnóstico geral de 2026 a 2033 — carga hoje → 2033, efeito no EBITDA, valor da empresa, capital de giro do split, gráfico da transição, impactos ano a ano (carga, tributo, EBITDA, acumulado, capital de giro e custo financeiro), impactos econômicos (margem, preço para manter a margem, benefícios de ICMS) e financeiros (split, NCG, saldos credores, créditos e erros), pontos de atenção e passo a passo; gera o diagnóstico em PowerPoint e PDF (16:9), o dossiê completo e a memória de cálculo.
+- Nova aba "Split payment": a base do split em um só lugar (como funciona, dúvidas, exemplo, legislação, notícias, documentos com pedido por e-mail/WhatsApp) e a simulação completa da empresa escolhida, com extratos e relatórios em PDF, Excel e PowerPoint.
+- Celular: tabelas largas viram cartões (cada linha um cartão com o nome de cada coluna), com opção "Ver como tabela"; o iPhone não amplia mais o texto sozinho; cabeçalho sem sobreposição; botão "Aa" no topo com tamanho de leitura compacto, normal ou grande (no celular começa compacto). Vale para todos os sistemas.
+
 ## v3.55 — 2026-11-30 · Reforma Tributária: treinamento completo editável (PowerPoint, PDF e vídeo da Kim até 15 min)
 - Na aba "Curso e vídeo": treinamento completo da reforma em 5 módulos e 26 slides (por que a reforma e os novos tributos; a transição de 2026 a 2033; como o imposto é calculado; como é pago, com split payment, apuração assistida e cashback; impactos e preparação), cada slide com tópicos, base legal e a fala da Kim.
 - Conteúdo editável pela equipe quando a legislação muda: editar, incluir, reordenar e remover slides, registrar revisão (data, quem e o que mudou) e voltar ao padrão; a data de revisão sai no PowerPoint, no PDF e no vídeo.

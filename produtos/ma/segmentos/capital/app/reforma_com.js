@@ -348,5 +348,5 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     $$("[data-rta]", h).forEach(i => i.onchange = () => { const v = +i.value; if (!isFinite(v) || v < 0) return toast("Valor inválido"); const A = {...(doc().aliq || {}), [i.dataset.rta]:v}, Hh = [...(doc().aliqHist || []), {k:i.dataset.rta, v, em:hoje(), por:Store.me?.email || ""}].slice(-30); salvarCfg({aliq:A, aliqHist:Hh}).then(() => { toast("Alíquota atualizada em todas as simulações"); renderView(); }); }); };
   /* reforma no relatório de Due Diligence e na central de relatórios */
   function atualizado(){ if (S.view === "reforma") renderView(); if ($("#layer").innerHTML && S.rtAberta && $("#rt-ficha")) reabrir(S.rtAberta); }
-  window.KT_RTC = {empresas, normas, abrir, proposta, propostaPdf, pontua, atualizado, PORTE};
+  window.KT_RTC = {salvarEmp, empresas, normas, abrir, proposta, propostaPdf, pontua, atualizado, PORTE};
 })();
