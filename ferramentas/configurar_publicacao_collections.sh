@@ -17,7 +17,6 @@ gcloud services enable iam.googleapis.com iamcredentials.googleapis.com sts.goog
   cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com run.googleapis.com \
   eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com secretmanager.googleapis.com \
   firestore.googleapis.com firebasestorage.googleapis.com storage.googleapis.com >/dev/null
-# segredos das bases contratadas: existem com "nao configurado" até a Kinsey cadastrar a chave oficial (sem isso o deploy das funções para)
 # chave do aviso de Pix (aleatória; o banco a recebe no endereço do aviso)
 gcloud secrets describe PIX_AVISO_CHAVE >/dev/null 2>&1 || openssl rand -hex 24 | tr -d '\n' | gcloud secrets create PIX_AVISO_CHAVE --data-file=- >/dev/null
 
@@ -48,4 +47,4 @@ echo
 echo "Pronto. No GitHub (Settings > Secrets and variables > Actions > Variables), crie:"
 echo "  GCP_WIF_PROVIDER_COLLECTIONS    = projects/$NUM/locations/global/workloadIdentityPools/github/providers/github"
 echo "  GCP_SERVICE_ACCOUNT_COLLECTIONS = $SA"
-echo "Depois de criar as duas variáveis, avise na conversa: cada versão aprovada passa a ser publicada sozinha. Acompanhe em GitHub > Actions."
+echo "Opcional: COLLECTIONS_PUBLICAR_SEMPRE = sim publica toda versão aprovada nos testes. Acompanhe em GitHub > Actions."

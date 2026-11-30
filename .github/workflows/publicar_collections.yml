@@ -3,6 +3,7 @@ name: Publicar Kinsey Collections
 # Como funciona:
 # - Cada versão enviada à branch de trabalho do Collections é montada e testada (job "testar"). Não vai ao ar sozinha.
 # - Vai ao ar quando aprovada: "Run workflow" (Actions > Publicar Kinsey Collections) ou mensagem da versão com [publicar].
+#   Com a variável COLLECTIONS_PUBLICAR_SEMPRE = sim, toda versão aprovada nos testes vai ao ar sozinha.
 # - Voltar a uma versão anterior: "Run workflow" informando a versão (ex.: v4.10). O banco e os arquivos não mudam.
 # Login no Google Cloud sem chave guardada (Workload Identity Federation), configurado uma vez com
 #   bash ferramentas/configurar_publicacao_collections.sh kinsey-collections
@@ -44,7 +45,8 @@ jobs:
 
   publicar:
     needs: testar
-    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publicar]') }}
+    # por ordem (Run workflow ou [publicar]) ou a cada versão, com a variável COLLECTIONS_PUBLICAR_SEMPRE = sim
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publicar]') || vars.COLLECTIONS_PUBLICAR_SEMPRE == 'sim' }}
     runs-on: ubuntu-latest
     env:
       CONFIGURADO: ${{ vars.GCP_WIF_PROVIDER_COLLECTIONS != '' && vars.GCP_SERVICE_ACCOUNT_COLLECTIONS != '' }}
