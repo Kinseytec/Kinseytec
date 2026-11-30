@@ -1,5 +1,22 @@
 # Registro de versões
 
+## v3.61 — 2026-11-30 · Dados de mercado: comparáveis CVM, fatores de referência, benchmark, exportador e financiamento verde
+
+- **Comparáveis da B3 (CVM)** (flag Valuation): função **comparaveisESG** (todo dia 5; o administrador pode disparar) lê o
+  cadastro, o FCA e a DFP das companhias abertas (CVM dados abertos) e a cotação pública e calcula EV, EBITDA e receita;
+  a tela filtra pelo setor da empresa e inclui as marcadas no valuation com fonte e data.
+- **Fatores de referência** (flag Ambiental): fator médio do SIN 2023 do MCTI (0,0385 tCO2/MWh, oficial) e fatores de
+  diesel, gasolina e GLP de referência secundária (marcados "conferir" na ferramenta do Programa Brasileiro GHG Protocol),
+  carregáveis no inventário.
+- **Benchmark** (flag Painel): nota da empresa contra a base anônima de clientes Kinsey por setor, porte e geral (quartis;
+  grupos com menos de 3 empresas ocultos), pela função **benchmarkESG**; cada cliente publica só um resumo sem identificação.
+- **Exportador (EUDR e CBAM)** (flag Ambiental): situação de cada origem (geolocalização, desmatamento após 31/12/2020,
+  legalidade), arquivo GeoJSON para a declaração de diligência; custo estimado do CBAM por produto e ano (2,5% em 2026 a 100%
+  em 2034, preço do EU ETS, câmbio, preço de carbono já pago).
+- **Financiamento verde** (flag Valuation): indicadores-chave com linha de base e metas sugeridas (emissões, intensidade,
+  energia renovável, água, acidentes, mulheres na liderança, reciclagem), linhas a avaliar e pacote em PDF para o banco.
+- Correção (também no M&A): os comparáveis da CVM somavam o exercício anterior ao atual.
+
 ## v3.60 — 2026-11-30 · Comercial: diagnóstico expresso público, proposta, selo, relatório web e pacote do auditor
 
 - **Diagnóstico ESG expresso** (página pública /diagnostico.html do site): 14 perguntas, nota preliminar com E, S e G e os

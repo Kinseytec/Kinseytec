@@ -42,7 +42,9 @@ Sugestão automática: listada, receita bruta acima de R$ 300 milhões ou 250 em
 | Flag | Conteúdo |
 |---|---|
 | Base inicial | ponto de partida: cadastro (empresa, administrador, equipe), perguntas E/S/G por nível da B3 (essenciais, Anexo ASG e FR 1.9, Nível 2 e Novo Mercado, ISE), importação de vários documentos com identificação automática e matriz de pontuação e de risco que alimenta as outras flags |
-| Painel | notas, próximos passos, red flags, cadeia |
+| Painel | notas, próximos passos, red flags, cadeia; Monitoramento, Plano de ação, Campanha de fornecedores, Benchmark |
+| Valuation | Resumo e relatório (PDF e PowerPoint), Financeiro e valuation, Comparáveis da B3 (CVM), Viabilidade econômica, Financiamento verde |
+| Carbono | Crédito de carbono (Lei 15.042/2024), Neutralização e viabilidade, Mapa da área (INPE), Dossiê e contrato, Registro de créditos, Mercado regulado (SBCE) |
 | E · Ambiental | visão ambiental (notas, red flags, temas, perguntas, indicadores, requisitos, documentos, cadeia, normas, PDF) e Clima e GEE |
 | S · Social | visão social (o mesmo, para o pilar social) |
 | G · Governança | visão de governança, Governança e B3 (grandes), Financeiro e valuation, Viabilidade econômica (VPL, TIR, payback, custo de abatimento, MACC) |

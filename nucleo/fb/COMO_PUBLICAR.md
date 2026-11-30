@@ -77,6 +77,13 @@ firebase functions:secrets:set ANTHROPIC_API_KEY --project SEU_ID
 2. Sem a chave, o sistema funciona igual e a Kim responde pelo manual embutido (perguntas e respostas sobre telas e cálculos).
 3. Limite: 150 perguntas por pessoa por dia (coleção `assistente_uso`). Cada pergunta envia à IA a pergunta, as últimas mensagens e um resumo da tela (empresa, notas, red flags, materialidade, valuation, carbono); e-mails e telefones da equipe não vão.
 
+### Funções automáticas dos sistemas ESG (nada a configurar)
+- **monitorarESG** (todo dia às 6h50): cruza a empresa e os fornecedores de cada cliente com as listas oficiais.
+- **monitorarAreas** (todo dia às 7h10): alertas de desmatamento do INPE (DETER) nas áreas de projetos de carbono.
+- **comparaveisESG** (todo dia 5): comparáveis da B3 (CVM dados abertos e cotação pública) para o valuation.
+- **leadESG / leadsESG**: contatos da página pública `/diagnostico.html` (diagnóstico expresso) e a lista para o administrador.
+- **benchmarkESG**: comparação anônima das notas entre clientes (grupos com 3 empresas ou mais).
+
 ## Parte C · Primeiro acesso e teste
 **No computador (Chrome):**
 1. Abra `https://SEU_ID.web.app`.

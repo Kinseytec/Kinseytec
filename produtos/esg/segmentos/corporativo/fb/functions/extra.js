@@ -1,7 +1,7 @@
 /* Funções próprias dos sistemas ESG (carregadas pelo index.js do núcleo quando o segmento traz functions/extra.js). */
 "use strict";
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-module.exports = ({db, logger, ADMINS = []}) => {
+module.exports = ({db, logger, ADMINS = [], F}) => {
   /* assistente: a Kim, assistente de IA do sistema (dúvidas sobre telas, cálculos e normas). A chave da API fica no segredo
      ANTHROPIC_API_KEY do Firebase (firebase functions:secrets:set ANTHROPIC_API_KEY); o navegador nunca a vê.
      Recebe o manual do produto, um resumo da tela e as últimas mensagens; só para usuários com acesso; até 150 perguntas
@@ -118,5 +118,43 @@ module.exports = ({db, logger, ADMINS = []}) => {
     if (!ok) throw new HttpsError("permission-denied", "Só o administrador vê os leads.");
     const q = await db.collection("leads_esg").orderBy("em", "desc").limit(300).get(); return {leads: q.docs.map(x => x.data())}; });
 
-  return {exports: {assistente, monitorarAreas: monitorarAreasDiario, monitorarESG: monitorarESGDiario, leadESG, leadsESG}, tipos: {areas: monitorarAreas, esg: monitorarESG}, _teste: {alertasNovos, monitorarESG}};
+  /* comparaveisESG: todo dia 5 às 5h20, companhias abertas da CVM (cadastro, FCA e DFP: receita, EBIT, D&A, dívida, caixa, PL,
+     ações) com preço público → EV, EBITDA e receita por empresa em cotacoes/comparaveis (mesma base do M&A). */
+  const numBR = v => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) ? n : null; };
+  const tab = L => { const h = L[0].map(x => x.trim()); return L.slice(1).filter(r => r.length > 2).map(r => Object.fromEntries(h.map((k, i) => [k, r[i]]))); };
+  const csvLat = async (buf, nome) => F.csvLinhas(new TextDecoder("latin1").decode(await F.zipBytes(buf, nome)));
+  async function comparaveis(){ if (!F) throw new Error("fontes indisponíveis");
+    const B = "https://dados.cvm.gov.br/dados/CIA_ABERTA", ano0 = new Date().getFullYear() - 1, ano1 = new Date().getFullYear();
+    const cad = tab(F.csvLinhas(new TextDecoder("latin1").decode(await (await F.pega(`${B}/CAD/DADOS/cad_cia_aberta.csv`)).arrayBuffer()), ";")).filter(c => c.SIT === "ATIVO");
+    let ano = ano0, dfp = null; for (; ano >= ano0 - 1 && !dfp; ano--){ try{ dfp = await (await F.pega(`${B}/DOC/DFP/DADOS/dfp_cia_aberta_${ano}.zip`, {}, 2)).arrayBuffer(); }catch(e){} } ano++;
+    if (!dfp) throw new Error("DFP não encontrada");
+    let fca = null; try{ fca = await (await F.pega(`${B}/DOC/FCA/DADOS/fca_cia_aberta_${ano1}.zip`, {}, 2)).arrayBuffer(); }catch(e){}
+    const tick = {}; if (fca) tab(await csvLat(fca, `fca_cia_aberta_valor_mobiliario_${ano1}.csv`)).forEach(r => { const t = (r.Codigo_Negociacao || "").trim(); if (/^[A-Z]{4}(3|4|11)$/.test(t) && !tick[r.CNPJ_Companhia]) tick[r.CNPJ_Companhia] = t; });
+    const val = {}, put = (c, k, v) => ((val[c] ||= {})[k] = (val[c][k] || 0) + v), esc_ = r => (r.ESCALA_MOEDA || "").toUpperCase() === "MIL" ? 1000 : 1, ult = rows => rows.filter(r => /^.?LTIMO$/i.test(String(r.ORDEM_EXERC || "").trim()));   /* só "ÚLTIMO"; "PENÚLTIMO" é o exercício anterior */
+    ult(tab(await csvLat(dfp, `dfp_cia_aberta_DRE_con_${ano}.csv`))).forEach(r => { const v = numBR(r.VL_CONTA) * esc_(r); if (r.CD_CONTA === "3.01") put(r.CNPJ_CIA, "rec", v); if (r.CD_CONTA === "3.05") put(r.CNPJ_CIA, "ebit", v); });
+    ult(tab(await csvLat(dfp, `dfp_cia_aberta_DFC_MI_con_${ano}.csv`))).forEach(r => { if (/^6\.01\.01\./.test(r.CD_CONTA) && /deprecia|amortiza|exaust/i.test(r.DS_CONTA)) put(r.CNPJ_CIA, "da", Math.abs(numBR(r.VL_CONTA) * esc_(r))); });
+    ult(tab(await csvLat(dfp, `dfp_cia_aberta_BPP_con_${ano}.csv`))).forEach(r => { const v = numBR(r.VL_CONTA) * esc_(r); if (["2.01.04", "2.02.01"].includes(r.CD_CONTA)) put(r.CNPJ_CIA, "div", v); if (r.CD_CONTA === "2.03") put(r.CNPJ_CIA, "pl", v); });
+    ult(tab(await csvLat(dfp, `dfp_cia_aberta_BPA_con_${ano}.csv`))).forEach(r => { if (["1.01.01", "1.01.02"].includes(r.CD_CONTA)) put(r.CNPJ_CIA, "caixa", numBR(r.VL_CONTA) * esc_(r)); });
+    tab(await csvLat(dfp, `dfp_cia_aberta_composicao_capital_${ano}.csv`)).forEach(r => { const q = numBR(r.QT_ACAO_TOTAL_CAP_INTEGR) - (numBR(r.QT_ACAO_TOTAL_TESOURO) || 0); if (q > 0 && val[r.CNPJ_CIA]) val[r.CNPJ_CIA].acoes = q; });
+    const lista = [], erros = [];
+    for (const c of cad){ const v = val[c.CNPJ_CIA], t = tick[c.CNPJ_CIA]; if (!v || !t || !(v.rec > 0) || !v.acoes) continue;
+      try{ const j = await (await F.pega(`https://query1.finance.yahoo.com/v8/finance/chart/${t}.SA?range=5d&interval=1d`, {}, 1)).json(), pr = j.chart?.result?.[0]?.meta?.regularMarketPrice; if (!(pr > 0)) continue;
+        const mcap = pr * v.acoes; lista.push({ticker: t, nome: c.DENOM_COMERC || c.DENOM_SOCIAL, setorCVM: c.SETOR_ATIV || "", ev: mcap + (v.div || 0) - (v.caixa || 0), mcap, rec: v.rec, ebitda: (v.ebit || 0) + (v.da || 0), pl: v.pl || 0, data: new Date().toISOString().slice(0, 10)}); }
+      catch(e){ erros.push(t + ": " + e.message); }
+      await new Promise(r => setTimeout(r, 250)); if (lista.length >= 400) break; }
+    await db.doc("cotacoes/comparaveis").set({em: new Date().toISOString(), ano, fonte: "CVM dados abertos (cadastro, FCA e DFP) e cotação pública", lista, erros: erros.slice(0, 30)});
+    logger.info("comparaveisESG", {n: lista.length, erros: erros.length}); return {companhias: lista.length, ano, erros: erros.length}; }
+  const comparaveisMensal = onSchedule({schedule: "20 5 5 * *", timeZone: "America/Sao_Paulo", memory: "2GiB", timeoutSeconds: 540}, () => comparaveis());
+
+  /* benchmarkESG: quartis anônimos da nota ESG (e de E, S e G) por setor, por porte e da base toda, a partir dos resumos sem
+     identificação (config/esg_resumo__<cliente>); grupo com menos de 3 empresas não é mostrado. */
+  const quart = L => { const a = L.filter(v => Number.isFinite(v)).sort((x, y) => x - y); if (a.length < 3) return null; const q = p => { const i = (a.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return Math.round(a[lo] + (a[hi] - a[lo]) * (i - lo)); }; return {p25: q(.25), med: q(.5), p75: q(.75)}; };
+  async function bench(setor, porte){ const q = await db.collection("config").get(), R = q.docs.filter(d => /^esg_resumo__/.test(d.id)).map(d => d.data()).filter(r => Number.isFinite(r.cons));
+    const grupo = L => L.length >= 3 ? {n: L.length, cons: quart(L.map(r => r.cons)), E: quart(L.map(r => r.E)), S: quart(L.map(r => r.S)), G: quart(L.map(r => r.G))} : null;
+    return {setor: setor ? grupo(R.filter(r => r.setor === setor)) : null, porte: porte ? grupo(R.filter(r => r.porte === porte)) : null, todos: grupo(R)}; }
+  const benchmarkESG = onCall({memory: "256MiB", timeoutSeconds: 60, maxInstances: 3, invoker: "public"}, async req => {
+    if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre no sistema.");
+    return bench(String(req.data?.setor || "").slice(0, 20), String(req.data?.porte || "").slice(0, 10)); });
+
+  return {exports: {assistente, monitorarAreas: monitorarAreasDiario, monitorarESG: monitorarESGDiario, leadESG, leadsESG, comparaveisESG: comparaveisMensal, benchmarkESG}, tipos: {areas: monitorarAreas, esg: monitorarESG, comparaveis_esg: comparaveis}, _teste: {alertasNovos, monitorarESG, bench}};
 };
