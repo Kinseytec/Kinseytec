@@ -3,7 +3,19 @@
  "file": "Collections",
  "projeto": "kinsey-collections",
  "forbid": "cacau",
+ "admins": [
+  "ia@kinsey.com.br",
+  "newton.kao@gmail.com"
+ ],
  "pt": [
+  [
+   "\"ia@kinsey.com.br\", \"newton.kao@kinsey.com.br\"]",
+   "\"ia@kinsey.com.br\", \"newton.kao@gmail.com\"]"
+  ],
+  [
+   "['ia@kinsey.com.br', 'newton.kao@kinsey.com.br']",
+   "['ia@kinsey.com.br', 'newton.kao@gmail.com']"
+  ],
   [
    "Texto em avaliação.</b> Minuta-base de NDA e termo LGPD",
    "Termo de confidencialidade e LGPD Kinsey Collections.</b> Modelo provisório"

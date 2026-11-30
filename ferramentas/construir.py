@@ -90,6 +90,11 @@ def construir(produto, seg):
     env = dict(os.environ, KT_TRAB=W.rstrip('/'), KT_SAIDA=OUT, KT_PROJETO=cfg['projeto'], KT_PROIBIDOS=json.dumps(PROIBIDOS))
     for cmd in [['python3', W + 'build.py'], ['python3', W + 'portal/build.py'], ['python3', W + 'fb/build_fb.py']]:
         subprocess.run(cmd, check=True, env=env, stdout=subprocess.DEVNULL)
+    # administradores próprios do segmento (seg.json "admins") também nas funções do Firebase
+    if cfg.get('admins'):
+        fi = OUT + '/firebase/functions/index.js'
+        if os.path.isfile(fi):
+            t = open(fi).read(); t = re.sub(r'const ADMINS = \[[^\]]*\];', 'const ADMINS = ' + json.dumps(cfg['admins']).replace('","', '", "') + ';', t, count=1); open(fi, 'w').write(t)
     # links de mapa (satélite e Earth 3D) não podem ter sido alterados pela troca de unidades do segmento
     import re as _re
     h = open(OUT + '/kinseytec.html').read()
