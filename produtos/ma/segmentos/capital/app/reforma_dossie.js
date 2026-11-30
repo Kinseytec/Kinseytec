@@ -127,6 +127,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
       tab(P, ["Contrato", "Vigência", "Risco", "Pontos"], ctL.filter(c => !c.erro).map(c => [c.nome, c.indet ? "indeterminada" : (c.fim || "-").split("-").reverse().join("/"), c.nota, c.F.filter(f => f.nivel !== "ok").map(f => f.ponto).join("; ") || "sem pontos"]), [.28, .14, .1, .48]);
       if (window.KT_RTCT){ P.h2("Modelo de cláusula de reequilíbrio tributário"); par(KT_RTCT.CLAUSULA, {size:8.5}); } }
     if (window.KT_RTSP) KT_RTSP.secaoPdf(P, x.R ? x : {...x, R}, sec, t => P.h2(t));
+    if (window.KT_RTTP){ sec("Preços de transferência e a reforma"); KT_RTTP.resumo().forEach(t => par("• " + t, {size:9})); par("Explicativo, sem cálculo; detalhes e fontes na aba Preços de transferência.", {size:8}); }
     sec("Impactos econômicos e financeiros");
     tab(P, ["Impacto", "Valor", "Como foi calculado"], [["Carga sobre consumo (2033)", R_.ppP(R.dc2033), `${pcs(R.atual)} -> ${pcs(R.fim.c)} da receita`], ["EBITDA por ano (2033)", miP(R.de2033), `variação de carga × receita × (1 - repasse de ${pcs(R.rep, 0)})`],
       ["Valor da empresa", miP(R.dEV), `valor presente até 2033 e perpetuidade (${R.x.fonte})`], ...(X && window.KT_RTSP?.noDossie(e) ? [["Capital de giro (split payment, simulação)", miP(-giroSp(e, R)), "simulação da aba 7: prazo de recebimento × prazo de recolhimento de hoje (2033)"]] : []),
