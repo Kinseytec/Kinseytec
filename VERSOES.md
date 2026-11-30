@@ -1,5 +1,24 @@
 # Registro de versões
 
+## v3.57 — 2026-11-30 · Crédito de carbono: neutralização, viabilidade, mapa da área (INPE), dossiê, contrato, registro e SBCE
+
+- **Neutralização e viabilidade** (flag Carbono): emissões do inventário (escopos à escolha) × créditos dos projetos;
+  hectares necessários para neutralizar em cada bioma, com custo de referência com fonte (Cerrado R$ 23–29 mil/ha, SFB 2025;
+  Mata Atlântica R$ 8–25 mil/ha, fonte comercial; regeneração R$ 3.455/ha, Portaria IBAMA 118/2022). Viabilidade de cada
+  projeto: curva de crescimento (Chapman-Richards normalizada), verificação periódica, custos (implantação, manutenção,
+  validação, verificação, monitoramento, taxas, comissão, tributos), VPL (taxa = WACC do valuation, quando houver), TIR,
+  payback, **preço mínimo do crédito** e sensibilidade preço × remoção.
+- **Mapa da área**: importação de KML, KMZ ou GeoJSON; área geodésica; consulta automática às bases públicas do INPE
+  (TerraBrasilis): bioma, Terras Indígenas, Unidades de Conservação, desmatamento PRODES por ano (marcos 2008 e 2020) e alertas
+  DETER; desenho da área com desmatamento e alertas; sugestão de respostas de elegibilidade; área e bioma levados ao projeto;
+  verificação de alertas novos. Red flags automáticas (sobreposição com TI, UC de proteção integral, desmatamento após 2020,
+  alertas novos). No Firebase, função agendada **monitorarAreas** (todo dia às 7h10).
+- **Dossiê de pré-viabilidade (PDF)** no roteiro das certificadoras e **minuta do contrato de cessão de direitos de carbono (Word)**.
+- **Registro de créditos**: lotes emitidos, vendidos e aposentados (padrão, série, safra, comprador, preço), alerta de
+  dupla contagem, compensação própria no relatório (à parte das emissões brutas).
+- **Mercado regulado (SBCE)**: obrigações por faixa, custo futuro estimado das cotas (alocação gratuita e preço como premissa).
+- Estoque de referência da Amazônia para REDD+ (INPA: 167,7 tC/ha = 615 tCO2e/ha), substituível pelo inventário.
+
 ## v3.56 — 2026-11-30 · Kim, assistente de IA (dúvidas sobre o sistema e os cálculos)
 
 - Botão com a foto da **Kim** no canto inferior direito dos dois sistemas ESG; abre um chat para tirar dúvidas sobre

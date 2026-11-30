@@ -47,5 +47,28 @@ module.exports = ({db, logger, ADMINS = []}) => {
       throw e;
     }
   });
-  return {exports: {assistente}, tipos: {}};
+  /* monitorarAreas: todo dia às 7h10, para cada cliente e cada área de projeto de carbono já analisada, consulta os alertas
+     DETER (INPE/TerraBrasilis, Amazônia e Cerrado) publicados depois da última verificação e grava em areas[i].mon, para o
+     sistema mostrar o alerta e a red flag. Base pública; nenhum dado do cliente sai do Firebase (só o polígono vai na consulta). */
+  const DETER = {"Amazônia": ["deter-amz:deter_amz", "geom"], "Cerrado": ["deter-cerrado-nb:deter_cerrado", "st_multi"]};
+  async function alertasNovos(area, desde){ const w = DETER[area?.an?.bioma]; if (!w || !Array.isArray(area.poly) || !area.poly.length) return null;
+    const anel = a => { const p = a.length > 120 ? Array.from({length: 120}, (_, i) => a[Math.floor(i * a.length / 120)]) : a.slice(); const f = p[0], l = p[p.length - 1]; if (f[0] !== l[0] || f[1] !== l[1]) p.push(f); return p.map(x => `${(+x[0]).toFixed(5)} ${(+x[1]).toFixed(5)}`).join(","); };
+    const geo = area.poly.length === 1 ? `POLYGON((${anel(area.poly[0])}))` : `MULTIPOLYGON(${area.poly.map(a => `((${anel(a)}))`).join(",")})`;
+    const q = new URLSearchParams({service: "WFS", version: "2.0.0", request: "GetFeature", typeNames: w[0], outputFormat: "application/json", count: "200", propertyName: "classname,view_date",
+      cql_filter: `INTERSECTS(${w[1]},SRID=4674;${geo}) AND view_date > '${String(desde || "2000-01-01").slice(0, 10)}'`});
+    const r = await fetch("https://terrabrasilis.dpi.inpe.br/geoserver/ows?" + q); if (!r.ok) throw new Error("INPE " + r.status); const t = await r.text(); if (t.startsWith("<")) throw new Error("INPE recusou a consulta");
+    return (JSON.parse(t).features || []).map(f => ({c: f.properties.classname, d: f.properties.view_date})).sort((a, b) => String(b.d).localeCompare(String(a.d))); }
+  async function monitorarAreas(){ let n = 0, novos = 0; const erros = [];
+    const docs = await db.collection("config").get();
+    for (const doc of docs.docs){ if (!/^esg_carbono(__|$)/.test(doc.id)) continue; const D = doc.data(), A = D.areas || {}, mud = {};
+      for (const [i, area] of Object.entries(A)){ if (!area || !area.an) continue; n++;
+        try{ const desde = (area.mon && area.mon.ult) || area.an.deterUlt || "2000-01-01", L = await alertasNovos(area, desde); if (!L) continue;
+          mud[i] = {...area, mon: {em: new Date().toISOString(), desde, novos: L.length, ult: L[0]?.d || desde, lista: L.slice(0, 20), auto: true}}; novos += L.length; }
+        catch(e){ erros.push(doc.id + "/" + i + ": " + e.message); } }
+      if (Object.keys(mud).length) await doc.ref.set({areas: {...A, ...mud}}, {merge: true}); }
+    logger.info("monitorarAreas", {areas: n, novos, erros: erros.length}); return {areas: n, novos, erros: erros.slice(0, 10)}; }
+  const {onSchedule} = require("firebase-functions/v2/scheduler");
+  const monitorarAreasDiario = onSchedule({schedule: "10 7 * * *", timeZone: "America/Sao_Paulo", memory: "512MiB", timeoutSeconds: 540}, () => monitorarAreas());
+
+  return {exports: {assistente, monitorarAreas: monitorarAreasDiario}, tipos: {areas: monitorarAreas}, _teste: {alertasNovos}};
 };
