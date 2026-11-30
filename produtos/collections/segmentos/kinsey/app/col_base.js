@@ -133,7 +133,24 @@ nav.tabs button[aria-current=page] svg{stroke:${GOLD}}
 .kc-grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
 .kc-pre{white-space:pre-wrap;background:#01183D;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;line-height:1.5;max-height:420px;overflow:auto}
 .kc-lad{display:flex;gap:4px;align-items:flex-end;height:90px}.kc-lad div{flex:1;background:linear-gradient(180deg,${GOLD},${OURO});border-radius:6px 6px 0 0;color:#011F4B;font-size:11px;font-weight:700;display:flex;align-items:flex-start;justify-content:center;padding-top:4px}
-@media (max-width:760px){.kc-kpi b{font-size:18px}}`; document.head.appendChild(st); }
+@media (max-width:760px){.kc-kpi b{font-size:18px}}
+/* amarelo-ouro predominante, com o navy e o azul Kinsey */
+.topbar{border-bottom:2px solid ${GOLD}!important}
+nav.tabs{border-top:2px solid rgba(242,183,5,.5)}
+nav.tabs button[aria-current=page]{color:${GOLD}!important;background:rgba(242,183,5,.12)}
+.btn.primary{background:${GOLD};border-color:${GOLD};color:#011F4B}.btn.primary:hover{background:#FFC92A;border-color:#FFC92A}
+.btn:hover{border-color:${GOLD}}
+.kc-tabs button[aria-pressed=true]{background:${GOLD};border-color:${GOLD};color:#011F4B;box-shadow:none}
+.kc-tabs button:hover{border-color:${GOLD}}
+.view .eyebrow,.sheet .eyebrow{color:${GOLD}!important}
+.view:not(#v-orbita) .card{border-top:2px solid rgba(242,183,5,.55)}
+.kc-kpi{border-top:2px solid ${GOLD}}.kc-kpi span{color:#F7D46B}
+.kc-tbl th{color:#F7D46B}
+.kc-tag.azul{background:rgba(111,168,220,.2);color:#BFDCF5}
+.sheet .stabs button[aria-selected=true]{color:${GOLD}!important;border-color:${GOLD}!important}
+.sheet .sheet-h{border-bottom:2px solid rgba(242,183,5,.5)}
+.fbtn[aria-pressed=true]{background:${GOLD}!important;border-color:${GOLD}!important;color:#011F4B!important}
+`; document.head.appendChild(st); }
   function marca(){
     const b = $(".topbar .brand"); if (!b || b.dataset.kc) return; b.dataset.kc = "1";
     const lg = $(".logo", b); if (lg && img("simbNeg")){ lg.src = img("simbNeg"); lg.alt = "Kinsey Collections"; lg.style.borderRadius = "8px"; }
@@ -149,7 +166,7 @@ nav.tabs button[aria-current=page] svg{stroke:${GOLD}}
     prospeccao:`<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M8 10.5h5M10.5 8v5"/></svg>`,
     remuneracao:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-1-1.6-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.6 5.8 4.4 0 1.3-1.3 2.2-3 2.2-1.3 0-2.5-.6-3-1.6M12 6v1.7M12 16.4V18"/></svg>`
   };
-  const AREAS = {carteiras:{nome:"Recuperação", abas:[]}, prospeccao:{nome:"Comercial", abas:[]}, remuneracao:{nome:"Remuneração", abas:[]}};
+  const AREAS = {carteiras:{nome:"Recuperação", abas:[]}, prospeccao:{nome:"Comercial", abas:[]}, remuneracao:{nome:"Financeiro", abas:[]}};
   const aba = (area, id, nome, render, ordem = 50) => { AREAS[area].abas.push({id, nome, render, ordem}); AREAS[area].abas.sort((a, b) => a.ordem - b.ordem); };
   S.kcAba = S.kcAba || {};
   function renderArea(area){

@@ -18,7 +18,7 @@ if (window.KT_COL) (() => {
   const fimMes = k => `${k}-${String(diasMes(k)).padStart(2, "0")}`;
 
   /* ---------------- índices ---------------- */
-  const IDX = () => { const b = typeof COL_INDICES_BASE !== "undefined" ? COL_INDICES_BASE.series : {}, c = S.config?.col_indices?.series || {}, o = {}; new Set([...Object.keys(b), ...Object.keys(c)]).forEach(k => o[k] = {...(b[k] || {}), ...(c[k] || {})}); return o; };
+  const IDX = () => { const b = typeof COL_INDICES_BASE !== "undefined" ? COL_INDICES_BASE.series : {}, au = window.COL_INDICES_AUTO || {}, c = S.config?.col_indices?.series || {}, o = {}; new Set([...Object.keys(b), ...Object.keys(au), ...Object.keys(c)]).forEach(k => o[k] = {...(b[k] || {}), ...(au[k] || {}), ...(c[k] || {})}); return o; };
   function idxMes(serie, k){
     const s = IDX()[serie] || {}; if (s[k] != null) return {v:+s[k], proj:false};
     const ks = Object.keys(s).filter(x => x <= k).sort(); if (!ks.length) return {v:null, proj:true};

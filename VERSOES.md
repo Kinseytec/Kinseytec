@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v4.2 — 2026-11-30 · Kinsey Collections: fluxo de caixa, viabilidade, mercado e fontes automáticas
+- Financeiro (antes Remuneração): fluxo de caixa projetado de 24 meses a partir das recuperações em andamento (chance por etapa da régua, idade do crédito, deságio da recuperação judicial, janela de recebimento), com êxito, honorários fixos, tributos, rateio da área, SDR e custos fixos; cenários pessimista, base e otimista; Excel.
+- Viabilidade econômica: carteira atual + novas carteiras por mês, VPL, TIR, payback, ponto de equilíbrio, margem e comparação com a meta anual; premissas editáveis pelo gestor.
+- Comercial · Mercado: inadimplência de crédito PJ do Banco Central (SGS 21082 a 21086), notícias diárias de recuperações judiciais e falências como sinais de prospecção, concorrentes e referências do mercado de NPL, entidades setoriais e o mapa das fontes de dados (automáticas e contratadas).
+- Funções do Firebase do produto (fb/functions/extra.js): colMercado (diária: índices dos cálculos, inadimplência PJ e notícias), colFidc (semanal: CVM, ranking de FIDCs com créditos vencidos, gestoras e administradoras), colProcesso (DataJud do CNJ pelo número do processo) e colAtualizar (administrador).
+- Indicações da CVM e índices dos cálculos passam a vir automaticamente na versão publicada; Processos ganha a consulta pelo número CNJ.
+- Tema com o amarelo-ouro predominante junto ao navy e ao azul Kinsey. Parâmetros do Collections (política, equipe, índices, contato, proposta, fluxo) gravados por cliente no Firebase.
+
 ## v4.1 — 2026-11-30 · Kinsey Collections: interface enxuta
 - Menu só com o que serve à recuperação de créditos: Recuperação, Comercial, Remuneração, Cadastro, Documentos e Órbita; saem Auditoria, Jurídico de cadeias e o relatório de pontos. O sistema abre na Recuperação.
 - Topo limpo (sem idioma, tour e barra de cotações), letras padronizadas, abas roláveis no celular e menu numa linha só.

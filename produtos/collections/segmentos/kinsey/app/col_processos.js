@@ -71,13 +71,19 @@ if (window.KT_COL) (() => {
       <div class="form"><div class="fld"><label for="kpr-f">Arquivo (PDF com texto, Word, TXT)</label><input type="file" id="kpr-f" accept=".pdf,.docx,.txt"></div>
         <div class="fld"><label for="kpr-o">Carteira</label><select id="kpr-o"><option value="">—</option>${C.ops().map(o => `<option value="${o.id}">${esc(o.nome)}</option>`).join("")}</select></div>
         <div class="fld full"><label for="kpr-t">Ou cole o texto da consulta processual</label><textarea id="kpr-t" rows="5" placeholder="Processo 1001234-56.2025.8.26.0100 · Classe: Execução de Título Extrajudicial · Exequente: … · 12/05/2025 - Citação positiva…"></textarea></div>
-        <div class="fld full kc-row"><button type="button" class="btn primary" id="kpr-go">Ler processo</button></div></div></div><div id="kpr-r"></div>
+        <div class="fld full kc-row"><button type="button" class="btn primary" id="kpr-go">Ler processo</button><span class="kc-sp"></span><input id="kpr-cnj" placeholder="Nº CNJ: 0000000-00.0000.8.26.0000" style="min-width:240px"><button type="button" class="btn" id="kpr-dj">Consultar no DataJud (CNJ)</button></div></div></div><div id="kpr-r"></div>
       <div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">Processos acompanhados</div>${L.length ? `<div class="kc-wrap"><table class="kc-tbl"><thead><tr><th>Processo</th><th>Classe</th><th>Fase</th><th>Última mov.</th><th>Carteira</th></tr></thead><tbody>${L.map(x => `<tr data-k="${x.id}"><td class="mono">${esc(x.a.cnj || x.nome)}</td><td>${esc(x.a.classe || "")}</td><td><span class="kc-tag azul">${esc(x.a.fase)}</span>${x.a.alertas.length ? ` <span class="kc-tag verm">${x.a.alertas.length} alerta(s)</span>` : ""}</td><td>${dBR(x.a.ultima)}</td><td>${esc(C.byId(x.opId)?.nome || "—")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Nenhum processo importado.</p>`}</div>`;
     $("#kpr-go").onclick = async () => { const f = $("#kpr-f").files[0]; let tx = $("#kpr-t").value;
       try{ if (f) tx = await C.lerTexto(f); }catch(e){ toast("Não foi possível ler o arquivo"); return; }
       if (!tx || tx.trim().length < 40){ toast("Sem texto para ler. Cole a consulta processual."); return; }
       const a = analisa(tx), id = C.novoId("proc"), x = {id, tipo:"proc", nome:f ? f.name : "Texto colado", opId:$("#kpr-o").value, a}; await C.grava(id, x); mostra(x); };
     $$("[data-k]", host).forEach(r => r.onclick = () => mostra(C.byId(r.dataset.k)));
+    $("#kpr-dj").onclick = async e => { const b = e.target, cnj = $("#kpr-cnj").value.trim(); if (!cnj){ toast("Informe o número CNJ"); return; } b.disabled = true; b.textContent = "Consultando…";
+      try{ const d = await window.KT_DATAJUD(cnj); if (!d.achou){ toast(`Processo não encontrado no DataJud (${d.tribunal})`); }
+        else { const tx = [`Processo ${cnj}`, `Classe: ${d.classe || ""}`, `Vara: ${d.orgao || ""}`, `Distribuição: ${d.ajuizamento ? new Date(d.ajuizamento).toLocaleDateString("pt-BR") : ""}`, `Assuntos: ${(d.assuntos || []).join(", ")}`, ...(d.movimentos || []).map(m => `${new Date(m.d).toLocaleDateString("pt-BR")} - ${m.t}`)].join("\n");
+          const a = analisa(tx), id = C.novoId("proc"), x = {id, tipo:"proc", nome:"DataJud · " + cnj, opId:$("#kpr-o").value, a, datajud:{tribunal:d.tribunal, atualizado:d.atualizado}}; await C.grava(id, x); mostra(x); } }
+      catch(x){ toast(x.message || "Consulta indisponível"); }
+      b.disabled = false; b.textContent = "Consultar no DataJud (CNJ)"; };
   }
   function mostra(x){
     const a = x.a, txt = resumoTxt(a, x);
