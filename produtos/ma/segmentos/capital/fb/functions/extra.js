@@ -78,7 +78,7 @@ module.exports = ({db, logger, onSchedule, F}) => {
     const tick = {}; if (fca) tab(await csvLat(fca, `fca_cia_aberta_valor_mobiliario_${new Date().getFullYear()}.csv`)).forEach(r => { const t = (r.Codigo_Negociacao || "").trim(); if (/^[A-Z]{4}(3|4|11)$/.test(t) && !tick[r.CNPJ_Companhia]) tick[r.CNPJ_Companhia] = t; });
     const val = {}, put = (cnpj, k, v) => ((val[cnpj] ||= {})[k] = (val[cnpj][k] || 0) + v);
     const escala = r => (r.ESCALA_MOEDA || "").toUpperCase() === "MIL" ? 1000 : 1;
-    const ult = rows => rows.filter(r => /LTIMO/i.test(r.ORDEM_EXERC || ""));
+    const ult = rows => rows.filter(r => /^.?LTIMO$/i.test(String(r.ORDEM_EXERC || "").trim()));   /* só "ÚLTIMO" (o exercício atual); "PENÚLTIMO" é o anterior */
     ult(tab(await csvLat(dfp, `dfp_cia_aberta_DRE_con_${ano}.csv`))).forEach(r => { const v = num(r.VL_CONTA) * escala(r); if (r.CD_CONTA === "3.01") put(r.CNPJ_CIA, "rec", v); if (r.CD_CONTA === "3.05") put(r.CNPJ_CIA, "ebit", v); if (r.CD_CONTA === "3.11") put(r.CNPJ_CIA, "ll", v); });
     ult(tab(await csvLat(dfp, `dfp_cia_aberta_DFC_MI_con_${ano}.csv`))).forEach(r => { if (/^6\.01\.01\./.test(r.CD_CONTA) && /deprecia|amortiza|exaust/i.test(r.DS_CONTA)) put(r.CNPJ_CIA, "da", Math.abs(num(r.VL_CONTA) * escala(r))); });
     ult(tab(await csvLat(dfp, `dfp_cia_aberta_BPP_con_${ano}.csv`))).forEach(r => { const v = num(r.VL_CONTA) * escala(r); if (["2.01.04","2.02.01"].includes(r.CD_CONTA)) put(r.CNPJ_CIA, "div", v); if (r.CD_CONTA === "2.03") put(r.CNPJ_CIA, "pl", v); });
