@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v4.1 — 2026-11-30 · Kinsey Collections: interface enxuta
+- Menu só com o que serve à recuperação de créditos: Recuperação, Comercial, Remuneração, Cadastro, Documentos e Órbita; saem Auditoria, Jurídico de cadeias e o relatório de pontos. O sistema abre na Recuperação.
+- Topo limpo (sem idioma, tour e barra de cotações), letras padronizadas, abas roláveis no celular e menu numa linha só.
+- Documentos no lugar de Evidências: importação de contratos, títulos, notificações e comprovantes, sem foto de campo nem GPS. Cadastro sem o andamento de projeto das cadeias.
+- Dossiê: Dados, Cobrança (títulos do devedor ou carteiras e propostas do credor), Investigação, Recuperabilidade, Documentos, Confidencialidade e Risco; saem Inspeção, Testes e Operações.
+- Órbita: cartão sem fotos e sem a busca sobreposta no celular. Termos do núcleo trocados para credores, canais, devedores e cadastro.
+
 ## v4.0 — 2026-11-30 · Kinsey Collections: sistema de recuperação de créditos
 - Novo produto `produtos/collections/segmentos/kinsey/` (projeto Firebase provisório `kinsey-collections`), com a marca Kinsey Collections (logotipos oficiais do branding book, navy e azul predominantes, amarelo-ouro nos destaques). N1 credores (FIDCs, securitizadoras, empresas), N2 canais e parceiros, N3 devedores.
 - Recuperação: painel com metas da política, carteiras com faixa de êxito (4.2), justificativa e aprovação fora da faixa (4.3), meta inicial obrigatória (4.4); importação de títulos com filtro (PJ a partir de R$ 500 mil; PF só a partir de R$ 1 milhão); régua de cobrança com histórico e próxima ação; recuperações e êxito recebido.

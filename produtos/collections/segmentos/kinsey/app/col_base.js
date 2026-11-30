@@ -169,7 +169,6 @@ nav.tabs button[aria-current=page] svg{stroke:${GOLD}}
     /* abas do núcleo que não fazem sentido na recuperação de créditos ficam fora do menu */
     ["auditoria"].forEach(k => { const x = $(`[data-go=${k}]`, nav); if (x) x.hidden = true; });
     const ord = () => { ["remuneracao", "prospeccao", "carteiras"].forEach(a => { const b = $(`[data-go=${a}]`, nav); if (b && nav.firstElementChild !== b) nav.prepend(b); }); };
-    [0, 300, 900, 1800].forEach(t => setTimeout(ord, t));
     if (/^#(carteiras|prospeccao|remuneracao)$/.test(location.hash)) setTimeout(() => go(location.hash.slice(1)), 400);
   })();
 

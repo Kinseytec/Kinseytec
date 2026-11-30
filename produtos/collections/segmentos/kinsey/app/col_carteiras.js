@@ -41,7 +41,7 @@ if (window.KT_COL) (() => {
       <div class="kc-grid2">
         <div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="eyebrow">Metas do ciclo (${P.metas.ciclo} meses · política 4.5)</div>
           <div><div class="kc-row"><span>Créditos recuperados</span><span class="kc-sp"></span><b>${brlC(recCiclo)}</b><span class="sub">/ ${brlC(P.metas.recuperado)}</span></div><div class="kc-bar"><i style="width:${Math.min(100, recCiclo / P.metas.recuperado * 100)}%"></i></div></div>
-          <div><div class="kc-row"><span>Venda de serviços (honorários fixos aceitos)</span><span class="kc-sp"></span><b>${brlC(serv)}</b><span class="sub">/ ${brlC(P.metas.servicos)}</span></div><div class="kc-bar"><i style="width:${Math.min(100, serv / P.metas.servicos * 100)}%"></i></div></div>
+          <div><div class="kc-row"><span>Venda de serviços</span><span class="kc-sp"></span><b>${brlC(serv)}</b><span class="sub">/ ${brlC(P.metas.servicos)}</span></div><div class="kc-bar"><i style="width:${Math.min(100, serv / P.metas.servicos * 100)}%"></i></div></div>
           <p class="sub" style="font-size:12px;margin:0">Metas coletivas da área, de planejamento: o não atingimento não gera sanção (4.5.1).</p></div>
         <div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">Saldo em aberto por etapa da régua</div>
           ${porEtapa.length ? porEtapa.map(([n, v, q]) => `<div><div class="kc-row" style="font-size:13px"><span>${esc(n)} <span class="sub">(${q})</span></span><span class="kc-sp"></span><b>${brlC(v)}</b></div><div class="kc-bar"><i style="width:${v / maxE * 100}%"></i></div></div>`).join("") : `<p class="sub">Nenhum título ainda. Crie uma carteira e importe os títulos.</p>`}</div></div>
