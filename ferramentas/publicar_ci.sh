@@ -16,11 +16,14 @@ RES="## Publicação KinseyTec\n\n| Sistema | Endereço | Publicação | Site | 
 for X in $LISTA; do
   PRODUTO=${X%%/*}; SEG=${X##*/}; CFG="produtos/$PRODUTO/segmentos/$SEG/seg.json"
   [ -f "$CFG" ] || { RES+="| $X | — | ✘ segmento não encontrado | | |\n"; FALHA=1; continue; }
-  P=$(python3 -c "import json;print(json.load(open('$CFG'))['projeto'])"); N=$(python3 -c "import json;print(json.load(open('$CFG'))['name'])")
+  P=${PROJETO:-$(python3 -c "import json;print(json.load(open('$CFG'))['projeto'])")}; N=$(python3 -c "import json;print(json.load(open('$CFG'))['name'])")
   echo "::group::$N → $P"
   OK="✔"
   python3 ferramentas/construir.py "$PRODUTO" "$SEG" || { RES+="| $N | — | ✘ falha ao construir | | |\n"; FALHA=1; echo "::endgroup::"; continue; }
   DIR="dist/$PRODUTO/$SEG/firebase"
+  # segredos usados pelas funções: precisam existir, ou o deploy das funções para
+  if grep -q 'PIX_AVISO_CHAVE' "$DIR/functions/extra.js" 2>/dev/null && ! gcloud secrets describe PIX_AVISO_CHAVE --project "$P" >/dev/null 2>&1; then
+    openssl rand -hex 24 | tr -d '\n' | gcloud secrets create PIX_AVISO_CHAVE --data-file=- --project "$P" >/dev/null && echo "chave do aviso de Pix criada (veja no Secret Manager)"; fi
   # cópia de segurança do banco antes de publicar (e proteções permanentes: PITR, backup diário, lixeira do Storage)
   (cd "$DIR" && bash backup_antes_de_publicar.sh "$P") || echo "::warning::backup antes de publicar não concluído (o backup diário continua valendo)"
   (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore,storage,functions --non-interactive --force) || \
@@ -38,7 +41,7 @@ except Exception: pass")
   B=$(gcloud storage buckets list --project="$P" --format='value(name)' 2>/dev/null | grep -E 'firebasestorage\.app$|appspot\.com$' | head -1)
   if [ -n "$B" ] && gcloud storage buckets update "gs://$B" --cors-file=/tmp/cors.json >/dev/null 2>&1; then echo "Storage liberado para: $SITES"; else echo "::warning::CORS do Storage não aplicado"; fi
   # funções chamadas pelo sistema: acesso público ao endereço (cada função confere login, perfil e cliente)
-  for F in lerarquivo convidar consultarempresa prospeccao investidoresprovaveis lersite atualizaragora; do
+  for F in lerarquivo convidar consultarempresa prospeccao investidoresprovaveis lersite atualizaragora colrotinaagora colnegocia colaceite colpixaviso colboleto colprocesso colatualizar; do
     gcloud run services describe "$F" --region=southamerica-east1 --project="$P" >/dev/null 2>&1 || continue
     gcloud run services add-iam-policy-binding "$F" --region=southamerica-east1 --member=allUsers --role=roles/run.invoker --project="$P" >/dev/null 2>&1 \
       && echo "função $F: acesso liberado" || echo "::warning::função $F: acesso público bloqueado (política da organização iam.allowedPolicyMemberDomains)"

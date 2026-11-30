@@ -1,0 +1,88 @@
+name: Publicar Kinsey Collections
+
+# Como funciona:
+# - Cada versão enviada à branch de trabalho do Collections é montada e testada (job "testar"). Não vai ao ar sozinha.
+# - Vai ao ar quando aprovada: "Run workflow" (Actions > Publicar Kinsey Collections) ou mensagem da versão com [publicar].
+# - Voltar a uma versão anterior: "Run workflow" informando a versão (ex.: v4.10). O banco e os arquivos não mudam.
+# Login no Google Cloud sem chave guardada (Workload Identity Federation), configurado uma vez com
+#   bash ferramentas/configurar_publicacao_collections.sh kinsey-collections
+# e as variáveis GCP_WIF_PROVIDER_COLLECTIONS e GCP_SERVICE_ACCOUNT_COLLECTIONS (opcional: COLLECTIONS_PROJETO).
+on:
+  push:
+    branches: ["claude/kind-mendel-5jw1u8"]
+    paths:
+      - "nucleo/**"
+      - "produtos/collections/**"
+      - "ferramentas/**"
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão a publicar (ex.: v4.10). Em branco: a versão mais recente'
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publicar-collections
+  cancel-in-progress: false
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: pip install pillow
+      - name: Construir o Kinsey Collections (confere se nada quebrou)
+        run: python3 ferramentas/construir.py collections kinsey
+      - name: Conferir a sintaxe das funções do servidor
+        run: for f in dist/collections/kinsey/firebase/functions/*.js; do node --check "$f"; done
+
+  publicar:
+    needs: testar
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[publicar]') }}
+    runs-on: ubuntu-latest
+    env:
+      CONFIGURADO: ${{ vars.GCP_WIF_PROVIDER_COLLECTIONS != '' && vars.GCP_SERVICE_ACCOUNT_COLLECTIONS != '' }}
+    steps:
+      - name: Configuração única feita?
+        if: ${{ env.CONFIGURADO != 'true' }}
+        run: |
+          echo "::warning::Publicação automática do Collections aguardando a configuração única: crie as variáveis GCP_WIF_PROVIDER_COLLECTIONS e GCP_SERVICE_ACCOUNT_COLLECTIONS. Veja COMO_PUBLICAR.md, Parte D."
+          { echo "## Publicação aguardando a configuração única"; echo ""; echo "O Kinsey Collections foi montado e testado, mas não foi publicado: faltam as variáveis **GCP_WIF_PROVIDER_COLLECTIONS** e **GCP_SERVICE_ACCOUNT_COLLECTIONS** (COMO_PUBLICAR.md, Parte D)."; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        if: ${{ env.CONFIGURADO == 'true' }}
+        with: { fetch-depth: 0 }
+      - name: Escolher a versão
+        if: ${{ env.CONFIGURADO == 'true' && github.event.inputs.versao != '' }}
+        env:
+          VERSAO: ${{ github.event.inputs.versao }}
+        run: |
+          V="$(echo "$VERSAO" | tr -cd 'v0-9.')"; N="${V#v}"
+          SHA=$(git log --format=%H -E --grep="(^|Collections )v?${N//./\\.}[:]" -1)
+          [ -z "$SHA" ] && { echo "::error::Versão $V não encontrada no histórico."; exit 1; }
+          echo "Publicando a versão $V ($SHA)"; cp ferramentas/publicar_ci.sh /tmp/publicar_ci.sh
+          git checkout -q "$SHA" && cp /tmp/publicar_ci.sh ferramentas/publicar_ci.sh
+          echo "## Versão publicada: $V" >> "$GITHUB_STEP_SUMMARY"
+      - uses: google-github-actions/auth@v2
+        if: ${{ env.CONFIGURADO == 'true' }}
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER_COLLECTIONS }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT_COLLECTIONS }}
+      - uses: google-github-actions/setup-gcloud@v2
+        if: ${{ env.CONFIGURADO == 'true' }}
+      - uses: actions/setup-node@v4
+        if: ${{ env.CONFIGURADO == 'true' }}
+        with: { node-version: "20" }
+      - run: pip install pillow && npm install -g firebase-tools@13
+        if: ${{ env.CONFIGURADO == 'true' }}
+      - name: Construir, fazer o backup, publicar e conferir
+        if: ${{ env.CONFIGURADO == 'true' }}
+        env:
+          ESCOLHA: collections/kinsey
+          PROJETO: ${{ vars.COLLECTIONS_PROJETO }}
+        run: bash ferramentas/publicar_ci.sh

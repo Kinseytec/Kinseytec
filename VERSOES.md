@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v4.11 — 2026-11-30 · Kinsey Collections: pacote de publicação e publicação automática
+- Guia de publicação próprio do Collections (COMO_PUBLICAR.md): preparar o projeto, publicar pelo Cloud Shell, chave do aviso de Pix, funções do servidor que vão ao ar, primeiro acesso, republicar sem apagar dados e configuração única da publicação automática.
+- Publicação automática pelo GitHub (fluxo "Publicar Kinsey Collections"): monta e testa cada versão; publica quando aprovada (Run workflow ou [publicar] na mensagem), com backup antes, conferência do site, do banco e das funções, e volta de versão pelo número.
+- Configuração única (configurar_publicacao_collections.sh): login do GitHub no Google Cloud sem chave guardada, permissão só para o fluxo do Collections, chave do aviso de Pix criada sozinha.
+- Publicação: as funções chamadas pelo sistema e pelos links (rotina, negociação, aceite, aviso de Pix, boleto, processos, atualização) recebem o acesso ao endereço; cada uma confere login, perfil e cliente.
+
 ## v4.10.1 — 2026-11-30 · Kinsey Collections: e-mail do administrador
 - Segundo administrador do Collections corrigido para o e-mail corporativo do Newton (o mesmo do núcleo), no acesso, nas regras do Firestore e do Storage, nas funções do servidor e na equipe; o e-mail pessoal deixa de ter acesso de administrador.
 
