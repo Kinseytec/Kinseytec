@@ -110,18 +110,59 @@ const ESGC_BASE = (() => {
   const nomeDoc = id => { const x = ESGC_DOCS && ESGC_DOCS.LISTA.find(d => d.id === id); return x ? x.nome.split(/[,(]/)[0].trim() : id; };
 
   /* ---------- tela ---------- */
-  let FILA = [], parte = "cad", filtroP = "";
+  let FILA = [], parte = "contr", filtroP = "";
   const COR = {E: "#2E9E5B", S: "#D4A72C", G: "#38B6FF"}, RISCO = {alto: ["Alto", "var(--bad)"], medio: ["Médio", "var(--warn)"], baixo: ["Baixo", "var(--ok)"], sem: ["Sem dados", "var(--muted)"]};
   const quem = () => (Store.me && (Store.me.nome || Store.me.email)) || "equipe";
   const dt = s => s ? new Date(s).toLocaleDateString("pt-BR") : "";
   function render(h){ const ro = ESGC.ro(), M = matriz(), dp = ESGC_DOCS ? ESGC_DOCS.progresso() : {n: 0, ok: 0, pct: 0, obrPend: 0}, e = ESGC.cfg(), cad = e.cad || {};
-    const passos = [["cad", "1 · Cadastro", !!(cad.nome && cad.admin)], ["perg", `2 · Perguntas ${M.res}/${M.tot}`, M.pct >= 80], ["docs", `3 · Documentos ${dp.ok}/${dp.n}`, !dp.obrPend], ["mat", "4 · Matriz e resultado", M.res > 0]];
+    const ct = e.contratante || {}, cs = e.consultores || [];
+    const passos = [["contr", `1 · Contratante e convites${cs.length ? ` ${cs.filter(x => (x.conv || []).length).length}/${cs.length}` : ""}`, !!(ct.nome && cs.length && cs.every(x => (x.conv || []).length))], ["cad", "2 · Empresa avaliada", !!(cad.nome && cad.admin)], ["perg", `3 · Perguntas ${M.res}/${M.tot}`, M.pct >= 80], ["docs", `4 · Documentos ${dp.ok}/${dp.n}`, !dp.obrPend], ["mat", "5 · Matriz e resultado", M.res > 0]];
     h.innerHTML = `<div class="bs-steps" role="tablist">${passos.map(([k, l, ok]) => `<button type="button" role="tab" data-bsp="${k}" aria-selected="${k === parte}"><i style="background:${ok ? "var(--ok)" : "var(--line)"}"></i>${esc(l)}</button>`).join("")}</div>
       <div class="bs-resumo">${["E", "S", "G"].map(p => { const r = M.R.find(x => x.p === p); return `<div style="--c:${COR[p]}"><b>${p}</b><span class="n">${ESGC.n0(r.nota)}</span><span class="r" style="color:${RISCO[r.risco][1]}">risco ${RISCO[r.risco][0].toLowerCase()}${r.alt ? ` · ${r.alt} flag alta` : ""}</span></div>`; }).join("")}
         <div style="--c:#D4A72C"><b>ESG</b><span class="n" style="color:${ESGC.corN(M.a.cons)}">${ESGC.n0(M.a.cons)}</span><span class="r" style="color:${RISCO[M.geral][1]}">${M.a.flags.filter(f => f.lvl === "alto").length} red flag(s) alta(s)</span></div></div>
       <div id="bs-corpo" style="display:flex;flex-direction:column;gap:14px"></div>`;
     $$("[data-bsp]", h).forEach(b => b.onclick = () => { parte = b.dataset.bsp; render(h); });
-    const c = $("#bs-corpo", h); ({cad: telaCad, perg: telaPerg, docs: telaDocs, mat: telaMat})[parte](c, h, M, ro); }
+    const c = $("#bs-corpo", h); ({contr: telaContr, cad: telaCad, perg: telaPerg, docs: telaDocs, mat: telaMat})[parte](c, h, M, ro); }
+
+  /* 1 · cliente contratante, consultores e convites (e-mail ou WhatsApp) */
+  const PAPEIS = [["coord", "Coordenação do projeto"], ["E", "Análise ambiental (E)"], ["S", "Análise social (S)"], ["G", "Análise de governança (G)"], ["val", "Financeiro e valuation"], ["rev", "Revisão técnica"]];
+  const PAPEL = Object.fromEntries(PAPEIS);
+  const TIPOS_CT = [["empresa", "A própria empresa avaliada"], ["grupo", "Controladora ou grupo econômico"], ["banco", "Banco ou financiador"], ["investidor", "Investidor ou fundo"], ["comprador", "Comprador (M&A)"], ["outro", "Outro"]];
+  const fone = v => { let d = String(v || "").replace(/\D/g, ""); if (d.length >= 10 && d.length <= 11) d = "55" + d; return d; };
+  const linkSis = () => /^https?:/.test(location.protocol) ? location.origin + location.pathname : "";
+  function convite(x){ const e = ESGC.cfg(), ct = e.contratante || {}, emp = (e.cad || {}).nome || CLI().nome, lk = linkSis();
+    const assunto = `Convite: análise ESG de ${emp} · KinseyTec – ESG e Sustentabilidade`;
+    const corpo = `Olá, ${x.nome}!\n\nVocê foi convidado(a)${ct.nome ? ` por ${ct.nome}` : ""} para atuar em ${PAPEL[x.papel] || "análise ESG"} no trabalho de ESG e sustentabilidade de ${emp}, no KinseyTec – ESG e Sustentabilidade.\n\n${lk ? `Acesse: ${lk}\nEntre com este e-mail: ${x.email || "(informe o seu e-mail)"}` : "O link de acesso ao sistema será enviado pela equipe Kinsey."}\n\nNo sistema você encontra o cadastro da empresa, as perguntas da sua área, os documentos e a matriz de pontuação.\n\nObrigado,\n${ct.resp || "Equipe Kinsey"}`;
+    return {assunto, corpo}; }
+  function telaContr(c, h, M, ro){ const e = ESGC.cfg(), ct = e.contratante || {}, cs = e.consultores || [], dis = ro ? "disabled" : "";
+    const inp = (id, l, v, x = "") => `<div class="fld"><label for="${id}">${l}</label><input id="${id}" value="${esc(v || "")}" ${x} ${dis}></div>`;
+    c.innerHTML = `${ESGC.card("Cliente contratante", `<div class="form" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+        <div class="fld"><label>Quem contrata o trabalho</label>${ESGC.sel("id=ct-tipo", ct.tipo || "empresa", TIPOS_CT)}</div>
+        ${inp("ct-nome", "Razão social do contratante", ct.nome)}${inp("ct-cnpj", "CNPJ", ct.cnpj, 'inputmode="numeric" placeholder="00.000.000/0000-00"')}
+        ${inp("ct-resp", "Responsável pelo contrato", ct.resp)}${inp("ct-email", "E-mail do responsável", ct.email, 'type="email"')}${inp("ct-whats", "WhatsApp do responsável", ct.whats, 'inputmode="tel" placeholder="(11) 90000-0000"')}</div>
+        <p class="sub" style="margin:0">Quem contratou a Kinsey: pode ser a própria empresa avaliada ou outro (banco, investidor, controladora, comprador). A empresa avaliada é cadastrada no passo 2.</p>
+        ${ro ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="ct-gravar">Gravar contratante</button></div>`}`)}
+      ${ESGC.card(`Consultores que farão as análises · ${cs.length}`, `${cs.length ? `<div class="ct-lista">${cs.map((x, i) => { const ult = (x.conv || []).slice(-1)[0];
+          return `<div class="ct-c"><div class="ct-q"><b>${esc(x.nome)}</b><span>${esc(PAPEL[x.papel] || x.papel)}</span><small>${esc(x.email || "sem e-mail")}${x.whats ? ` · WhatsApp ${esc(x.whats)}` : ""}</small>
+            <small class="${ult ? "ct-ok" : "ct-pend"}">${ult ? `Convidado(a) por ${ult.via === "whats" ? "WhatsApp" : "e-mail"} em ${dt(ult.em)}` : "Convite ainda não enviado"}</small></div>
+            ${ro ? "" : `<div class="ct-b"><button type="button" class="btn sm primary" data-ctmail="${i}" ${x.email ? "" : "disabled title='Informe o e-mail'"}>✉ E-mail</button><button type="button" class="btn sm ct-wa" data-ctwa="${i}" ${x.whats ? "" : "disabled title='Informe o WhatsApp'"}>WhatsApp</button><button type="button" class="btn sm ghost" data-ctx="${i}" aria-label="Remover">×</button></div>`}</div>`; }).join("")}</div>` : `<p class="sub" style="margin:0">Nenhum consultor ainda. Inclua quem fará as análises e envie o convite.</p>`}
+        ${ro ? "" : `<div class="form" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));align-items:end"><div class="fld"><label for="cs-n">Nome do consultor</label><input id="cs-n"></div><div class="fld"><label>Papel</label>${ESGC.sel("id=cs-p", "coord", PAPEIS)}</div>
+          <div class="fld"><label for="cs-e">E-mail</label><input id="cs-e" type="email" placeholder="nome@empresa.com.br"></div><div class="fld"><label for="cs-w">WhatsApp</label><input id="cs-w" inputmode="tel" placeholder="(11) 90000-0000"></div><div><button type="button" class="btn sm" id="cs-add">Incluir consultor</button></div></div>
+          ${cs.filter(x => x.email).length > 1 ? `<div><button type="button" class="btn sm" id="cs-todos">✉ Convidar todos por e-mail</button></div>` : ""}`}`,
+        `O convite abre no seu e-mail ou no WhatsApp com o texto pronto (empresa, papel e link de acesso); você só confere e envia. ${Store.db ? "Para entrar no sistema publicado, o consultor também precisa estar liberado em Usuários com o mesmo e-mail." : "No teste local, o link de acesso vai depois, quando o sistema estiver publicado."}`)}`;
+    const g = id => ($(id, c)?.value ?? "").trim(), q = (id, f) => { const x = $(id, c); if (x) x.onclick = f; };
+    q("#ct-gravar", async () => { await ESGC.grava("esg_empresa", {contratante: {tipo: g("#ct-tipo"), nome: g("#ct-nome"), cnpj: g("#ct-cnpj"), resp: g("#ct-resp"), email: g("#ct-email"), whats: g("#ct-whats")}}); toast("Contratante gravado"); render(h); });
+    q("#cs-add", async () => { const nome = g("#cs-n"); if (!nome){ toast("Informe o nome do consultor"); return; } const em = g("#cs-e"); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){ toast("E-mail inválido"); return; }
+      await ESGC.grava("esg_empresa", {consultores: [...(ESGC.cfg().consultores || []), {nome, papel: g("#cs-p"), email: em, whats: g("#cs-w"), conv: []}]}); render(h); });
+    const marca = async (i, via) => { const L = [...(ESGC.cfg().consultores || [])]; L[i] = {...L[i], conv: [...(L[i].conv || []), {em: nowISO(), via, por: quem()}]}; await ESGC.grava("esg_empresa", {consultores: L}); render(h); };
+    $$("[data-ctmail]", c).forEach(b => b.onclick = () => { const i = +b.dataset.ctmail, x = cs[i], m = convite(x);
+      window.open(`mailto:${encodeURIComponent(x.email)}?subject=${encodeURIComponent(m.assunto)}&body=${encodeURIComponent(m.corpo)}`, "_blank"); marca(i, "email"); });
+    $$("[data-ctwa]", c).forEach(b => b.onclick = () => { const i = +b.dataset.ctwa, x = cs[i], m = convite(x);
+      window.open(`https://wa.me/${fone(x.whats)}?text=${encodeURIComponent(m.corpo)}`, "_blank", "noopener"); marca(i, "whats"); });
+    $$("[data-ctx]", c).forEach(b => b.onclick = async () => { const L = [...(ESGC.cfg().consultores || [])]; L.splice(+b.dataset.ctx, 1); await ESGC.grava("esg_empresa", {consultores: L}); render(h); });
+    q("#cs-todos", async () => { const L = cs.filter(x => x.email), m = convite({nome: "consultor(a)", papel: "", email: ""});
+      window.open(`mailto:?bcc=${encodeURIComponent(L.map(x => x.email).join(","))}&subject=${encodeURIComponent(m.assunto)}&body=${encodeURIComponent(m.corpo.replace("Entre com este e-mail: (informe o seu e-mail)", "Entre com o e-mail em que recebeu este convite."))}`, "_blank");
+      const T = [...(ESGC.cfg().consultores || [])].map(x => x.email ? {...x, conv: [...(x.conv || []), {em: nowISO(), via: "email", por: quem()}]} : x); await ESGC.grava("esg_empresa", {consultores: T}); render(h); }); }
 
   /* 1 · cadastro */
   function telaCad(c, h, M, ro){ const e = ESGC.cfg(), cad = e.cad || {}, cli = CLI(), eq = cad.equipe || [], sug = ESGC.sugerePorte(), dis = ro ? "disabled" : "";
@@ -243,11 +284,14 @@ const ESGC_BASE = (() => {
     .bs-docs li.ok i{color:var(--ok)}.bs-docs li.na{opacity:.6}.bs-docs small{display:block;font-size:11px;color:var(--muted)}
     .bs-fila{display:flex;flex-direction:column;gap:6px}.bs-arq{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto auto;gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
     .bs-an b{display:block;font-size:13px;font-weight:600;word-break:break-all}.bs-an small{font-size:11px;color:var(--muted)}.bs-arq select{min-width:0;width:100%}
+    .ct-lista{display:flex;flex-direction:column}.ct-c{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+    .ct-q{display:flex;flex-direction:column;gap:1px;min-width:0}.ct-q span{font-size:12.5px;color:#D4A72C;font-weight:700}.ct-q small{font-size:11.5px;color:var(--muted)}.ct-q .ct-ok{color:var(--ok)}.ct-q .ct-pend{color:var(--warn)}
+    .ct-b{display:flex;gap:6px;flex-wrap:wrap}.ct-wa{background:#1FA855!important;border-color:#1FA855!important;color:#fff!important}
     .bs-m td,.bs-m th{text-align:center}.bs-m td:first-child,.bs-m th:first-child{text-align:left}.bs-c b{display:block}.bs-c small{font-size:10.5px;color:var(--muted)}
     .bs-heat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bs-h{border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line)}.bs-h .n{font-size:20px;font-weight:800}.bs-h small{font-size:11px;color:var(--muted)}
     .bs-h-alto{background:rgba(255,107,107,.08)}.bs-h-alto .n{color:var(--bad)}.bs-h-medio{background:rgba(242,179,61,.07)}.bs-h-medio .n{color:var(--warn)}
     .bs-ger{display:flex;flex-direction:column;gap:2px}.bs-ger div{display:grid;grid-template-columns:150px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:13px}
-    @media (max-width:640px){.bs-steps{display:grid;grid-template-columns:1fr 1fr}.bs-steps button{justify-content:center;padding:7px 6px;font-size:12px}.bs-arq{grid-template-columns:minmax(0,1fr) auto auto}.bs-an{grid-column:1/-1}.bs-q{grid-template-columns:1fr}.bs-op button{flex:1;padding:8px 0}.bs-resumo{gap:5px}.bs-resumo div{padding:6px 7px}.bs-resumo .n{font-size:18px}.bs-ger div{grid-template-columns:1fr auto}.bs-ger span{grid-column:1/-1;grid-row:2}.bs-heat small{display:none}}`;
+    @media (max-width:640px){.bs-steps{display:grid;grid-template-columns:1fr 1fr}.bs-steps button:first-child{grid-column:1/-1}.bs-steps button{justify-content:center;padding:7px 6px;font-size:12px}.bs-arq{grid-template-columns:minmax(0,1fr) auto auto}.bs-an{grid-column:1/-1}.bs-q{grid-template-columns:1fr}.bs-op button{flex:1;padding:8px 0}.bs-resumo{gap:5px}.bs-resumo div{padding:6px 7px}.bs-resumo .n{font-size:18px}.bs-ger div{grid-template-columns:1fr auto}.bs-ger span{grid-column:1/-1;grid-row:2}.bs-heat small{display:none}}`;
   document.head.appendChild(st);
   ESGC.aba({id: "base", nome: "Base inicial", ordem: .5, render});
   return {NOVAS, NIV, NIVEL, REF, niveis, aplica, matriz, identificar, ir: p => { parte = p; }};

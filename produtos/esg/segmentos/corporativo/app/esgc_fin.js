@@ -70,7 +70,7 @@ const ESGC_FIN = (() => {
       const base = {ano: +nb.db.slice(0, 4), receitaBruta: K.recBruta, receitaLiquida: K.recLiq, ebitda: K.ebitda};
       const prem = {cresc: {Receita: num(V.cresc) ?? 0}, margem: num(V.margem) != null ? num(V.margem) / 100 : undefined, capexRL: K.recLiq ? K.da / K.recLiq : 0, ncgRL: K.recLiq ? K.ncg / K.recLiq : 0, gReal: num(V.gReal), gFonte: V.gFonte || ""};
       const fx = KT_VALN.faixa({base, premissas: prem, W, P}), ponte = KT_VALN.ponte(fx.c.ev, [...KT_VALN.itensDoBalancete(K), ...(V.extras || []).filter(x => num(x.v) != null).map(x => ({rot: x.rot, grupo: x.grupo || "Complemento do analista", v: num(x.v) * 1e6, origem: "Analista"}))]);
-      let mult = null; const comp = (V.comp || []).filter(c => c.nome).map(c => ({nome: c.nome, fonte: c.fonte, data: c.data, ev: num(c.ev) * 1e6, ebitda: num(c.ebitda) * 1e6, receita: num(c.receita) * 1e6}));
+      let mult = null; const comp = (V.comp || []).filter(c => c.nome && num(c.ev) && num(c.ebitda)).map(c => ({nome: c.nome, fonte: c.fonte, data: c.data, ev: num(c.ev) * 1e6, ebitda: num(c.ebitda) * 1e6, receita: num(c.receita) * 1e6}));
       if (comp.length) mult = KT_VALN.multiplos({ebitda: K.ebitda, receita: K.recLiq, pl: K.PL, comparaveis: comp});
       const anos = dataBases().filter(k => (+bals()[k].meses || 12) === 12).length, alertas = [];
       if (anos < 2) alertas.push("Menos de 2 exercícios completos: valuation indicativo (o ideal são 3).");
@@ -118,7 +118,8 @@ const ESGC_FIN = (() => {
       ${va.alertas.length ? `<p style="margin:0;color:var(--warn)">${va.alertas.map(esc).join(" ")}</p>` : ""}`}
       <h3 style="margin-top:6px">Comparáveis (R$ mi, com fonte e data)</h3>
       <div class="tbl"><table><thead><tr><th>Empresa ou transação</th><th>EV</th><th>EBITDA</th><th>Receita</th><th>Fonte</th><th>Data</th>${ro ? "" : "<th></th>"}</tr></thead><tbody>${(V.comp || []).map((c, i) => `<tr>${["nome", "ev", "ebitda", "receita", "fonte", "data"].map(k => `<td>${inp(`data-fncp="${i}" data-k="${k}"`, c[k], k === "nome" || k === "fonte" ? 150 : 75)}</td>`).join("")}${ro ? "" : `<td><button type="button" class="btn sm ghost" data-fncpdel="${i}">×</button></td>`}</tr>`).join("")}</tbody></table></div>
-      ${ro ? "" : `<div><button type="button" class="btn sm ghost" id="fn-cpadd">+ Comparável</button></div>`}
+      ${ro ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm ghost" id="fn-cpadd">+ Comparável</button><button type="button" class="btn sm" id="fn-cpsug">Sugerir comparáveis do segmento (B3)</button><a class="btn sm ghost" href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener noreferrer">Demonstrações na CVM ↗</a></div>
+      <p class="sub" style="margin:0">A sugestão traz empresas listadas do mesmo segmento (setor do cadastro). Preencha EV, EBITDA e receita com fonte e data (DFP/ITR na CVM ou site de RI); comparável sem EV e EBITDA não entra no cálculo.</p>`}
       ${va && va.mult?.evEbitda ? `<p style="margin:0">EV/EBITDA dos comparáveis: p25 ${fmt(va.mult.evEbitda.p25, 1)}x · mediana ${fmt(va.mult.evEbitda.med, 1)}x · p75 ${fmt(va.mult.evEbitda.p75, 1)}x → EV por múltiplos R$ ${mi(va.mult.evPorEbitda?.min)} a R$ ${mi(va.mult.evPorEbitda?.max)} mi.</p>` : ""}`) : ""}
     ${nb ? ESGC.card("Efeito financeiro de riscos e oportunidades climáticos (estimativa · IFRS S1/S2)", `<div class="form" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><div class="fld"><label>Preço de carbono (R$/tCO2e)</label>${inp('data-fnc="preco"', C.preco, 100)}</div><div class="fld"><label>% das emissões cobertas</label>${inp('data-fnc="cob"', C.cob, 80, "100")}</div><div class="fld"><label>Fonte do preço</label>${inp('data-fnc="fonte"', C.fonte, 180)}</div><div class="fld"><label>Data</label>${inp('data-fnc="data"', C.data, 100)}</div></div>
       ${(ESGC.doc("esg_ghg").riscos || []).length ? `<div class="tbl"><table><thead><tr><th>Risco ou oportunidade (aba Clima e GEE)</th><th>Efeito na margem EBITDA (p.p.)</th><th>Justificativa da premissa</th></tr></thead><tbody>${ESGC.doc("esg_ghg").riscos.map(r => `<tr><td>${esc(r.desc || r.tipo)}</td><td>${inp(`data-fnef="${r.id}"`, V.efeitos?.[r.id], 70, "-0,5")}</td><td>${inp(`data-fnef="${r.id}_j"`, V.efeitos?.[r.id + "_j"], 260)}</td></tr>`).join("")}</tbody></table></div>` : ""}
@@ -142,6 +143,17 @@ const ESGC_FIN = (() => {
     $$("[data-fncpdel]", h).forEach(b => b.onclick = () => { const V2 = d().val || {}; sv({val: {...V2, comp: (V2.comp || []).filter((_, j) => j !== +b.dataset.fncpdel)}}); re(); });
     const ca = $("#fn-cpadd", h); if (ca) ca.onclick = () => { const V2 = d().val || {}; sv({val: {...V2, comp: [...(V2.comp || []), {}]}}); re(); };
   }
+  /* empresas listadas na B3 por setor do cadastro (só nomes e códigos: os números vêm de fonte informada) */
+  const COMP_SETOR = {ind: ["WEG (WEGE3)", "Tupy (TUPY3)", "Randon (RAPT4)", "Marcopolo (POMO4)"], quim: ["Braskem (BRKM5)", "Unipar (UNIP6)", "Vibra (VBBR3)"], extr: ["Vale (VALE3)", "CSN Mineração (CMIN3)", "CBA (CBAV3)"],
+    agro: ["SLC Agrícola (SLCE3)", "BrasilAgro (AGRO3)", "Boa Safra (SOJA3)", "Jalles Machado (JALL3)"], alim: ["M. Dias Branco (MDIA3)", "Camil (CAML3)", "Minerva (BEEF3)", "Ambev (ABEV3)"],
+    ener: ["Engie Brasil (EGIE3)", "Copasa (CSMG3)", "Sabesp (SBSP3)", "Auren (AURE3)"], constr: ["Cyrela (CYRE3)", "MRV (MRVE3)", "Direcional (DIRR3)", "Even (EVEN3)"], logi: ["Rumo (RAIL3)", "JSL (JSLG3)", "Simpar (SIMH3)", "Localiza (RENT3)"],
+    varejo: ["Lojas Renner (LREN3)", "Guararapes (GUAR3)", "Vivara (VIVA3)", "Magazine Luiza (MGLU3)"], fin: ["Itaú Unibanco (ITUB4)", "Bradesco (BBDC4)", "B3 (B3SA3)", "BB Seguridade (BBSE3)"],
+    serv: ["Totvs (TOTS3)", "Locaweb (LWSA3)", "Intelbras (INTB3)", "Positivo (POSI3)"], saude: ["Rede D'Or (RDOR3)", "Hypera (HYPE3)", "Fleury (FLRY3)", "Raia Drogasil (RADL3)"]};
+  document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("#fn-cpsug"); if (!b || Store.me.canWrite === false) return;
+    const st = ESGC.cfg().setor, L = COMP_SETOR[st]; if (!L){ toast("Informe o setor da empresa na Base inicial › Cadastro"); return; }
+    const V = d().val || {}, ja = new Set((V.comp || []).map(c => c.nome)), novos = L.filter(n => !ja.has(n)).map(nome => ({nome, ev: "", ebitda: "", receita: "", fonte: "", data: ""}));
+    if (!novos.length){ toast("As sugestões do segmento já estão na lista"); return; }
+    ESGC.grava("esg_fin", {val: {...V, comp: [...(V.comp || []), ...novos]}}).then(() => { toast(`${novos.length} comparável(is) do segmento incluído(s): preencha os números com fonte`); ESGC.render(); }); });
   ESGC.aba({id: "financeiro", nome: "Financeiro e valuation", ordem: 5.5, render});
   return {importar, numeros, valuation, efeitos, calc, usada, dataBases, mi};
 })();

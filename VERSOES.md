@@ -1,5 +1,26 @@
 # Registro de versões
 
+## v3.53 — 2026-11-30 · Notícias, contratante e convites, materialidade em destaque e flag de Valuation
+
+- **Notícias ESG** no lugar da faixa "Mercado": manchetes rolando no topo (as que pedem atenção marcadas) e aba
+  **Últimas notícias** com resumo do que exige atenção (com "o que fazer"), filtros (práticas contábeis, CVM e B3,
+  normas ESG, sustentabilidade e clima) e, em cada notícia, título em português (traduzido quando a fonte é em inglês,
+  com o original abaixo), resumo, fonte, data e link direto. Levantamento de 30/11/2026 (16 notícias: Res. CVM 244,
+  CPC 51/IFRS 18, CPC 52, Revisão NBC 33, OT CFC 01/2026 IBS/CBS, ISSB natureza, ESRS simplificadas, Omnibus,
+  COP31, SBCE, GHG Protocol escopo 2, ISE B3…). No site publicado, um arquivo noticias.json substitui a lista sem novo build.
+- **Base inicial · 1 · Contratante e convites** (novo primeiro passo): cliente contratante (quem contrata: a própria empresa,
+  controladora, banco, investidor, comprador), responsável, e-mail e WhatsApp; consultores que farão as análises (nome, papel,
+  e-mail, WhatsApp) e **convite por e-mail ou WhatsApp** com texto pronto (empresa, papel, link de acesso), registro de
+  quando e por onde foi convidado e "convidar todos por e-mail". A empresa avaliada passa a ser o passo 2.
+- **Materialidade**: matriz logo no início, em cores vivas (quadrantes coloridos, bolhas com brilho); faixa de
+  **ATENÇÃO piscando** quando há red flag alta e anel vermelho piscando nos temas com red flag alta (âmbar nas médias).
+- **Flag Valuation** (depois de Governança): Financeiro e valuation (balancetes importados na Base, WACC e taxas,
+  FCD, múltiplos) e Viabilidade econômica. Botão **Sugerir comparáveis do segmento (B3)** pelo setor do cadastro
+  (só nomes e códigos; EV, EBITDA e receita com fonte, CVM ou RI) e atalho às demonstrações na CVM. Comparável sem
+  EV e EBITDA não entra no cálculo.
+- Menu de baixo: uma linha só até 899 px de largura (antes quebrava em 2 linhas entre 761 e 899 px); com 10 itens,
+  rola de lado quando não cabe.
+
 ## v3.52 — 2026-11-30 · ESG e Sustentabilidade volta ao tema escuro, agora verde e com as cores KinseyTec
 
 - Sai o tema claro (branco e verde) da v3.50. Volta o visual escuro de antes, com letras claras (Fog KinseyTec #E6E8EC),

@@ -58,19 +58,38 @@ const ESGC_MAT = (() => {
   const validada = () => !!d().validacao?.em;
 
   /* matriz da empresa: bolhas numeradas e legenda (sem rótulos sobrepostos) */
-  function matriz(M, W = 560, H = 380){ const L = lim(), x = v => 46 + v / 5 * (W - 62), y = v => H - 38 - v / 5 * (H - 60);
-    const pts = M.map((t, i) => ({t, i: i + 1, cx: x(t.fin), cy: y(t.impacto)}));
+  /* red flags por tema (para o alerta piscando na matriz) */
+  const RF = () => { try{ return window.KT_ESGC ? KT_ESGC.avaliar().flags : []; }catch(e){ return []; } };
+  /* tema das red flags da cadeia → um tema do catálogo (sem espalhar a mesma flag por vários temas) */
+  const BASE_TEMA = {bio: "biod", pol: "polu", trab: "trab", com: "comun", cond: "etica", orig: "forn"};
+  const doTema = (f, t) => f.tema === t.id || BASE_TEMA[f.tema] === t.id;
+  const nivelRF = (t, F) => F.some(f => f.lvl === "alto" && doTema(f, t)) ? "alto" : F.some(f => doTema(f, t)) ? "medio" : "";
+  function alerta(){ const F = RF(), A = F.filter(f => f.lvl === "alto"); if (!A.length) return "";
+    return `<div class="mt-alerta" role="alert"><b>⚠ ATENÇÃO · ${A.length} red flag(s) alta(s)</b><span>${A.slice(0, 3).map(f => esc(f.txt)).join(" · ")}${A.length > 3 ? ` · e mais ${A.length - 3}` : ""}</span></div>`; }
+  const VIVO = {E: "#2EE59D", S: "#FFC93C", G: "#3DB8FF"};
+  function matriz(M, W = 560, H = 380){ const L = lim(), x = v => 46 + v / 5 * (W - 62), y = v => H - 38 - v / 5 * (H - 60), F = RF();
+    const pts = M.map((t, i) => ({t, i: i + 1, cx: x(t.fin), cy: y(t.impacto), rf: nivelRF(t, F)}));
     /* afasta bolhas no mesmo ponto */
     pts.forEach((a, k) => { for (let j = 0; j < k; j++){ const b = pts[j]; if (Math.hypot(a.cx - b.cx, a.cy - b.cy) < 16){ a.cx += 15; } } });
-    return `<svg viewBox="0 0 ${W} ${H}" class="esg-mat" role="img" aria-label="Matriz de dupla materialidade da empresa">
-      <rect x="${x(0)}" y="${y(5)}" width="${x(5) - x(0)}" height="${y(L) - y(5)}" fill="rgba(255,107,107,.08)"/><rect x="${x(L)}" y="${y(L)}" width="${x(5) - x(L)}" height="${y(0) - y(L)}" fill="rgba(255,107,107,.08)"/>
+    return `<svg viewBox="0 0 ${W} ${H}" class="esg-mat esg-mat-viva" role="img" aria-label="Matriz de dupla materialidade da empresa">
+      <rect x="${x(0)}" y="${y(L)}" width="${x(L) - x(0)}" height="${y(0) - y(L)}" fill="rgba(46,229,157,.10)"/><rect x="${x(0)}" y="${y(5)}" width="${x(L) - x(0)}" height="${y(L) - y(5)}" fill="rgba(255,140,66,.20)"/>
+      <rect x="${x(L)}" y="${y(L)}" width="${x(5) - x(L)}" height="${y(0) - y(L)}" fill="rgba(255,201,60,.18)"/><rect x="${x(L)}" y="${y(5)}" width="${x(5) - x(L)}" height="${y(L) - y(5)}" fill="rgba(255,77,79,.28)"/>
       ${[0, 1, 2, 3, 4, 5].map(v => `<line x1="${x(v)}" y1="${y(0)}" x2="${x(v)}" y2="${y(5)}" class="g"/><line x1="${x(0)}" y1="${y(v)}" x2="${x(5)}" y2="${y(v)}" class="g"/><text x="${x(v)}" y="${y(0) + 14}" text-anchor="middle" class="t">${v}</text><text x="${x(0) - 8}" y="${y(v) + 4}" text-anchor="end" class="t">${v}</text>`).join("")}
-      <line x1="${x(L)}" y1="${y(0)}" x2="${x(L)}" y2="${y(5)}" stroke="#C62828" stroke-dasharray="4 3"/><line x1="${x(0)}" y1="${y(L)}" x2="${x(5)}" y2="${y(L)}" stroke="#C62828" stroke-dasharray="4 3"/>
+      <line x1="${x(L)}" y1="${y(0)}" x2="${x(L)}" y2="${y(5)}" stroke="#FF6B6B" stroke-dasharray="4 3"/><line x1="${x(0)}" y1="${y(L)}" x2="${x(5)}" y2="${y(L)}" stroke="#FF6B6B" stroke-dasharray="4 3"/>
       <text x="${(x(0) + x(5)) / 2}" y="${H - 6}" text-anchor="middle" class="ax">Materialidade financeira · IFRS S1 (0 a 5)</text>
       <text transform="translate(13 ${(y(0) + y(5)) / 2}) rotate(-90)" text-anchor="middle" class="ax">Impacto · GRI 3 / ESRS 1 (0 a 5)</text>
-      <text x="${x(5) - 4}" y="${y(5) + 13}" text-anchor="end" class="q">PRIORIDADE MÁXIMA</text><text x="${x(0) + 4}" y="${y(5) + 13}" class="q">IMPACTO ALTO</text><text x="${x(5) - 4}" y="${y(0) - 6}" text-anchor="end" class="q">EXPOSIÇÃO FINANCEIRA</text><text x="${x(0) + 4}" y="${y(0) - 6}" class="qm">MONITORAR</text>
-      ${pts.map(({t, i, cx, cy}) => `<g><title>${esc(t.nome)}: impacto ${fmt(t.impacto, 1)}, financeira ${fmt(t.fin, 1)}</title><circle cx="${cx}" cy="${cy}" r="9" fill="${ESG.RGB[t.p]}" fill-opacity="${t.material ? .95 : .45}" stroke="#011F4B"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" style="font:700 9.5px Montserrat,Arial;fill:#011F4B">${i}</text></g>`).join("")}</svg>
-      <ol style="margin:0;padding-left:22px;columns:2 260px;font-size:12.5px">${pts.map(({t}) => `<li style="${t.material ? "font-weight:700" : "color:var(--muted)"}">${esc(t.nome)}</li>`).join("")}</ol>`; }
+      <text x="${x(5) - 4}" y="${y(5) + 13}" text-anchor="end" class="q" style="fill:#FF6B6B">PRIORIDADE MÁXIMA</text><text x="${x(0) + 4}" y="${y(5) + 13}" class="q" style="fill:#FF9A52">IMPACTO ALTO</text><text x="${x(5) - 4}" y="${y(0) - 6}" text-anchor="end" class="q" style="fill:#FFC93C">EXPOSIÇÃO FINANCEIRA</text><text x="${x(0) + 4}" y="${y(0) - 6}" class="qm" style="fill:#2EE59D">MONITORAR</text>
+      ${pts.map(({t, i, cx, cy, rf}) => `<g><title>${esc(t.nome)}: impacto ${fmt(t.impacto, 1)}, financeira ${fmt(t.fin, 1)}${rf ? ` · red flag ${rf === "alto" ? "alta" : "média"}` : ""}</title>${rf === "alto" ? `<circle cx="${cx}" cy="${cy}" r="15" class="mt-pulso"/>` : rf ? `<circle cx="${cx}" cy="${cy}" r="13.5" fill="none" stroke="#FFC93C" stroke-width="2"/>` : ""}<circle cx="${cx}" cy="${cy}" r="${t.material ? 10.5 : 8}" fill="${VIVO[t.p] || ESG.RGB[t.p]}" fill-opacity="${t.material ? 1 : .5}" stroke="#FFFFFF" stroke-width="${t.material ? 1.6 : .8}" style="filter:drop-shadow(0 0 ${t.material ? 5 : 0}px ${VIVO[t.p] || "#fff"})"/><text x="${cx}" y="${cy + 3.5}" text-anchor="middle" style="font:800 9.5px Montserrat,Arial;fill:#06201A">${i}</text></g>`).join("")}</svg>
+      <ol class="mt-leg">${pts.map(({t, rf}) => `<li style="${t.material ? "font-weight:700" : "color:var(--muted)"}">${esc(t.nome)}${rf === "alto" ? ` <span class="mt-rf">red flag</span>` : ""}</li>`).join("")}</ol>`; }
+  { const st = document.createElement("style"); st.textContent = `.esg-mat.esg-mat-viva{background:radial-gradient(120% 100% at 80% 0%,#124a3a 0%,#08261E 70%);max-width:680px;border:1px solid rgba(166,226,196,.25)}
+    .esg-mat-viva .g{stroke:rgba(230,240,232,.10)}.esg-mat-viva .t{fill:#A6C2B5}.esg-mat-viva .ax{fill:#E6E8EC}.esg-mat-viva .q,.esg-mat-viva .qm{font:800 10px Montserrat,Arial;letter-spacing:.06em}
+    .mt-pulso{fill:rgba(255,77,79,.25);stroke:#FF4D4F;stroke-width:2.5;transform-box:fill-box;transform-origin:center;animation:mt-pisca 1.1s ease-in-out infinite}
+    @keyframes mt-pisca{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.15;transform:scale(1.35)}}
+    .mt-leg{margin:0;padding-left:22px;columns:2 260px;font-size:12.5px}.mt-rf{font-size:10px;font-weight:800;color:#fff;background:#E5484D;border-radius:4px;padding:0 5px;animation:mt-luz 1.1s ease-in-out infinite}
+    .mt-alerta{display:flex;flex-direction:column;gap:4px;border:2px solid #FF4D4F;border-radius:12px;padding:10px 14px;background:rgba(229,72,77,.14);animation:mt-borda 1.1s ease-in-out infinite}
+    .mt-alerta b{color:#FF8A8A;letter-spacing:.04em}.mt-alerta span{font-size:13px}
+    @keyframes mt-borda{0%,100%{box-shadow:0 0 0 0 rgba(255,77,79,.0);border-color:#FF4D4F}50%{box-shadow:0 0 18px 2px rgba(255,77,79,.55);border-color:#FFB3B3}}
+    @keyframes mt-luz{0%,100%{opacity:1}50%{opacity:.35}}`; document.head.appendChild(st); }
   /* ---------- tela ---------- */
   const LENTE = {dupla: "dupla (IFRS S1 + GRI/ESRS)", impacto: "impacto (GRI 3 / ESRS 1)", financeira: "financeira (IFRS S1)", "—": "—"};
   function render(h){
@@ -87,7 +106,7 @@ const ESGC_MAT = (() => {
         <td style="min-width:200px"><textarea data-mt="${t.id}" data-k="just" placeholder="${esc(t.s2 && !t.material ? "Clima não material: justificativa obrigatória (IFRS S2)" : "Justificativa e evidência")}" ${ro}>${esc(x.just || "")}</textarea><div class="sub" style="margin:2px 0 0;font-size:10.5px">Sugestão: ${esc(t.sug.pq)}</div></td></tr>`; };
     const mud = ant ? M.map(t => { const a = (ant.temas || []).find(y => y.id === t.id); return a && a.material !== t.material ? `${t.nome}: ${a.material ? "deixou de ser material" : "passou a ser material"}` : !a && t.material ? `${t.nome}: novo tema material` : ""; }).filter(Boolean) : [];
     h.innerHTML = `
-    ${typeof ESGC_ROT !== "undefined" && ESGC_ROT ? ESGC_ROT.card("mat") : ""}
+    ${alerta()}
     ${ESGC.card("Dupla materialidade", `${matriz(M)}
       <div class="sub" style="margin:0;font-size:11.5px"><span style="color:${ESG.RGB.E}">●</span> Ambiental · <span style="color:${ESG.RGB.S}">●</span> Social · <span style="color:${ESG.RGB.G}">●</span> Governança · limiar ${fmt(lim(), 1)}</div>
       <details class="esg-exp"><summary style="cursor:pointer;font-weight:700">Como ler e como é calculado</summary>
@@ -96,6 +115,7 @@ const ESGC_MAT = (() => {
         <p><b>Material:</b> impacto ou financeira a partir de ${fmt(lim(), 1)}. A lente que embasa o tema vai para o relatório. Tema ainda não avaliado usa a sugestão automática (cadeia, setor SASB, lacunas de prática e IFRS S2), marcada como “sugerido”.</p>
         <p><b>Bases:</b> IFRS S1 e S2 (CBPS 01 e 02), normas SASB do setor, GRI 3 (2021), ESRS 1 (dupla materialidade), VSME para pequenas e médias, ODS.</p></details>`,
       pme ? "Modo pequenas e médias: uma nota de 0 a 5 por lente (VSME). Deixe em branco para usar a sugestão." : "Modo grandes e listadas: avaliação completa por critério e por horizonte, com consulta às partes interessadas.")}
+    ${typeof ESGC_ROT !== "undefined" && ESGC_ROT ? ESGC_ROT.card("mat") : ""}
     ${ESGC.card("Parâmetros", `<div class="form" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div class="fld"><label for="mt-lim">Limiar de materialidade (0 a 5)</label><input id="mt-lim" inputmode="decimal" value="${esc(d().limiar || "2,5")}" ${ro}></div>${pme ? "" : `<div class="fld"><label for="mt-pp">Peso das partes interessadas (%, 0 a 50)</label><input id="mt-pp" inputmode="numeric" value="${esc(d().pesoPartes || "0")}" ${ro}></div>`}
       <div class="fld"><label>Temas na lista</label><div style="display:flex;flex-wrap:wrap;gap:6px">${C.TEMAS.map(t => `<label class="fbtn" style="cursor:pointer"><input type="checkbox" data-mtinc="${t.id}" ${lista().some(x => x.id === t.id) ? "checked" : ""} ${t.s2 ? "disabled title='Clima é sempre avaliado (IFRS S2)'" : ""} ${ro}> ${esc(t.nome.split(" (")[0])}</label>`).join("")}</div></div></div>
       ${pme ? "" : `<p class="sub" style="margin:0">Partes interessadas e pesos: ${C.PARTES.map(([, n, w]) => `${n} ${String(w).replace(".", ",")}`).join(" · ")}. Registre a média da consulta (0 a 5) em cada tema.</p>`}
