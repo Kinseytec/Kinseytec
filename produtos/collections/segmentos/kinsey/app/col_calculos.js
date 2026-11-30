@@ -181,6 +181,6 @@ if (window.KT_COL) (() => {
     $("#kcc-x").onclick = () => C.baixaXlsx(abasCalculo(r, t ? `${t.devedorNome} · ${t.documento || ""}` : "Cálculo avulso"), t ? "calculo_" + t.devedorNome : "calculo");
     if ($("#kcc-em")) $("#kcc-em").onclick = () => { if (window.KT_MSG) KT_MSG.abrirTitulo(t, "email1"); };
   }
-  C.aba("carteiras", "calculos", "Cálculos", render, 30);
+  C.aba("carteiras", "calculos", "Cálculos", render, 45);
   window.KT_CALC = {calc, doTitulo, paramsTitulo, texto, abasCalculo, xlsxTitulos, INDICES, SERIES, atualizarIndices, idxMes};
 })();

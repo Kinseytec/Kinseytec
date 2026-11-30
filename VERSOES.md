@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v4.5 — 2026-11-30 · Kinsey Collections: menu na ordem do trabalho e a Kim
+- Menu na ordem do passo a passo: Cadastro → Documentos → Recuperação → Financeiro → Comercial; no celular, os cinco itens cabem numa linha sem sobreposição. Abas da Recuperação na mesma lógica: Painel, Carteiras, Contratos, Processos, Cálculos, Questionamentos e Comunicações.
+- Kim, assistente do sistema, no canto inferior direito: entende a pergunta pela base de conhecimento do sistema, responde com o caminho e leva à tela certa; atalhos do passo a passo; o administrador troca a foto tocando nela (config.col_kim).
+
 ## v4.4 — 2026-11-30 · Kinsey Collections: cobranças por Pix e boleto, conciliação e repasse ao credor
 - Financeiro · Cobranças e repasses: contas recebedoras (BTG Pactual e C6 Bank) da Kinsey (cobrança com repasse) ou do credor (pagamento direto e fatura do êxito); FIDC sempre na conta do fundo (Ofício-Circular CVM/SSE 8/2025).
 - Acordo em parcelas a partir do título ("Gerar cobranças"), dentro do desconto e das parcelas autorizados; Pix copia e cola gerado pelo sistema no padrão BR Code do Banco Central (conferido com o exemplo oficial), com identificador por parcela; boleto pela linha digitável do internet banking ou, na versão publicada, pela API do banco (colBoleto, pendente das credenciais da conta PJ).

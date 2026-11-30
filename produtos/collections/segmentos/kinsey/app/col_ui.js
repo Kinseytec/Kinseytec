@@ -1,6 +1,6 @@
 /* ================= KINSEY COLLECTIONS · INTERFACE =================
    Só o que serve à recuperação de créditos:
-   - menu: Recuperação, Comercial, Financeiro, Cadastro e Documentos (saem órbita, cadeia de fornecedores, auditoria,
+   - menu na ordem do trabalho: Cadastro, Documentos, Recuperação, Financeiro e Comercial (saem órbita, cadeia de fornecedores, auditoria,
      jurídico de cadeias e relatório de pontos); o sistema abre na Recuperação;
    - topo limpo (sem idioma, tour e barra de cotações), letras padronizadas e abas roláveis no celular;
    - Documentos: importação de contratos, notas, títulos, notificações e comprovantes, sem foto de campo nem GPS;
@@ -25,11 +25,11 @@ if (window.KT_COL) (() => {
   .kc-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-inline:-4px;padding-inline:4px}.kc-tabs::-webkit-scrollbar{display:none}
   .kc-tabs button{flex:none;font-size:12.5px;padding:7px 12px}
   .view:not(#v-orbita) h2{font-size:18px}.view:not(#v-orbita) h3,.sheet h3{font-size:15px}.kc-kpi b{font-size:17px}.kc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  nav.tabs button{font-size:10.5px;min-width:0;padding-inline:2px}
+  nav.tabs{display:flex!important}nav.tabs button{flex:1 1 0;min-width:0;font-size:10px;letter-spacing:0;padding-inline:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}nav.tabs button svg{margin-inline:auto}
 }`; document.head.appendChild(st); }
 
   /* ---------------- menu ---------------- */
-  const ORDEM = ["carteiras", "prospeccao", "remuneracao", "cadastro", "evidencias"], FORA = ["auditoria", "juridico", "relatorio", "cadeia", "orbita"];
+  const ORDEM = ["cadastro", "evidencias", "carteiras", "remuneracao", "prospeccao"], FORA = ["auditoria", "juridico", "relatorio", "cadeia", "orbita"];
   function menu(){
     const nav = $("nav.tabs"); if (!nav) return;
     FORA.forEach(k => { const b = $(`[data-go=${k}]`, nav); if (b) b.hidden = true; });

@@ -80,6 +80,6 @@ if (window.KT_COL && window.KT_CALC) (() => {
     if ($("#kcr-op")) $("#kcr-op").onclick = () => C.altera(op.id, {calcPadrao:p}).then(() => toast("Parâmetros aplicados à carteira"));
     $("#kcr-w").onclick = () => C.baixaDocx(txt.split("\n").map((l, i) => ({t:l || " ", b:i === 0 || /^(Via sugerida|Alertas)/.test(l)})), {header:"Kinsey Collections · análise de contrato", titulo:"Análise de contrato"}, "analise_" + x.nome);
   }
-  C.aba("carteiras", "contratos", "Contratos", render, 40);
+  C.aba("carteiras", "contratos", "Contratos", render, 30);
   window.KT_CTR = {analisa, params, resumoTxt};
 })();

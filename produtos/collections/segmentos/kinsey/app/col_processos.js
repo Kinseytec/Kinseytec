@@ -107,6 +107,6 @@ if (window.KT_COL) (() => {
     $("#kpx-cp").onclick = () => C.copia(txt); $("#kpx-a").onclick = () => em(emailAdv(a, x)); $("#kpx-c").onclick = () => em(emailCredor(a, x));
     $("#kpx-w").onclick = () => C.baixaDocx(txt.split("\n").map((l, i) => ({t:l || " ", b:i === 0 || /:$/.test(l)})), {header:"Kinsey Collections · leitura de processo", titulo:"Leitura de processo"}, "processo_" + (a.cnj || x.nome));
   }
-  C.aba("carteiras", "processos", "Processos", render, 50);
+  C.aba("carteiras", "processos", "Processos", render, 35);
   window.KT_PROC = {analisa, resumoTxt};
 })();
