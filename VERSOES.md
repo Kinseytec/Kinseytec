@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v4.4 — 2026-11-30 · Kinsey Collections: cobranças por Pix e boleto, conciliação e repasse ao credor
+- Financeiro · Cobranças e repasses: contas recebedoras (BTG Pactual e C6 Bank) da Kinsey (cobrança com repasse) ou do credor (pagamento direto e fatura do êxito); FIDC sempre na conta do fundo (Ofício-Circular CVM/SSE 8/2025).
+- Acordo em parcelas a partir do título ("Gerar cobranças"), dentro do desconto e das parcelas autorizados; Pix copia e cola gerado pelo sistema no padrão BR Code do Banco Central (conferido com o exemplo oficial), com identificador por parcela; boleto pela linha digitável do internet banking ou, na versão publicada, pela API do banco (colBoleto, pendente das credenciais da conta PJ).
+- Baixa manual, por extrato (OFX ou CSV do BTG/C6, pelo identificador da parcela ou por valor e data) ou automática pelo aviso de pagamento Pix (função colPixAviso, padrão da API Pix do Banco Central, protegida pelo segredo PIX_AVISO_CHAVE). A baixa registra a recuperação, o pagamento no título e o êxito.
+- Repasse: valor pago − êxito da Kinsey − despesas = repasse ao credor, com prazo em dias úteis, comprovante e demonstrativo em Excel; pagamento direto ao credor gera a fatura do êxito.
+- "Collections" em amarelo-ouro também na tela de entrada; ícones do app com o símbolo da Kinsey Collections (fb/icone.png do segmento).
+
 ## v4.3 — 2026-11-30 · Kinsey Collections: só recuperação de créditos, questionamentos, controle de envios e proposta em PowerPoint
 - Menu: Recuperação, Comercial, Financeiro, Cadastro e Documentos. Saem a órbita e a cadeia de fornecedores; o Cadastro passa a ser próprio (credores, devedores com títulos, saldo e sinal de RJ, canais), com consulta do CNPJ na Receita e dossiê de cobrança.
 - Questionamentos: base editável por destinatário (credor, devedor, advogada, cedente/FIDC), envio com prazo em dias úteis, aprovação da responsável técnica para devedor e advogada, registro de respostas e prazos vencidos.

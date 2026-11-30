@@ -54,6 +54,10 @@ for size, name in [(192, 'icon-192.png'), (512, 'icon-512.png'), (180, 'apple-to
     bg = Image.new('RGBA', (size, size), (1, 31, 75, 255)); s2 = int(size * .72); bg.alpha_composite(sym.resize((s2, s2), Image.LANCZOS), ((size - s2) // 2, (size - s2) // 2))
     bg.convert('RGB').save(f'{PUB}/icons/{name}')
 sym.resize((128, 128), Image.LANCZOS).save(PUB + '/icons/logo_white.png')
+# ícone próprio do produto (fb/icone.png do segmento, quadrado e já com o fundo): substitui os ícones gerados
+if os.path.isfile(S + 'fb/icone.png'):
+    ic = Image.open(S + 'fb/icone.png').convert('RGB')
+    for size, name in [(192, 'icon-192.png'), (512, 'icon-512.png'), (180, 'apple-touch-icon.png'), (128, 'logo_white.png')]: ic.resize((size, size), Image.LANCZOS).save(f'{PUB}/icons/{name}')
 
 V = os.environ['KT_SAIDA'] + '/'
 for src, dst in []:  # vídeos desativados (ver V_ON)

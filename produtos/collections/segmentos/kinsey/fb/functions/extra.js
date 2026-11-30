@@ -8,9 +8,16 @@
    colProcesso : consulta de processo pelo número CNJ na API pública do DataJud (CNJ): classe, órgão julgador, assuntos e
                  movimentos. Chave pública do CNJ (pode ser trocada pelo segredo DATAJUD_KEY)
    colAtualizar: o administrador dispara colMercado e colFidc na hora
+   colPixAviso : endereço para o aviso de pagamento Pix do banco (padrão da API Pix do Banco Central: {pix:[{txid,
+                 valor, horario, endToEndId}]}), cadastrado no portal do BTG ou do C6 com o segredo PIX_AVISO_CHAVE na
+                 URL (?k=...). Baixa a cobrança pelo identificador (txid), registra a recuperação e o êxito.
+   colBoleto   : registro de boleto pela API do banco; depende das credenciais (BTG_CLIENT_ID/SECRET, C6_CLIENT_ID/SECRET e
+                 certificado) e do contrato de cobrança da conta PJ. Até lá, a linha digitável vem do internet banking.
    Só fontes públicas; nenhum dado de cliente ou devedor sai do Firebase (no DataJud vai apenas o número do processo). */
 "use strict";
-const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
+const {defineSecret} = require("firebase-functions/params");
+const PIX_AVISO = defineSecret("PIX_AVISO_CHAVE");
 const DATAJUD_PUB = "cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw==";
 module.exports = ({db, logger, onSchedule, F}) => {
   const SGS = {IPCA:433, INPC:188, IGPM:189, IPCAE:10764, IPCA15:7478, SELIC:4390, CDI:4391, TAXALEGAL:29543};
@@ -64,7 +71,28 @@ module.exports = ({db, logger, onSchedule, F}) => {
     return {achou:true, tribunal:alias.toUpperCase(), numero:h.numeroProcesso, classe:h.classe?.nome, orgao:h.orgaoJulgador?.nome, ajuizamento:h.dataAjuizamento, assuntos:(h.assuntos || []).map(a => a.nome).filter(Boolean), grau:h.grau,
       atualizado:h.dataHoraUltimaAtualizacao, movimentos:(h.movimentos || []).map(x => ({d:x.dataHora, t:[x.nome, ...(x.complementosTabelados || []).map(c => c.nome)].filter(Boolean).join(" · ")})).sort((a, b) => String(b.d).localeCompare(a.d)).slice(0, 40)};
   }
+  /* ---------------- aviso de pagamento Pix ---------------- */
+  async function baixaPix(p){
+    const txid = String(p.txid || "").trim(); if (!txid) return {ok:false, motivo:"sem txid"};
+    const q = await db.collection("cobranca").where("tipo", "==", "cob").where("txid", "==", txid).limit(1).get(); if (q.empty) return {ok:false, motivo:"txid desconhecido"};
+    const d = q.docs[0], cb = d.data(); if (cb.status === "paga") return {ok:true, repetido:true};
+    const valor = parseFloat(p.valor) || cb.valor, data = String(p.horario || new Date().toISOString()).slice(0, 10);
+    const op = cb.opId ? (await db.doc("cobranca/" + cb.opId).get()).data() || {} : {}, taxa = +op.taxa || 0, conta = ((await db.doc("config/col_banco__" + cb.clienteId).get()).data()?.contas || []).find(c => c.id === cb.contaId) || {}, kin = conta.titular === "kinsey";
+    const recId = "rec-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+    await db.doc("cobranca/" + recId).set({tipo:"rec", clienteId:cb.clienteId, opId:cb.opId || "", titId:cb.titId || "", devedorNome:cb.devedorNome || "", data, valor, taxa, taxaValor:valor * taxa / 100, recebidoEm:kin ? data : "", forma:"acordo", litigio:false, profs:op.profs || [], origem:op.origem || "", cobrancaId:d.id, obs:"Baixa automática · aviso Pix " + (p.endToEndId || ""), criadoEm:new Date().toISOString(), criadoPor:"aviso Pix"});
+    await d.ref.set({status:"paga", valorPago:valor, pagoEm:data, origemBaixa:"aviso Pix", endToEndId:p.endToEndId || "", taxa, recId, repasseStatus:kin ? "a_repassar" : "faturar"}, {merge:true});
+    if (cb.titId){ const tr = db.doc("cobranca/" + cb.titId), t = (await tr.get()).data(); if (t){ const pg = [...(t.pagamentos || []), {data, valor}]; await tr.set({pagamentos:pg}, {merge:true}); } }
+    return {ok:true};
+  }
   return {exports:{
+    colPixAviso:onRequest({memory:"256MiB", timeoutSeconds:60, maxInstances:3, secrets:[PIX_AVISO]}, async (req, res) => {
+      const chave = PIX_AVISO.value(); if (!chave || req.query.k !== chave){ res.status(403).send("chave inválida"); return; }
+      if (req.method !== "POST"){ res.status(200).send("ok"); return; }   /* validação do cadastro do endereço pelo banco */
+      const L = Array.isArray(req.body?.pix) ? req.body.pix : []; const out = [];
+      for (const p of L){ try{ out.push(await baixaPix(p)); }catch(e){ logger.error("colPixAviso", e); out.push({ok:false}); } }
+      logger.info("colPixAviso", {itens:L.length, out}); res.status(200).json({recebidos:L.length}); }),
+    colBoleto:onCall({memory:"256MiB", timeoutSeconds:60}, async req => { if (!req.auth) throw new HttpsError("unauthenticated", "Entre no sistema");
+      throw new HttpsError("failed-precondition", "Integração de boleto ainda não configurada: cadastre as credenciais da API do banco (conta PJ) e o contrato de cobrança. Enquanto isso, informe a linha digitável do internet banking."); }),
     colMercado:onSchedule({schedule:"10 7 * * *", timeZone:"America/Sao_Paulo", memory:"512MiB", timeoutSeconds:300}, () => gravarMercado()),
     colFidc:onSchedule({schedule:"0 6 * * 1", timeZone:"America/Sao_Paulo", memory:"2GiB", timeoutSeconds:540}, () => gravarFidc()),
     colProcesso:onCall({memory:"256MiB", timeoutSeconds:60, maxInstances:5}, async req => { if (!req.auth) throw new HttpsError("unauthenticated", "Entre no sistema"); return processo(req.data?.cnj); }),
