@@ -1,7 +1,7 @@
 /* ================= KINSEY COLLECTIONS · INTERFACE =================
    Só o que serve à recuperação de créditos:
-   - menu: Recuperação, Comercial, Remuneração, Cadastro, Documentos e Órbita (saem Auditoria, Jurídico de cadeias e o
-     relatório de pontos); o sistema abre na Recuperação;
+   - menu: Recuperação, Comercial, Financeiro, Cadastro e Documentos (saem órbita, cadeia de fornecedores, auditoria,
+     jurídico de cadeias e relatório de pontos); o sistema abre na Recuperação;
    - topo limpo (sem idioma, tour e barra de cotações), letras padronizadas e abas roláveis no celular;
    - Documentos: importação de contratos, notas, títulos, notificações e comprovantes, sem foto de campo nem GPS;
    - dossiê: Dados, Cobrança, Investigação, Recuperabilidade (questionário), Documentos, Confidencialidade e Risco;
@@ -29,7 +29,7 @@ if (window.KT_COL) (() => {
 }`; document.head.appendChild(st); }
 
   /* ---------------- menu ---------------- */
-  const ORDEM = ["carteiras", "prospeccao", "remuneracao", "cadeia", "evidencias", "orbita"], FORA = ["auditoria", "juridico", "relatorio"];
+  const ORDEM = ["carteiras", "prospeccao", "remuneracao", "cadastro", "evidencias"], FORA = ["auditoria", "juridico", "relatorio", "cadeia", "orbita"];
   function menu(){
     const nav = $("nav.tabs"); if (!nav) return;
     FORA.forEach(k => { const b = $(`[data-go=${k}]`, nav); if (b) b.hidden = true; });
@@ -38,7 +38,8 @@ if (window.KT_COL) (() => {
   }
   [0, 350, 1000, 2000].forEach(t => setTimeout(menu, t));
   /* abre na Recuperação (a órbita continua no menu) */
-  setTimeout(() => { if (!location.hash && S.view === "orbita") go("carteiras"); }, 500);
+  setTimeout(() => { if (!/^#(prospeccao|remuneracao|cadastro|evidencias)$/.test(location.hash) && ["orbita", "cadeia"].includes(S.view)) go("carteiras"); }, 500);
+  setTimeout(() => { if (["orbita", "cadeia"].includes(S.view)) go("carteiras"); }, 1500);
 
   /* ---------------- dossiê ---------------- */
   (() => { const fora = ["insp", "testes"]; for (let i = TABS.length - 1; i >= 0; i--) if (fora.includes(TABS[i][0])) TABS.splice(i, 1);

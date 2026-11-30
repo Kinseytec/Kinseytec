@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v4.3 — 2026-11-30 · Kinsey Collections: só recuperação de créditos, questionamentos, controle de envios e proposta em PowerPoint
+- Menu: Recuperação, Comercial, Financeiro, Cadastro e Documentos. Saem a órbita e a cadeia de fornecedores; o Cadastro passa a ser próprio (credores, devedores com títulos, saldo e sinal de RJ, canais), com consulta do CNPJ na Receita e dossiê de cobrança.
+- Questionamentos: base editável por destinatário (credor, devedor, advogada, cedente/FIDC), envio com prazo em dias úteis, aprovação da responsável técnica para devedor e advogada, registro de respostas e prazos vencidos.
+- Controle de envios nas Comunicações: notificação extrajudicial, termo de acordo e encaminhamento judicial vão para aprovação da responsável técnica; aprovar, devolver e registrar o envio.
+- Processos: importação em lote por números CNJ (texto ou planilha), com leitura no DataJud.
+- Propostas: pré-cadastro → minuta → aprovação do gestor → emissão em PDF ou PowerPoint (mesmo modelo, slides editáveis) → envio; minutas marcadas na capa; registro das emissões. Termos e Condições Gerais do modelo Kinsey BR revisado pelo jurídico (43 itens) e responsabilidades e limites de escopo da recuperação, editáveis pelo gestor com versão e validação.
+
 ## v4.2 — 2026-11-30 · Kinsey Collections: fluxo de caixa, viabilidade, mercado e fontes automáticas
 - Financeiro (antes Remuneração): fluxo de caixa projetado de 24 meses a partir das recuperações em andamento (chance por etapa da régua, idade do crédito, deságio da recuperação judicial, janela de recebimento), com êxito, honorários fixos, tributos, rateio da área, SDR e custos fixos; cenários pessimista, base e otimista; Excel.
 - Viabilidade econômica: carteira atual + novas carteiras por mês, VPL, TIR, payback, ponto de equilíbrio, margem e comparação com a meta anual; premissas editáveis pelo gestor.

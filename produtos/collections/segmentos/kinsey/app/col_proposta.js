@@ -48,8 +48,10 @@ if (window.KT_COL) (() => {
   }
 
   /* ---------------- PDF (paisagem 16:9) ---------------- */
-  function pdf(p){
-    const V = valores(p), W = 960, H = 540, M = 48, P = KTPdf({W, H, M:36}), I = {neg:C.pdfImg("logoNeg"), pos:C.pdfImg("logoPos"), simb:C.pdfImg("simbNeg"), capa:C.pdfImg("capa")};
+  const termos = () => S.config?.col_proposta?.tc || COL_TC;
+  const pdf = p => desenha(p, KTPdf({W:960, H:540, M:36})), pptx = p => desenha(p, KC_PPTX({W:960, H:540, M:36}));
+  function desenha(p, P){
+    const V = valores(p), W = 960, H = 540, M = 48, I = {neg:C.pdfImg("logoNeg"), pos:C.pdfImg("logoPos"), simb:C.pdfImg("simbNeg"), capa:C.pdfImg("capa")};
     const foot = `${p.numero} | ${p.cliente} | Recuperação de créditos`;
     const wrapT = (s, x, y, w, sz = 10, b = false, c = TXT, ld = 1.38) => { P.wrap(s, sz, b, w).forEach((l, i) => P.text(x, y + i * sz * ld, l, sz, b, c)); return y + P.wrap(s, sz, b, w).length * sz * ld; };
     const logoP = (x, y, h, k = "pos") => { const im = I[k]; if (im) P.image(x, y, h * im.w / im.h, h, im); };
@@ -65,6 +67,7 @@ if (window.KT_COL) (() => {
     let y = 160; P.wrap(p.cliente || "Cliente", 26, true, W * .46).slice(0, 3).forEach(l => { y += 30; P.text(M, y, l, 26, true, BR); });
     y += 26; P.text(M, y, "Recuperação de créditos e direitos creditórios", 12, false, [201, 214, 234]);
     y += 34; ["(i) Diagnóstico e estruturação da carteira", "(ii) Cobrança extrajudicial, negociação e acordos", p.judicial ? "(iii) Medidas judiciais e recuperação judicial, se necessárias" : "(iii) Relatórios de recuperação ao credor"].forEach(t => { P.rect(M, y - 8, 6, 6, GOLD); P.text(M + 14, y, t, 10.5, false, BR); y += 20; });
+    if (minuta(p)) P.text(M, 128, "MINUTA · SUJEITA À APROVAÇÃO", 9, true, [247, 212, 107]);
     P.text(M, H - 70, p.numero, 13, true, BR); P.text(M, H - 52, `${p.cidade}, ${new Date(p.data + "T12:00").toLocaleDateString("pt-BR", {month:"long", year:"numeric"})}`, 10, false, [201, 214, 234]);
 
     /* 2 · carta */
@@ -147,12 +150,16 @@ if (window.KT_COL) (() => {
     P.text(M, y + 14, "Kinsey Collections Consulting Ltda.", 9.5, true, NAVY); P.text(M, y + 27, `${ges.nome} · ${rt.nome}`, 8.5, false, MUT);
     P.text(W - M - 280, y + 14, p.cliente || "Cliente", 9.5, true, NAVY); P.text(W - M - 280, y + 27, "Representante legal", 8.5, false, MUT);
 
-    /* 10 · termos e condições */
-    y = cab("Termos e condições gerais");
-    const TC = ["1. Os serviços são prestados com a devida diligência, de acordo com as normas profissionais aplicáveis e a Política de Recuperação de Créditos da Kinsey.", "2. O cliente declara ser titular dos créditos ou estar autorizado a cobrá-los, e responde pela veracidade das informações e do lastro entregues.", "3. O cliente fornecerá a planilha da carteira, os documentos de lastro e as condições de negociação autorizadas, e informará os pagamentos recebidos diretamente.", "4. A cobrança observa a lei: é vedada a exposição do devedor, a ameaça, a coação e qualquer constrangimento (Lei 8.078/1990, art. 42).",
-      "5. Os dados pessoais são tratados conforme a LGPD (Lei 13.709/2018), com a Kinsey Collections como operadora, nos limites das instruções do cliente.", "6. As partes mantêm sigilo sobre carteiras, devedores, estratégias e remuneração, por 2 anos após o término.", "7. Em caso de atraso no pagamento das faturas: juros de 1% ao mês e multa de 2%. Honorários atualizados anualmente pelo IPCA.", "8. O contrato vigora por 12 meses, renovável. Qualquer parte pode rescindir com aviso prévio de 30 dias; são devidos os serviços prestados, as despesas incorridas e o êxito proporcional dos acordos em curso.",
-      "9. A responsabilidade da Kinsey Collections limita-se ao valor dos honorários efetivamente pagos, salvo dolo.", "10. Não há captação de clientela nem divisão de honorários advocatícios: a advocacia é contratada diretamente com o profissional.", "11. Fica eleito o foro da Comarca da Capital de São Paulo."];
-    const colW = (W - 2 * M - 24) / 2; let yl = y, yr2 = y; TC.forEach((t, i) => { if (i < 6) yl = wrapT(t, M, yl, colW, 9) + 6; else yr2 = wrapT(t, M + colW + 24, yr2, colW, 9) + 6; });
+    /* 10 · responsabilidades e limites de escopo; termos e condições gerais (texto revisado pelo jurídico) */
+    y = cab("Responsabilidades e limitações de escopo"); const cw2 = (W - 2 * M - 24) / 2;
+    [["Responsabilidades do cliente", COL_ESCOPO.cliente, M], ["Fora do escopo desta proposta", COL_ESCOPO.fora, M + cw2 + 24]].forEach(([t, L, x]) => { P.rect(x, y, cw2, 30, NAVY); P.text(x + 12, y + 20, t, 10.5, true, BR); let yy = y + 50; L.forEach(l => { P.rect(x + 12, yy - 6, 4, 4, GOLD); yy = wrapT(l, x + 22, yy, cw2 - 34, 9.5) + 8; }); });
+    const TCx = termos(); let col = 0, yt = 0; const novaTC = () => { yt = cab("Termos e Condições Gerais"); col = 0; };
+    novaTC();
+    TCx.forEach(([sec, itens]) => { const x = () => M + col * (cw2 + 24);
+      const blocos = [[sec, 9.5, true, NAVY], ...itens.map(t => [t, 8.2, false, TXT])];
+      blocos.forEach(([t, sz, b, cor], k) => { const L = P.wrap(t, sz, b, cw2), h = L.length * sz * 1.32 + (k ? 5 : 3);
+        if (yt + h > H - 50){ if (col === 0){ col = 1; yt = 86; } else novaTC(); }
+        L.forEach((l, j) => P.text(x(), yt + sz + j * sz * 1.32, l, sz, b, cor)); yt += h; }); });
 
     /* 11 · equipe */
     y = cab("Equipe designada"); const eq = C.equipe(), we = (W - 2 * M - 12 * (eq.length - 1)) / eq.length;
@@ -168,12 +175,15 @@ if (window.KT_COL) (() => {
   }
 
   /* ---------------- telas ---------------- */
-  const ST = [["rascunho", "Rascunho"], ["enviada", "Enviada"], ["aceita", "Aceita"], ["recusada", "Recusada"]];
+  const ST = [["rascunho", "Pré-cadastro / rascunho"], ["aprovacao", "Em aprovação"], ["aprovada", "Aprovada pelo gestor"], ["enviada", "Enviada ao cliente"], ["aceita", "Aceita"], ["recusada", "Recusada"]];
+  const minuta = p => ["rascunho", "aprovacao"].includes(p.status || "rascunho");
   function render(host){
     const L = C.lista("prop").sort((a, b) => String(b.criadoEm).localeCompare(a.criadoEm));
-    host.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="head" style="margin:0"><div><div class="eyebrow">Comercial · propostas</div><h3>Propostas de serviços</h3><p class="sub" style="margin:2px 0 0">Modelo Kinsey em paisagem, com a marca Kinsey Collections, fases, escada de êxito sobre a meta, despesas, termo de aceite e termos gerais. Escolha o credor, o prospect ou a carteira: a proposta sai pré-preenchida.</p></div>${C.ed() ? `<button type="button" class="btn gold" id="kpp-n">Nova proposta</button>` : ""}</div>
+    host.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div class="head" style="margin:0"><div><div class="eyebrow">Comercial · propostas</div><h3>Propostas de serviços</h3><p class="sub" style="margin:2px 0 0">Modelo Kinsey em paisagem, com a marca Kinsey Collections, fases, escada de êxito sobre a meta, despesas, termo de aceite e termos gerais. Escolha o credor, o prospect ou a carteira: a proposta sai pré-preenchida.</p></div><div class="kc-row"><button type="button" class="btn" id="kpp-tc">Termos e condições</button>${C.ed() ? `<button type="button" class="btn gold" id="kpp-n">Nova proposta</button>` : ""}</div></div>
+      <p class="sub" style="margin:0;font-size:12.5px">Controle: o pré-cadastro gera a minuta; o gestor aprova; depois a proposta é emitida em PDF ou PowerPoint e enviada. Minutas saem marcadas na capa.</p>
       ${L.length ? `<div class="kc-wrap"><table class="kc-tbl"><thead><tr><th>Número</th><th>Cliente</th><th>Data</th><th class="n">Carteira</th><th class="n">Êxito</th><th class="n">Fixos</th><th>Situação</th></tr></thead><tbody>${L.map(p => `<tr data-k="${p.id}"><td class="mono">${esc(p.numero)}</td><td>${esc(p.cliente)}</td><td>${dBR(p.data)}</td><td class="n">${brlC(+p.carteira)}</td><td class="n">${pc(+p.taxa)}</td><td class="n">${brl(+p.fixoTotal, 0)}</td><td><span class="kc-tag ${p.status === "aceita" ? "verde" : p.status === "recusada" ? "verm" : "azul"}">${esc((ST.find(s => s[0] === p.status) || ST[0])[1])}</span></td></tr>`).join("")}</tbody></table></div>` : `<p class="sub">Nenhuma proposta ainda.</p>`}</div>`;
     if ($("#kpp-n")) $("#kpp-n").onclick = () => nova();
+    $("#kpp-tc").onclick = editarTermos;
     $$("[data-k]", host).forEach(r => r.onclick = () => editar(C.byId(r.dataset.k)));
   }
   function nova(o = {}){
@@ -201,7 +211,7 @@ if (window.KT_COL) (() => {
         <div class="fld"><label class="check"><input type="checkbox" id="kpe-jd" ${p.judicial ? "checked" : ""}> Incluir fase judicial (condicional)</label></div><div class="fld"><label class="check"><input type="checkbox" id="kpe-rj" ${p.rj ? "checked" : ""}> Incluir recuperação judicial (opcional)</label></div>
         <div class="fld"><label for="kpe-st">Situação</label><select id="kpe-st">${ST.map(([k, l]) => `<option value="${k}" ${p.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
         <div id="kpe-sum" class="kc-kpis"></div><div id="kpe-al"></div>
-        <div class="kc-row"><button type="button" class="btn ghost" data-x>Fechar</button><span class="kc-sp"></span><button type="button" class="btn" id="kpe-sv">Gravar</button>${p.id ? `<button type="button" class="btn" id="kpe-op">Criar carteira a partir da proposta</button>` : ""}<button type="submit" class="btn gold">Gravar e gerar PDF</button></div></form>`);
+        <div class="kc-row"><button type="button" class="btn ghost" data-x>Fechar</button><span class="kc-sp"></span><button type="button" class="btn" id="kpe-sv">Gravar</button>${p.id ? `<button type="button" class="btn" id="kpe-op">Criar carteira a partir da proposta</button>` : ""}<button type="button" class="btn" id="kpe-pp">PowerPoint</button><button type="submit" class="btn gold">PDF</button></div></form>`);
     const ler = () => { const v = k => valor($("#kpe-" + k).value); return {...p, cliente:$("#kpe-cl").value.trim(), clienteDoc:$("#kpe-cd").value.trim(), contato:$("#kpe-ct").value.trim(), cidade:$("#kpe-ci").value.trim() || "São Paulo", carteira:v("ca") || 0, devedores:v("dv"), idade:v("id"), perfil:$("#kpe-pf").value, taxa:v("tx") || 0, meta:v("mt") || 0, justificativa:$("#kpe-ju").value.trim(),
       valorHora:v("vh") || 0, horasDiag:v("hd") || 0, horasMes:v("hm") || 0, meses:v("me") || 0, judMensal:v("jm") || 0, rjFixo:v("rf") || 0, cauda:v("cu") || 0, validade:v("va") || 15, judicial:$("#kpe-jd").checked, rj:$("#kpe-rj").checked, status:$("#kpe-st").value,
       escada:$("#kpe-es").value.split(/\n/).map(l => l.split(";")).filter(a => a.length === 2).map(([a, b]) => [/acima/i.test(a) ? null : valor(a), valor(b) || 0])}; };
@@ -209,12 +219,30 @@ if (window.KT_COL) (() => {
       $("#kpe-sum").innerHTML = `<div class="kc-kpi"><span>Fase 1</span><b>${brl(V.fixoDiag, 0)}</b></div><div class="kc-kpi"><span>Gestão (${q.meses} meses)</span><b>${brl(V.gestaoTot, 0)}</b></div><div class="kc-kpi"><span>Êxito na meta</span><b class="g">${brl(V.exitoMeta, 0)}</b></div><div class="kc-kpi"><span>Êxito em 120%</span><b class="g">${brl(V.exito120, 0)}</b></div>`;
       $("#kpe-al").innerHTML = fora ? `<div class="banner">Taxa fora da faixa de referência do perfil: depende de aprovação escrita do sócio responsável (política 4.3).</div>` : ""; };
     $$("#kpe input, #kpe select, #kpe textarea").forEach(i => i.addEventListener("input", sum)); sum();
-    const grava = async () => { const q = ler(); if (!q.cliente){ toast("Informe o cliente"); return null; } const V = valores(q); const id = q.id || C.novoId("prop"); const body = {...q, tipo:"prop", fixoTotal:V.fixoTotal, ...(q.status === "aceita" && !p.aceitaEm ? {aceitaEm:nowISO()} : {})}; delete body.id;
+    const grava = async () => { const q = ler(); if (!q.cliente){ toast("Informe o cliente"); return null; } const V = valores(q); const id = q.id || C.novoId("prop"); const body = {...q, tipo:"prop", fixoTotal:V.fixoTotal, ...(q.status === "aceita" && !p.aceitaEm ? {aceitaEm:nowISO()} : {}), ...(q.status === "aprovada" && p.status !== "aprovada" ? {aprovadaEm:nowISO(), aprovadaPor:Store.me?.email || ""} : {})}; delete body.id;
       if (q.id) await C.altera(id, body); else await C.grava(id, body); p = {...body, id}; return p; };
     $("#kpe-sv").onclick = async () => { if (await grava()) toast("Proposta gravada"); };
-    $("#kpe").onsubmit = async e => { e.preventDefault(); const q = await grava(); if (!q) return; try{ await C.baixaPdf(pdf(q), `Proposta_${q.numero}_${q.cliente}`); }catch(x){ console.warn(x); toast("Não foi possível gerar o PDF"); } };
+    const emite = async tipo => { const q = await grava(); if (!q) return; const nome = `Proposta_${q.numero}_${q.cliente}`;
+      try{ if (tipo === "pdf") await C.baixaPdf(pdf(q), nome); else await rptSave(pptx(q), `KinseyCollections_${C.nomeArq(nome)}.pptx`, "application/vnd.openxmlformats-officedocument.presentationml.presentation");
+        await C.altera(q.id, {emissoes:[...(C.byId(q.id)?.emissoes || []), {em:nowISO(), por:Store.me?.email || "", formato:tipo, minuta:minuta(q)}]}); }
+      catch(x){ console.warn(x); toast("Não foi possível gerar o arquivo"); } };
+    $("#kpe").onsubmit = e => { e.preventDefault(); emite("pdf"); };
+    $("#kpe-pp").onclick = () => emite("pptx");
+    $("#kpe-st").onchange = e => { if (["aprovada"].includes(e.target.value) && !C.souGestor()){ toast("Só o gestor da área aprova a proposta (política 2.1)"); e.target.value = p.status || "aprovacao"; } };
     if ($("#kpe-op")) $("#kpe-op").onclick = () => { const q = ler(); if (!q.credorId){ toast("Cadastre o cliente como credor (N1) antes de criar a carteira"); return; } close(); KT_CART.formOp({}, {nome:`${q.cliente} · carteira`, credorId:q.credorId, perfil:q.perfil, taxa:q.taxa, meta:q.meta, justificativa:q.justificativa, fixo:valores(q).fixoTotal, status:"ativa", propostaId:p.id, escada:q.escada}); };
   }
+  function editarTermos(){
+    const T = termos(), cfg = S.config?.col_proposta || {}, ok = C.ed() && C.souGestor(), txt = T.map(([s, L]) => `## ${s}\n${L.join("\n")}`).join("\n\n");
+    const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Propostas · ${esc(cfg.tcVersao || COL_TC_VERSAO)}</div><h2>Termos e Condições Gerais</h2></div></div>
+      <div class="sheet-b" style="display:flex;flex-direction:column;gap:10px"><p class="sub">Texto do modelo Kinsey BR revisado pelo jurídico, com a Kinsey Collections como contratada. Cada seção começa com "## ". ${cfg.tcEm ? `Última revisão: ${dt(cfg.tcEm)} por ${esc(cfg.tcPor || "")}${cfg.tcJuridico ? ` · validada por ${esc(cfg.tcJuridico)}` : ""}.` : "Versão original do modelo."}</p>
+        <textarea id="ktc-t" rows="22" style="width:100%;font-family:Arial,sans-serif;font-size:13px" ${ok ? "" : "readonly"}>${esc(txt)}</textarea>
+        ${ok ? `<div class="form"><div class="fld"><label for="ktc-v">Versão</label><input id="ktc-v" value="${esc(cfg.tcVersao || "")}" placeholder="Ex.: Revisão jurídica de dezembro/2026"></div><div class="fld"><label for="ktc-j">Validado pelo jurídico (nome)</label><input id="ktc-j" value="${esc(cfg.tcJuridico || C.RT().nome || "")}"></div></div>
+        <div class="kc-row"><button type="button" class="btn ghost" id="ktc-r">Voltar ao texto do modelo</button><span class="kc-sp"></span><button type="button" class="btn gold" id="ktc-s">Gravar nova versão</button></div>` : `<p class="sub">Só o gestor da área altera os termos.</p>`}</div>`);
+    if (!ok) return;
+    const grava = async tc => { await save(Store.set("config", "col_proposta", {...(S.config.col_proposta || {}), tc, tcVersao:$("#ktc-v").value.trim(), tcJuridico:$("#ktc-j").value.trim(), tcEm:nowISO(), tcPor:Store.me?.email || ""})); close(); toast("Termos gravados"); };
+    $("#ktc-s").onclick = () => { const tc = []; $("#ktc-t").value.split(/\n/).forEach(l => { l = l.trim(); if (!l) return; if (l.startsWith("## ")) tc.push([l.slice(3), []]); else if (tc.length) tc[tc.length - 1][1].push(l); else tc.push(["Termos", [l]]); }); if (!tc.length){ toast("Texto vazio"); return; } grava(tc); };
+    $("#ktc-r").onclick = () => grava(null);
+  }
   C.aba("prospeccao", "propostas", "Propostas", render, 20);
-  window.KT_PROP = {taxaEscada, escadaTxt, nova, editar, pdf, pre, valores};
+  window.KT_PROP = {taxaEscada, escadaTxt, nova, editar, pdf, pptx, pre, valores, termos};
 })();
