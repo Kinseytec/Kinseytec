@@ -33,7 +33,11 @@
     .nat-why-alto{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.55);color:#FF9A9A}.nat-why-medio{background:rgba(242,179,61,.12);border-color:rgba(242,179,61,.55);color:#F5C86B}.nat-why-baixo{background:rgba(54,211,153,.12);border-color:rgba(54,211,153,.55);color:#6FE3B6}
     .brand>div{min-width:0;overflow:hidden}.brand b{display:block;overflow:hidden;text-overflow:ellipsis}
     #v-orbita.alvo-aberto .nat-leg,#v-orbita.alvo-aberto .orb-busca{display:none}
-    .lvl{gap:5px!important}.lvl button{font-size:10.5px!important;letter-spacing:.02em!important;justify-content:flex-start;place-items:center start}.lvl-tit{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-left:2px}
+    .lvl{flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:4px!important;max-width:calc(100vw - 90px)}
+    .lvl button{display:inline-flex!important;align-items:center;gap:4px;height:24px!important;padding:0 8px!important;border-radius:99px!important;font-size:10.5px!important;letter-spacing:.02em!important;backdrop-filter:blur(6px)}
+    .lvl button i{font-style:normal;font-size:9px;opacity:.9}.lvl button small{font-size:inherit;font-weight:500;opacity:.75}
+    .lvl-tit{font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:0 2px}
+    @media (max-width:760px){.lvl button small{display:none}.lvl-tit{display:none}}
     .orb-busca{top:auto!important;bottom:66px!important;left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important;transform:none!important;width:auto!important;min-width:0!important;display:flex;align-items:flex-end;gap:6px}
     .orb-busca .orb-tit{display:none}.orb-busca>div[style]{display:none;width:min(330px,calc(100vw - 150px))}.orb-busca.aberta>div[style]{display:block}
     .orb-busca .orb-res{position:absolute;left:0;bottom:100%;margin:0 0 6px;width:min(380px,calc(100vw - 24px))}
@@ -87,11 +91,16 @@
     const mq = matchMedia("(max-width: 760px)"), troca = () => L && [...L.querySelectorAll("span[data-curto]")].forEach(sp => { sp.lastChild.textContent = mq.matches ? sp.dataset.curto : sp.dataset.longo; });
     troca(); if (mq.addEventListener) mq.addEventListener("change", troca); }
 
-  /* camadas do mapa: o que cada botão mostra ou esconde */
-  { const D = {N1: ["◆ N1 · diretos", "N1: fornecedores diretos da empresa avaliada (mostrar ou esconder no mapa)"], N2: ["■ N2 · do fornecedor", "N2: fornecedores dos fornecedores diretos (mostrar ou esconder)"],
-      N3: ["● N3 · origem", "N3: origem da matéria-prima: fazenda, mina ou fábrica (mostrar ou esconder)"], rotas: ["⟿ Rotas", "Linhas que ligam origem, fornecedor e empresa avaliada (mostrar ou esconder)"]};
-    $$(".lvl [data-lv]").forEach(b => { const d = D[b.dataset.lv]; if (d){ b.textContent = d[0]; b.title = d[1]; b.setAttribute("aria-label", d[1]); } });
-    const g = $(".lvl"); if (g && !$(".lvl-tit", g)) g.insertAdjacentHTML("afterbegin", `<span class="lvl-tit">Mostrar no mapa</span>`); }
+  /* rótulos do globo: só o primeiro nome da empresa (sem "EXEMPLO", sem o nível), para o mapa não ficar poluído */
+  const primeiroNome = n => { const w = String(n || "").replace(/[·|–-].*$/, "").split(/\s+/).filter(x => x && !/^(exemplo|empresa|cia\.?|companhia|grupo|s\.?a\.?|ltda\.?|me|eireli|de|da|do|dos|das|e)$/i.test(x)); return (w[0] || String(n || "").split(/\s+/)[0] || "").slice(0, 16); };
+  window.ORB_ROTULO = s => primeiroNome(s.nome);
+  window.ORB_ROTULO_CLI = c => { let n = ""; try{ n = (typeof ESGC !== "undefined" && (ESGC.cfg().cad || {}).nome) || ((S.config || {}).cliente || {}).nome || ""; }catch(e){} n = n || c.nome || "";
+    return (!n || n === (window.CLIENTE_PADRAO || {}).nome || /^empresa avaliada$/i.test(n) ? "EMPRESA AVALIADA" : primeiroNome(n)).toUpperCase(); };
+  /* camadas do mapa: botões pequenos em uma linha (o detalhe aparece ao tocar e segurar / passar o mouse) */
+  { const D = {N1: ["◆", "N1", "diretos", "N1: fornecedores diretos da empresa avaliada (mostrar ou esconder no mapa)"], N2: ["■", "N2", "do fornecedor", "N2: fornecedores dos fornecedores diretos (mostrar ou esconder)"],
+      N3: ["●", "N3", "origem", "N3: origem da matéria-prima: fazenda, mina ou fábrica (mostrar ou esconder)"], rotas: ["⟿", "Rotas", "", "Linhas que ligam origem, fornecedor e empresa avaliada (mostrar ou esconder)"]};
+    $$(".lvl [data-lv]").forEach(b => { const d = D[b.dataset.lv]; if (d){ b.innerHTML = `<i>${d[0]}</i>${d[1]}${d[2] ? `<small> · ${d[2]}</small>` : ""}`; b.title = d[3]; b.setAttribute("aria-label", d[3]); } });
+    const g = $(".lvl"); if (g && !$(".lvl-tit", g)) g.insertAdjacentHTML("afterbegin", `<span class="lvl-tit">Mapa</span>`); }
   /* consulta de empresa (nome ou CNPJ): botão no canto inferior esquerdo que abre a caixa, em vez de ficar no meio do globo */
   (function consulta(t = 0){ const el = $("#orb-busca"); if (!el){ if (t < 40) setTimeout(() => consulta(t + 1), 150); return; } if ($(".orb-lupa", el)) return;
     const q = $("#orb-q", el), res = $("#orb-res", el);

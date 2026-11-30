@@ -275,7 +275,7 @@ function draw(now){
   EXT_ORB.forEach(f => { try{ f(ctx, now, list); }catch(e){} });
   // cliente contratante
   G.hits = [];
-  const CL = CLI(); if (!window.ORB_SEM_CLIENTE && visible(CL.lng, CL.lat)){ const p = G.proj([CL.lng, CL.lat]); ctx.strokeStyle = (window.ORB_TEMA || {}).cliente || "#E6E8EC"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.stroke(); ctx.fillStyle = (window.ORB_TEMA || {}).cliente || "#E6E8EC"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, 7); ctx.fill(); if (G.k > 2.5){ ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "left"; ctx.fillText(`${CL.nome} · ${CL.local}`.toUpperCase().slice(0,40), p[0]+11, p[1]+3); } }
+  const CL = CLI(); if (!window.ORB_SEM_CLIENTE && visible(CL.lng, CL.lat)){ const p = G.proj([CL.lng, CL.lat]); ctx.strokeStyle = (window.ORB_TEMA || {}).cliente || "#E6E8EC"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.stroke(); ctx.fillStyle = (window.ORB_TEMA || {}).cliente || "#E6E8EC"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, 7); ctx.fill(); if (G.k > 2.5){ ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "left"; ctx.fillText(window.ORB_ROTULO_CLI ? window.ORB_ROTULO_CLI(CL) : `${CL.nome} · ${CL.local}`.toUpperCase().slice(0,40), p[0]+11, p[1]+3); } }
   // pinos
   const rotulos = [];
   list.forEach(s => {

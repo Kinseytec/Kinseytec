@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.63 — 2026-11-30 · Globo mais limpo
+
+- Rótulos do globo mostram só o primeiro nome da empresa (sem "EXEMPLO", sem o nível e sem o município); a empresa
+  avaliada também aparece só pelo primeiro nome.
+- Botões N1, N2, N3 e Rotas viraram uma linha de etiquetas pequenas (no celular, só N1 · N2 · N3 · Rotas; o significado
+  aparece ao passar o mouse ou segurar o dedo), liberando a visão do globo.
+
 ## v3.62 — 2026-11-30 · Anexos por documento com análise automática; exemplos e exclusão de clientes só por sócios
 
 - **Documentos necessários** (Base inicial): cada item mostra os anexos (vários por item, com link para baixar e remover),
