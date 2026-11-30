@@ -47,10 +47,12 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   const MEL = [[[74, 1], [78, 1], [81, 2]], [[76, 1], [73, 1], [76, 2]], [[78, 1.5], [76, .5], [74, 2]], [[71, 1], [74, 1], [79, 2]],
     [[78, 1], [81, 1], [86, 2]], [[85, 1], [81, 1], [76, 2]], [[83, 1], [79, 1], [74, 2]], [[73, 1], [76, 1], [81, 2]]];
   const BT = 60 / 116, BARO = 4 * BT;
-  /* trilha neutra (treinamento): piano suave e fundo de cordas calmo, 72 bpm em Dó maior, sem metais nem percussão */
+  /* trilha padrão: orquestra suave (cordas, harpa, flauta e trompa macias, sem percussão), 76 bpm em Dó maior.
+     A orquestra animada (metais e tímpanos) fica disponível com o estilo "animada". */
   const ACN = [[60, 0], [57, 1], [53, 0], [55, 0], [60, 0], [52, 1], [53, 0], [55, 0]]; /* I vi IV V I iii IV V */
-  const BTN = 60 / 72, BARN = 4 * BTN;
-  function Trilha(dado, estilo){ const NEU = estilo === "neutro", BAR = NEU ? BARN : BARO;
+  const MELN = [[[72, 2], [76, 2]], [[76, 1], [72, 1], [69, 2]], [[69, 2], [72, 1], [77, 1]], [[74, 3], [71, 1]], [[72, 2], [79, 2]], [[79, 1], [76, 1], [71, 2]], [[77, 1], [76, 1], [74, 1], [72, 1]], [[74, 4]]];
+  const BTN = 60 / 76, BARN = 4 * BTN;
+  function Trilha(dado, estilo){ const NEU = estilo !== "animada", BAR = NEU ? BARN : BARO;
     let ac = null, mus, master, rev, seco, timer = null, prox = 0, comp = 0, inten = 0, vol = .55, baixo = false, ext = null, extSrc = null;
     const dests = [];
     function iniciar(){ if (ac) return ac; ac = dado || new (window.AudioContext || window.webkitAudioContext)();
@@ -69,14 +71,22 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
     const batida = (t, tipo, pk, dec, f) => { const sN = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); sN.buffer = nz(); fl.type = tipo; fl.frequency.value = f; g.gain.setValueAtTime(pk, t); g.gain.setTargetAtTime(0, t, dec / 3); sN.connect(fl); fl.connect(g); saida(g); sN.start(t); sN.stop(t + dec * 1.6); };
     const tambor = (t, f, pk) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(f * 1.15, t); o.frequency.exponentialRampToValueAtTime(f, t + .25); g.gain.setValueAtTime(pk, t); g.gain.setTargetAtTime(0, t, .22); o.connect(g); saida(g); o.start(t); o.stop(t + 1); batida(t, "lowpass", pk * .35, .14, 380); };
     function neutro(t, k){ const [r, mn] = ACN[k % 8], tri = [0, mn ? 3 : 4, 7].map(x => r + x), fim = t + BAR, I = inten;
-      /* fundo de cordas: senoides e triângulos com filtro baixo, entrada e saída lentas */
-      const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900; const gp = ac.createGain(); env(gp, t, 1.4, BAR + .6, 1.4, .05); lp.connect(gp); saida(gp);
-      tri.forEach((m, j) => [-4, 4].forEach(dt => { const o = ac.createOscillator(); o.type = j ? "sine" : "triangle"; o.frequency.value = mf(m - 12); o.detune.value = dt; o.connect(lp); o.start(t); o.stop(fim + .7); }));
-      /* baixo longo */
-      nota("sine", mf(r - 24), t, .3, BAR * .9, .07);
-      /* piano suave: arpejo espaçado, com uma nota a mais quando o capítulo avança */
-      [[0, 0], [1.5, 1], [2, 2], [3, 1]].forEach(([b, ix]) => { const f = mf(tri[ix] + 12), tt = t + b * BTN; nota("sine", f, tt, .008, 1.6, .045 + .015 * I); nota("triangle", f * 2, tt, .006, .7, .008); });
-      if (k % 2) nota("sine", mf(tri[2] + 24), t + 3.5 * BTN, .01, 1.8, .02); }
+      /* naipe de cordas: violas e violinos com entrada lenta e filtro macio */
+      const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1050 + 350 * I; lp.Q.value = .4; const gp = ac.createGain(); env(gp, t, 1.1, BAR + .5, 1.2, .022 + .006 * I); lp.connect(gp); saida(gp);
+      tri.forEach(m => [-9, 0, 9].forEach(dt => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = mf(m); o.detune.value = dt; o.connect(lp); o.start(t); o.stop(fim + .6); }));
+      /* violoncelos e contrabaixo na fundamental */
+      const lc = ac.createBiquadFilter(); lc.type = "lowpass"; lc.frequency.value = 520; const gc = ac.createGain(); env(gc, t, .8, BAR + .4, 1, .045); lc.connect(gc); saida(gc);
+      [r - 12, r - 24].forEach(m => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = mf(m); o.connect(lc); o.start(t); o.stop(fim + .5); });
+      /* harpa: arpejo em colcheias, bem leve */
+      [0, 1, 2, 1, 0, 2, 1, 2].forEach((ix, q) => { const tt = t + q * BTN / 2; nota("triangle", mf(tri[ix] + 12), tt, .004, 1.1, .022 + .01 * I); nota("sine", mf(tri[ix] + 24), tt, .004, .5, .006); });
+      /* flauta na melodia (com vibrato), a partir do segundo compasso */
+      if (k > 0){ let b0 = 0; MELN[k % 8].forEach(([m, nb]) => { const ti = t + b0 * BTN, d = nb * BTN * .95, o = ac.createOscillator(), o2 = ac.createOscillator(), lf = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+          o.type = "sine"; o2.type = "triangle"; o.frequency.value = mf(m); o2.frequency.value = mf(m) * 2; lf.frequency.value = 5; lg.gain.value = mf(m) * .004; lf.connect(lg); lg.connect(o.frequency);
+          const g2 = ac.createGain(); g2.gain.value = .12; o2.connect(g2); g2.connect(g); o.connect(g); const pk = .03 + .015 * I;
+          g.gain.setValueAtTime(0, ti); g.gain.linearRampToValueAtTime(pk, ti + .18); g.gain.setValueAtTime(pk * .9, ti + d - .2); g.gain.linearRampToValueAtTime(0, ti + d); saida(g);
+          [o, o2, lf].forEach(x => { x.start(ti); x.stop(ti + d + .05); }); b0 += nb; }); }
+      /* trompa macia sustentando a terça, a cada dois compassos */
+      if (k % 2 === 0){ const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = "sawtooth"; o.frequency.value = mf(tri[1] - 12); f.type = "lowpass"; f.frequency.value = 700; env(g, t, 1.4, BAR * 2 - .2, 1.4, .012 + .006 * I); o.connect(f); f.connect(g); saida(g); o.start(t); o.stop(t + BAR * 2); } }
     function compasso(t, k){ if (NEU) return neutro(t, k); const [r, mn] = ACORDES[k % 8], tri = [0, mn ? 3 : 4, 7].map(x => r + x), fim = t + BAR, I = inten;
       /* cordas sustentadas */
       const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1300 + 1500 * I; const gp = ac.createGain(); env(gp, t, .25, BAR + .15, .35, .028 + .012 * I); lp.connect(gp); saida(gp);
@@ -119,7 +129,7 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   }
   const TR = Trilha();
   /* WAV 16 bits da trilha completa, já com o volume abaixando nas falas (para montar o vídeo em editor) */
-  async function trilhaWav(sr = 32000, estilo){ const tot = total(), oc = new OfflineAudioContext(2, Math.ceil(sr * tot), sr), tr = Trilha(oc, estilo); tr.volume(.55); tr.offline(tempos(), tot);
+  async function trilhaWav(sr = 32000, estilo = "suave"){ const tot = total(), oc = new OfflineAudioContext(2, Math.ceil(sr * tot), sr), tr = Trilha(oc, estilo); tr.volume(.55); tr.offline(tempos(), tot);
     const b = await oc.startRendering(), n = b.length, L = b.getChannelData(0), R = b.getChannelData(1); let pk = 0; for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i]));
     const k = pk > 0 ? .89 / pk : 1, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
     w(0, "RIFF"); v.setUint32(4, 36 + n * 4, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 4, true);

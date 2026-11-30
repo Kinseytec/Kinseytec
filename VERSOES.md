@@ -1,7 +1,10 @@
 # Registro de versões
 
-## v3.62 — 2026-11-30 · Treinamento com trilha neutra
-- Vídeos de treinamento (tela real do sistema e slides do curso) e o "Assistir" do treinamento no sistema passam a usar uma trilha neutra: piano suave e fundo de cordas calmo, 72 bpm, sem metais nem percussão, abaixando quando a Kim fala. O vídeo "Kim: como o sistema funciona" mantém a trilha orquestral.
+## v3.62 — 2026-11-30 · Reforma Tributária: orquestra suave, voz da Kim e card do treinamento no Curso
+- Trilha padrão de todos os vídeos da Kim (como o sistema funciona, treinamento com a tela real, treinamento em slides e o "Assistir" no sistema): orquestra suave — cordas, harpa, flauta e trompa macias, 76 bpm, sem percussão —, abaixando quando a Kim fala. A orquestra animada fica como opção.
+- Voz padrão da Kim nos vídeos (pt-BR, Francisca), com as falas numeradas geradas e montadas automaticamente.
+- O card "Novo no time? Comece pelo treinamento da reforma" passa do Cadastro para o topo da aba Curso e vídeo (última do grupo Modelos e cursos).
+- Tutorial e pacote de publicação só da Reforma Tributária (o M&A tem publicação própria).
 
 ## v3.61 — 2026-11-30 · Reforma Tributária: LC 239/2026, fornecedores automatizados e gravação segura no Firebase
 - LC 239/2026 (publicada em 24/11/2026): acréscimo na presunção do lucro presumido sobre a receita acima de R$ 5 milhões passa de 10% para 20% — IRPJ desde 1º/1/2027 e CSLL desde 1º/3/2027 (em 2027 a CSLL usa a média do ano) —, com regra parametrizável por sócio (acréscimo inicial e novo, anos, mês de início na CSLL, limite e norma); Excel da empresa com os dois percentuais por ano; modelos zerados com a observação da nova regra. Alertas automáticos no diagnóstico e no dossiê: lucro presumido acima de R$ 5 milhões (reavaliar o regime antes de 2027, com o número da comparação), limitação de compensações federais (saldos a compensar) e corte de incentivos federais de 20% (isenção e alíquota zero pagam 20%; crédito presumido vale 80%). Base normativa com a LC 239/2026, a LC 224/2025 atualizada e a Resolução CGSN 196/2026 (a conferir no texto oficial); cronologia com 24/11/2026 e 1º/3/2027; slide no treinamento e resposta da Kim.

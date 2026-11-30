@@ -1,4 +1,4 @@
-# KinseyTec · Publicação automática no Firebase (passo a passo para a equipe de tecnologia)
+# KinseyTec – Reforma Tributária · Publicação automática no Firebase (passo a passo para a equipe de tecnologia)
 
 **Objetivo:** acabar com a publicação manual (subir o zip no Cloud Shell a cada versão). Depois desta configuração única,
 cada alteração feita na conversa de desenvolvimento vai para o GitHub, é montada e testada sozinha e, **quando a Kinsey der a ordem
@@ -26,7 +26,7 @@ Há três formas de dar a ordem de publicar:
 | GitHub → **Actions → Publicar KinseyTec → Run workflow** | Tecnologia | Escolhe o sistema e, se quiser, uma versão (ex.: `v3.60`) |
 | Juntar a versão na branch **main** | Tecnologia | Publica a versão da main |
 
-Marcas aceitas na mensagem da versão: `[publicar]` (sistema padrão, a Reforma Tributária), `[publicar reforma]`, `[publicar ma]` e `[publicar todos]`.
+Marcas aceitas na mensagem da versão: `[publicar]` ou `[publicar reforma]`.
 
 **Voltar a uma versão anterior:** Actions → Publicar KinseyTec → Run workflow → informe a versão (ex.: `v3.59`). Dados, usuários e arquivos não são apagados.
 
@@ -49,12 +49,11 @@ Marcas aceitas na mensagem da versão: `[publicar]` (sistema padrão, a Reforma 
 4. Rode (um comando só):
 
 ```bash
-bash configurar_publicacao_automatica.sh kinseytec-reforma Kinseytec/Kinseytec kinsey-capital-ma
+bash configurar_publicacao_automatica.sh kinseytec-reforma Kinseytec/Kinseytec
 ```
 
 - O primeiro nome é o projeto principal (troque pelo ID real, se for diferente).
 - `Kinseytec/Kinseytec` é o repositório, exatamente como aparece no GitHub.
-- O último nome (`kinsey-capital-ma`) é opcional: autoriza a mesma conta a publicar também o M&A. Retire se não quiser.
 
 O script, que pode ser rodado de novo sem problema:
 - ativa as APIs necessárias (Firebase, Firestore, Storage, Functions, Cloud Run, Cloud Build, Secret Manager etc.);
@@ -74,8 +73,8 @@ GitHub → repositório **Kinseytec/Kinseytec** → **Settings → Secrets and v
 |---|---|---|
 | `GCP_WIF_PROVIDER` | `projects/NÚMERO/locations/global/workloadIdentityPools/github/providers/github` (mostrado pelo script) | Sim |
 | `GCP_SERVICE_ACCOUNT` | `publicador-github@kinseytec-reforma.iam.gserviceaccount.com` (mostrado pelo script) | Sim |
-| `PROJETOS` | `reforma/tributario=ID_REAL` (só se o ID do Firebase for diferente de `kinseytec-reforma`; para os dois: `reforma/tributario=ID1 ma/capital=ID2`) | Não |
-| `PUBLICAR_SISTEMAS` | `reforma/tributario` (o que a ordem `[publicar]` publica; `ma/capital reforma/tributario` para os dois) | Não |
+| `PROJETOS` | `reforma/tributario=ID_REAL` (só se o ID do Firebase for diferente de `kinseytec-reforma`) | Não |
+| `PUBLICAR_SISTEMAS` | `reforma/tributario` (o que a ordem `[publicar]` publica) | Não |
 
 São **variáveis**, não segredos: nenhum desses valores dá acesso sozinho.
 

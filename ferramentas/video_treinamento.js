@@ -1,9 +1,9 @@
 /* ================= VÍDEO DO TREINAMENTO DA REFORMA (KIM, ATÉ 15 MIN): ARQUIVO ÚNICO (MP4) =================
    Mesmo processo do vídeo da Kim, com o conteúdo editável do treinamento (KT_RTTREINO) em 1920×1080 e a trilha
-   neutra (piano e cordas suaves), que abaixa quando a Kim fala.
+   de orquestra suave, que abaixa quando a Kim fala.
 
    Gera o vídeo do treinamento num só arquivo MP4:
-   quadros do sistema com a Kim à direita, legenda na tela e em faixa .srt, trilha neutra que abaixa
+   quadros do sistema com a Kim à direita, legenda na tela e em faixa .srt, trilha de orquestra suave que abaixa
    nas falas e, quando houver, a voz da Kim.
 
    Uso (depois de "python3 ferramentas/construir.py reforma tributario"):
