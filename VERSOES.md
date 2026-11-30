@@ -1,5 +1,15 @@
 # Registro de versões
 
+## v4.9 — 2026-11-30 · Kinsey Collections: automações de cobrança, simulador, precificação e aceite on-line
+- Recuperação · Hoje: régua automática (contatos do dia preparados com o valor atualizado e aprovados em lote), prioridades (saldo × nota × urgência), prescrição e parcelas vencendo ou em atraso.
+- Nota de recuperabilidade (0 a 100, faixas A a D) por título, com os motivos; ajusta a chance no fluxo de caixa.
+- Prescrição por título (3 ou 5 anos, interrupção por protesto, acordo ou citação), alertas a 180, 90 e 30 dias.
+- Acordos: quebra automática após o atraso configurado (parcelas canceladas, vencimento antecipado registrado, título volta à notificação); lembretes de parcela.
+- Simulador de acordo no título: à vista × parcelado a valor presente com risco de quebra, melhor opção para o credor e comissão; gera as cobranças.
+- Link de negociação do devedor (função colNegocia): débito atualizado, opções autorizadas, escolha com Pix na hora; acordo e cobranças criados sozinhos.
+- Comercial · Precificação: análise da planilha do prospect (valor esperado, idade, concentração, prescrição, filtro), faixa e taxa, meta, horas, fixos e margem; gera a proposta.
+- Propostas: página de cenários A, B e C com o líquido para o cliente; aceite on-line (função colAceite) com nome, CPF e cargo registrado; proposta aceita vira carteira automaticamente (cria o credor se vier de prospect).
+
 ## v4.8 — 2026-11-30 · Kinsey Collections: relatórios e evolução
 - Relatórios (último item do menu): gráficos de 12 meses — carteira contratada × recebida (acumulado), recebimentos por mês × meta, novos clientes e propostas fechadas/recusadas, perdas (churn) por mês; evolução por cliente e por consultor; fixos fechados × meta de serviços; processos judiciais por fase; demandas da régua; pendências (aprovações, questionamentos, ações atrasadas, cobranças vencidas, repasses). Indicadores: taxa de recuperação, taxa de perdas, perda de clientes, conversão das propostas. Cada gráfico com tabela de apoio; paleta validada inclusive para daltonismo.
 - Emitir relatório: apresentação de evolução para o sócio em PDF ou PowerPoint (12 páginas): sumário executivo, cartilha do sistema passo a passo, comercial, carteira, recebimentos × meta, clientes, consultores, processos, demandas e perdas, fluxo de caixa projetado e viabilidade econômica, conclusões e próximos passos.

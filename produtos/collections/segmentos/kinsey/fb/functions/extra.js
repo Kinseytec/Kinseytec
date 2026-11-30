@@ -11,6 +11,10 @@
    colPixAviso : endereço para o aviso de pagamento Pix do banco (padrão da API Pix do Banco Central: {pix:[{txid,
                  valor, horario, endToEndId}]}), cadastrado no portal do BTG ou do C6 com o segredo PIX_AVISO_CHAVE na
                  URL (?k=...). Baixa a cobrança pelo identificador (txid), registra a recuperação e o êxito.
+   colNegocia  : página do link de negociação do devedor (?t=token): débito atualizado, opções autorizadas; a escolha cria
+                 o acordo e as cobranças com Pix copia e cola na hora e devolve a página com os códigos.
+   colAceite   : página do aceite on-line da proposta pelo cliente (?t=token): resumo e aceite com nome, CPF e cargo;
+                 registra data, hora e endereço de rede e marca a proposta como aceita (a carteira nasce pelas automações).
    colBoleto   : registro de boleto pela API do banco; depende das credenciais (BTG_CLIENT_ID/SECRET, C6_CLIENT_ID/SECRET e
                  certificado) e do contrato de cobrança da conta PJ. Até lá, a linha digitável vem do internet banking.
    Só fontes públicas; nenhum dado de cliente ou devedor sai do Firebase (no DataJud vai apenas o número do processo). */
@@ -84,7 +88,60 @@ module.exports = ({db, logger, onSchedule, F}) => {
     if (cb.titId){ const tr = db.doc("cobranca/" + cb.titId), t = (await tr.get()).data(); if (t){ const pg = [...(t.pagamentos || []), {data, valor}]; await tr.set({pagamentos:pg}, {merge:true}); } }
     return {ok:true};
   }
+  /* ---------------- páginas públicas (negociação e aceite) ---------------- */
+  const H = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[c]));
+  const R$ = v => "R$ " + (+v || 0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const pagina = (titulo, corpo) => `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${H(titulo)} · Kinsey Collections</title>
+    <style>body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#EAF2FA;color:#1B2433}header{background:#011F4B;color:#fff;padding:18px 20px;border-bottom:4px solid #F2B705}header b{font-size:20px}header b span{color:#F2B705}main{max-width:640px;margin:0 auto;padding:20px}
+    .c{background:#fff;border-radius:12px;padding:18px;margin:14px 0;box-shadow:0 2px 10px rgba(1,31,75,.08)}h1{font-size:20px;color:#011F4B;margin:0 0 6px}.op{display:block;border:2px solid #D5DCE6;border-radius:10px;padding:14px;margin:10px 0;cursor:pointer}.op:has(input:checked){border-color:#F2B705;background:#FFF9E6}
+    button{background:#F2B705;color:#011F4B;border:0;border-radius:10px;padding:14px 18px;font-weight:700;font-size:16px;width:100%;cursor:pointer}input[type=text]{width:100%;box-sizing:border-box;padding:10px;border:1px solid #C9D3E0;border-radius:8px;margin:4px 0 10px;font-size:15px}
+    textarea{width:100%;box-sizing:border-box;font-family:monospace;font-size:12px;padding:8px;border-radius:8px;border:1px solid #C9D3E0}small{color:#5A6578}</style></head>
+    <body><header><b>Kinsey <span>Collections</span></b><div style="font-size:12px;color:#BFD6F0;letter-spacing:.08em">RECUPERAÇÃO DE CRÉDITOS / DIREITOS CREDITÓRIOS</div></header><main>${corpo}<p><small>Cobrança conduzida com ética e dentro da lei (CDC, art. 42). Dados tratados conforme a LGPD.</small></p></main></body></html>`;
+  const tlv = (id, v) => id + String(v.length).padStart(2, "0") + v;
+  const crc16 = x => { let c = 0xFFFF; for (let i = 0; i < x.length; i++){ c ^= x.charCodeAt(i) << 8; for (let k = 0; k < 8; k++) c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1; c &= 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, "0"); };
+  const lp = (t, n) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9 .\-]/g, "").toUpperCase().slice(0, n);
+  const pix = ({chave, nome, cidade, valor, txid, msg}) => { const p = tlv("00", "01") + tlv("26", tlv("00", "br.gov.bcb.pix") + tlv("01", String(chave).trim()) + (msg ? tlv("02", lp(msg, 40)) : "")) + tlv("52", "0000") + tlv("53", "986") + tlv("54", (+valor).toFixed(2)) + tlv("58", "BR") + tlv("59", lp(nome, 25) || "KINSEY COLLECTIONS") + tlv("60", lp(cidade, 15) || "SAO PAULO") + tlv("62", tlv("05", String(txid).replace(/[^A-Za-z0-9]/g, "").slice(0, 25))) + "6304"; return p + crc16(p); };
+  const porToken = async (tipo, campo, t) => { if (!/^[a-f0-9]{36}$/.test(String(t || ""))) return null; const q = await db.collection("cobranca").where("tipo", "==", tipo).where(campo, "==", t).limit(1).get(); return q.empty ? null : q.docs[0]; };
+  async function negocia(req, res){
+    const d = await porToken("neg", "token", req.query.t); if (!d){ res.status(404).send(pagina("Link inválido", `<div class="c"><h1>Link não encontrado</h1><p>Peça um novo link à Kinsey Collections.</p></div>`)); return; }
+    const n = d.data(), hoje = new Date().toISOString().slice(0, 10);
+    if (n.validade < hoje && n.status === "aberta"){ res.send(pagina("Prazo encerrado", `<div class="c"><h1>Condições expiradas</h1><p>As condições valeram até ${H(n.validade.split("-").reverse().join("/"))}. Fale com a Kinsey Collections para novas condições.</p></div>`)); return; }
+    const mostraPix = async () => { const cobs = (await db.collection("cobranca").where("tipo", "==", "cob").where("negId", "==", d.id).get()).docs.map(x => x.data()).sort((a, b) => a.ordem - b.ordem);
+      return pagina("Acordo registrado", `<div class="c"><h1>Acordo registrado</h1><p>Obrigado, ${H(n.devedorNome)}. Seguem os pagamentos do acordo com ${H(n.credorNome)}. Copie o código Pix no aplicativo do seu banco.</p></div>${cobs.map(c => `<div class="c"><b>${H(c.rotulo)}</b> · ${R$(c.valor)} · vencimento ${H(c.vencimento.split("-").reverse().join("/"))}${c.pix ? `<textarea rows="4" readonly onclick="this.select()">${H(c.pix)}</textarea>` : "<p><small>O boleto será enviado por e-mail.</small></p>"}</div>`).join("")}`); };
+    if (n.status === "escolhida"){ res.send(await mostraPix()); return; }
+    if (req.method === "POST"){
+      const i = parseInt(req.body?.opcao), o = n.opcoes?.[i]; if (!o){ res.status(400).send(pagina("Escolha uma opção", `<div class="c"><h1>Escolha uma das opções</h1></div>`)); return; }
+      const conta = ((await db.doc("config/col_banco__" + n.clienteId).get()).data()?.contas || []).find(c => c.id === n.contaId) || {}, parc = [], d0 = new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
+      if (o.entrada) parc.push([o.entrada, d0, "Entrada"]); const np = Math.max(1, o.parcelas || 1), vp = (o.nominal - (o.entrada || 0)) / np;
+      for (let k = 0; k < np; k++){ const dt = new Date(d0 + "T12:00"); dt.setMonth(dt.getMonth() + k + (o.entrada ? 1 : 0)); parc.push([Math.round(vp * 100) / 100, dt.toISOString().slice(0, 10), np > 1 || o.entrada ? `Parcela ${k + 1}/${np}` : "Pagamento à vista"]); }
+      const ac = "acd-" + Date.now().toString(36), b = db.batch();
+      parc.forEach(([v, venc, rot], k) => { const id = "cob-" + Date.now().toString(36) + k + Math.random().toString(36).slice(2, 6), txid = ("KC" + id.replace(/[^A-Za-z0-9]/g, "")).slice(0, 25);
+        b.set(db.doc("cobranca/" + id), {tipo:"cob", clienteId:n.clienteId, negId:d.id, acordoId:ac, opId:n.opId, titId:n.titId, devedorNome:n.devedorNome, rotulo:rot, ordem:k, valor:v, vencimento:venc, contaId:conta.id || "", meio:"pix", txid, status:"aberta", origem:"link de negociação",
+          pix:conta.chavePix ? pix({chave:conta.chavePix, nome:conta.favorecido || "Kinsey Collections", cidade:conta.cidade || "Sao Paulo", valor:v, txid, msg:rot}) : "", criadoEm:new Date().toISOString(), criadoPor:"link de negociação"}); });
+      b.set(d.ref, {status:"escolhida", escolha:i, escolhidaEm:new Date().toISOString(), processadaEm:new Date().toISOString(), ip:req.ip || ""}, {merge:true});
+      const tr = db.doc("cobranca/" + n.titId), t = (await tr.get()).data(); if (t) b.set(tr, {etapa:"acordo", historico:[...(t.historico || []), {etapa:"acordo", em:new Date().toISOString(), por:"devedor (link)", obs:`Opção ${i + 1} escolhida pelo devedor: ${R$(o.nominal)} em ${parc.length} pagamento(s)`}]}, {merge:true});
+      await b.commit(); res.send(await mostraPix()); return; }
+    res.send(pagina("Condições de regularização", `<div class="c"><h1>Olá, ${H(n.devedorNome)}</h1><p>Identificamos um valor em aberto com <b>${H(n.credorNome)}</b>${n.documento ? ` (${H(n.documento)})` : ""} e queremos encontrar com você a melhor forma de regularizá-lo.</p><p>Valor atualizado: <b>${R$(n.total)}</b>. Condições válidas até ${H(n.validade.split("-").reverse().join("/"))}.</p></div>
+      <form method="post" class="c"><h1>Escolha uma opção</h1>${n.opcoes.map((o, i) => `<label class="op"><input type="radio" name="opcao" value="${i}" ${i ? "" : "checked"}> <b>${o.parcelas > 1 ? `Entrada de ${R$(o.entrada)} + ${o.parcelas} parcelas de ${R$(o.pmt)}` : `À vista: ${R$(o.nominal)}`}</b>${o.desconto ? `<br><small>desconto de ${o.desconto}%</small>` : ""}</label>`).join("")}
+      <button type="submit">Confirmar e receber o Pix</button><p><small>Ao confirmar, você reconhece o débito e concorda com as condições escolhidas. Em caso de atraso de parcela, as condições podem ser canceladas.</small></p></form>`));
+  }
+  async function aceite(req, res){
+    const d = await porToken("prop", "aceiteToken", req.query.t); if (!d){ res.status(404).send(pagina("Link inválido", `<div class="c"><h1>Link não encontrado</h1></div>`)); return; }
+    const p = d.data(), r = p.aceiteResumo || {};
+    if (p.status === "aceita"){ res.send(pagina("Proposta aceita", `<div class="c"><h1>Proposta ${H(r.numero)} aceita</h1><p>Aceite registrado em ${H(String(p.aceite?.em || p.aceitaEm || "").slice(0, 10).split("-").reverse().join("/"))}${p.aceite?.nome ? ` por ${H(p.aceite.nome)}` : ""}. A equipe da Kinsey Collections entrará em contato para o início dos trabalhos.</p></div>`)); return; }
+    if (req.method === "POST"){ const nome = String(req.body?.nome || "").trim().slice(0, 120), cpf = String(req.body?.cpf || "").replace(/\D/g, ""), cargo = String(req.body?.cargo || "").trim().slice(0, 80);
+      if (nome.length < 5 || cpf.length !== 11 || !req.body?.concordo){ res.status(400).send(pagina("Dados incompletos", `<div class="c"><h1>Preencha nome, CPF e cargo e marque a concordância.</h1><p><a href="?t=${H(req.query.t)}">Voltar</a></p></div>`)); return; }
+      await d.ref.set({status:"aceita", aceitaEm:new Date().toISOString(), aceite:{nome, cpf:cpf.replace(/^(\d{3})\d{6}(\d{2})$/, "$1.***.***-$2"), cargo, em:new Date().toISOString(), ip:req.ip || "", agente:String(req.get("user-agent") || "").slice(0, 200)}}, {merge:true});
+      res.send(pagina("Proposta aceita", `<div class="c"><h1>Obrigado!</h1><p>O aceite da proposta ${H(r.numero)} foi registrado. A equipe da Kinsey Collections entrará em contato para o início dos trabalhos.</p></div>`)); return; }
+    res.send(pagina("Aceite da proposta", `<div class="c"><h1>Proposta ${H(r.numero)}</h1><p>${H(r.cliente)} · recuperação da carteira de recebíveis${r.carteira ? ` (aproximadamente ${R$(r.carteira)})` : ""}.</p>
+      <p>• Diagnóstico e estruturação: <b>${R$(r.fixoDiag)}</b><br>• Gestão mensal: <b>${R$(r.gestao)}</b> por ${H(r.meses)} meses<br>• Taxa de êxito: <b>${H(r.taxa)}%</b> sobre o efetivamente recuperado; ${H(r.escada || "")}<br>• Meta inicial: <b>${R$(r.meta)}</b><br>• Tributos acrescidos conforme o regime da contratada; validade até ${H(String(r.validade || "").split("-").reverse().join("/"))}.</p>
+      <p><small>Os termos e condições gerais constam da proposta completa enviada em PDF. Este aceite tem validade de assinatura eletrônica (Lei 14.063/2020).</small></p></div>
+      <form method="post" class="c"><h1>Aceite</h1><label>Nome completo<input type="text" name="nome" required></label><label>CPF<input type="text" name="cpf" inputmode="numeric" required></label><label>Cargo<input type="text" name="cargo"></label>
+      <label style="display:block;margin:6px 0 14px"><input type="checkbox" name="concordo" value="1"> Li e aceito a proposta e os termos e condições gerais, e declaro ter poderes para contratar em nome da empresa.</label><button type="submit">Aceitar a proposta</button></form>`));
+  }
   return {exports:{
+    colNegocia:onRequest({memory:"256MiB", timeoutSeconds:60, maxInstances:5}, (req, res) => negocia(req, res).catch(e => { logger.error("colNegocia", e); res.status(500).send("Erro ao abrir a página."); })),
+    colAceite:onRequest({memory:"256MiB", timeoutSeconds:60, maxInstances:5}, (req, res) => aceite(req, res).catch(e => { logger.error("colAceite", e); res.status(500).send("Erro ao abrir a página."); })),
     colPixAviso:onRequest({memory:"256MiB", timeoutSeconds:60, maxInstances:3, secrets:[PIX_AVISO]}, async (req, res) => {
       const chave = PIX_AVISO.value(); if (!chave || req.query.k !== chave){ res.status(403).send("chave inválida"); return; }
       if (req.method !== "POST"){ res.status(200).send("ok"); return; }   /* validação do cadastro do endereço pelo banco */

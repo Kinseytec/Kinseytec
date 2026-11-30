@@ -45,15 +45,27 @@ if (window.KT_COL) (() => {
   }
 
   /* ---------------- gerar cobranças de um acordo ---------------- */
-  function gerar(t){
+  async function criaCobrancas(t, {tot, ent = 0, n = 1, d0, ct, meio = "pix", origem = "manual"}){
+    const op = C.byId(t.opId) || {}, parc = []; if (ent) parc.push([C.r2(ent), d0, "Entrada"]); const vp = (tot - ent) / n;
+    for (let i = 0; i < n; i++){ const d = new Date(d0 + "T12:00"); d.setMonth(d.getMonth() + i + (ent ? 1 : 0)); parc.push([C.r2(vp), d.toISOString().slice(0, 10), n > 1 || ent ? `Parcela ${i + 1}/${n}` : "Pagamento à vista"]); }
+    const ac = C.novoId("acd");
+    for (const [i, [v, venc, rot]] of parc.entries()){ const id = C.novoId("cob"), txid = ("KC" + id.replace(/[^A-Za-z0-9]/g, "")).slice(0, 25);
+      await C.grava(id, {tipo:"cob", acordoId:ac, opId:op.id, titId:t.id, devedorId:t.devedorId, devedorNome:t.devedorNome, doc:t.doc, rotulo:rot, ordem:i, valor:v, vencimento:venc, contaId:ct?.id || "", meio, txid, status:"aberta", origem,
+        pix:meio !== "boleto" && ct?.chavePix ? pix({chave:ct.chavePix, nome:ct.favorecido || (ct.titular === "kinsey" ? "Kinsey Collections" : supById(op.credorId)?.nome), cidade:ct.cidade || "Sao Paulo", valor:v, txid, msg:`${rot} ${t.documento || ""}`}) : "", boleto:meio !== "pix" ? {status:"a_registrar"} : null}); }
+    await C.altera(t.id, {etapa:"acordo", historico:[...(t.historico || []), {etapa:"acordo", em:nowISO(), por:Store.me?.email || origem, obs:`Acordo de ${brl(tot)} em ${parc.length} cobrança(s)${ct ? " · " + ct.banco : ""} · ${origem}`}]});
+    return parc.length;
+  }
+  async function gerarAuto(t, o){ const op = C.byId(t.opId) || {}, fidc = ehFidc(op), ct = contas().find(c => c.id === o.contaId) || contas().find(c => !fidc || c.titular === "credor");
+    return criaCobrancas(t, {tot:o.valor, ent:o.entrada || 0, n:Math.max(1, o.parcelas || 1), d0:C.addDias(hoje(), 3), ct, meio:"pix", origem:o.origem || "automático"}); }
+  function gerar(t, pre = {}){
     const op = C.byId(t.opId) || {}, fidc = ehFidc(op), CT = contas().filter(c => !fidc || c.titular === "credor"), r = KT_CALC.doTitulo(t), base = r.ok ? r.total : C.saldo(t);
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">${esc(op.nome || "")} · ${esc(t.devedorNome || "")}</div><h2>Cobranças do acordo</h2></div></div>
       <form class="sheet-b" id="kpg" novalidate style="display:flex;flex-direction:column;gap:10px">
         ${fidc ? `<div class="banner">Credor FIDC: o pagamento vai para a conta do fundo (Ofício-Circular CVM/SSE 8/2025). A Kinsey fatura o êxito depois.</div>` : ""}
         ${CT.length ? "" : `<div class="banner">Cadastre as contas recebedoras (BTG ou C6) em Financeiro · Cobranças e repasses · Contas.</div>`}
-        <div class="form"><div class="fld"><label for="kpg-v">Valor total do acordo (R$)</label><input id="kpg-v" inputmode="decimal" value="${fmt(base * (1 - (+op.regras?.descontoMax || 0) / 200), 2)}"></div>
-          <div class="fld"><label for="kpg-e">Entrada (R$, opcional)</label><input id="kpg-e" inputmode="decimal" value=""></div>
-          <div class="fld"><label for="kpg-n">Parcelas (sem a entrada)</label><input id="kpg-n" inputmode="numeric" value="1"></div><div class="fld"><label for="kpg-d">Primeiro vencimento</label><input id="kpg-d" type="date" value="${C.addDias(hoje(), 5)}"></div>
+        <div class="form"><div class="fld"><label for="kpg-v">Valor total do acordo (R$)</label><input id="kpg-v" inputmode="decimal" value="${fmt(pre.valor ?? base * (1 - (+op.regras?.descontoMax || 0) / 200), 2)}"></div>
+          <div class="fld"><label for="kpg-e">Entrada (R$, opcional)</label><input id="kpg-e" inputmode="decimal" value="${pre.entrada ? fmt(pre.entrada, 2) : ""}"></div>
+          <div class="fld"><label for="kpg-n">Parcelas (sem a entrada)</label><input id="kpg-n" inputmode="numeric" value="${pre.entrada ? pre.parcelas || 1 : Math.max(1, pre.parcelas || 1)}"></div><div class="fld"><label for="kpg-d">Primeiro vencimento</label><input id="kpg-d" type="date" value="${C.addDias(hoje(), 5)}"></div>
           <div class="fld"><label for="kpg-c">Conta recebedora</label><select id="kpg-c">${CT.map(c => `<option value="${c.id}">${esc(c.banco)} · ${c.titular === "kinsey" ? "Kinsey Collections (repasse)" : "credor"} · ${esc(c.nomeConta || c.chavePix || "")}</option>`).join("")}</select></div>
           <div class="fld"><label for="kpg-m">Meio</label><select id="kpg-m"><option value="pix">Pix (copia e cola)</option><option value="boleto">Boleto registrado</option><option value="ambos">Pix e boleto</option></select></div></div>
         <p class="sub" style="font-size:12.5px">Valor atualizado do título: ${brl(base)}. Desconto e parcelas autorizados pelo credor: até ${pc(+op.regras?.descontoMax || 0, 0)} e ${op.regras?.parcelasMax || "—"} parcelas.</p><p class="err" id="kpg-er" hidden></p>
@@ -61,14 +73,8 @@ if (window.KT_COL) (() => {
     $("#kpg").onsubmit = async e => { e.preventDefault(); const tot = valor($("#kpg-v").value), ent = valor($("#kpg-e").value) || 0, n = parseInt($("#kpg-n").value) || 1, d0 = $("#kpg-d").value, ct = contas().find(c => c.id === $("#kpg-c").value), meio = $("#kpg-m").value;
       const err = s => { $("#kpg-er").textContent = s; $("#kpg-er").hidden = false; };
       if (!tot || !d0) return err("Informe valor e vencimento."); if (!ct) return err("Escolha a conta recebedora."); if (+op.regras?.parcelasMax && n > +op.regras.parcelasMax) return err(`O credor autorizou até ${op.regras.parcelasMax} parcelas.`);
-      const parc = []; if (ent) parc.push([ent, C.addDias(d0, 0), "Entrada"]); const vp = (tot - ent) / n;
-      for (let i = 0; i < n; i++){ const d = new Date(d0 + "T12:00"); d.setMonth(d.getMonth() + i + (ent ? 1 : 0)); parc.push([C.r2(vp), d.toISOString().slice(0, 10), `Parcela ${i + 1}/${n}`]); }
-      const ac = C.novoId("acd");
-      for (const [i, [v, venc, rot]] of parc.entries()){ const id = C.novoId("cob"), txid = ("KC" + id.replace(/[^A-Za-z0-9]/g, "")).slice(0, 25);
-        await C.grava(id, {tipo:"cob", acordoId:ac, opId:op.id, titId:t.id, devedorId:t.devedorId, devedorNome:t.devedorNome, doc:t.doc, rotulo:rot, ordem:i, valor:v, vencimento:venc, contaId:ct.id, meio, txid, status:"aberta",
-          pix:meio !== "boleto" && ct.chavePix ? pix({chave:ct.chavePix, nome:ct.favorecido || (ct.titular === "kinsey" ? "Kinsey Collections" : supById(op.credorId)?.nome), cidade:ct.cidade || "Sao Paulo", valor:v, txid, msg:`${rot} ${t.documento || ""}`}) : "", boleto:meio !== "pix" ? {status:"a_registrar"} : null}); }
-      await C.altera(t.id, {etapa:"acordo", historico:[...(t.historico || []), {etapa:"acordo", em:nowISO(), por:Store.me?.email || "", obs:`Acordo de ${brl(tot)} em ${parc.length} cobrança(s) · ${ct.banco}`}]});
-      close(); toast(`${parc.length} cobrança(s) geradas`); C.abrir("remuneracao", "cobrancas"); };
+      const qt = await criaCobrancas(t, {tot, ent, n, d0, ct, meio, origem:"acordo manual"});
+      close(); toast(`${qt} cobrança(s) geradas`); C.abrir("remuneracao", "cobrancas"); };
   }
 
   /* ---------------- tela ---------------- */
@@ -168,5 +174,5 @@ if (window.KT_COL) (() => {
     $$("[data-cx]", B).forEach(b => b.onclick = () => confirmBox("Excluir esta conta?", "Excluir", async () => { await grava(L.filter((_, i) => i !== +b.dataset.cx)); }));
   }
   C.aba("remuneracao", "cobrancas", "Cobranças e repasses", tela, 5);
-  window.KT_PAG = {gerar, pix, baixa, repasse, extrato, concilia};
+  window.KT_PAG = {gerar, gerarAuto, criaCobrancas, pix, baixa, repasse, extrato, concilia};
 })();

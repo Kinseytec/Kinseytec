@@ -25,7 +25,7 @@ if (window.KT_COL) (() => {
     C.titulos().forEach(t => { const e = t.etapa || "analise"; if (["recuperado", "baixado"].includes(e)) return; const s = C.saldo(t); if (s <= 0) return;
       const op = C.byId(t.opId) || {}; if (op.status === "encerrada") return;
       const idade = Math.max(0, C.dias(t.vencimento || hoje(), hoje())) / 365, fi = idade > 3 ? F.idade3 / 100 : idade > 1 ? F.idade1 / 100 : 1;
-      const prob = Math.min(1, (F.prob[e] ?? 30) / 100 * fi), desc = (+op.regras?.descontoMax || 0) * .6 / 100;
+      const nt = window.KT_AUTO ? KT_AUTO.nota(t).v : 50, pz = window.KT_AUTO ? KT_AUTO.prescricao(t) : null, prob = Math.min(1, (F.prob[e] ?? 30) / 100 * fi * (.6 + nt / 125) * (pz?.nivel === "prescrito" ? .2 : 1)), desc = (+op.regras?.descontoMax || 0) * .6 / 100;
       const recup = e === "rj" ? s * (1 - F.desagioRJ / 100) : e === "judicial" ? s * F.fatorJudicial / 100 : s * (1 - desc);
       const [a, b] = F.janela[e] || [2, 8], esp = recup * prob, taxa = +op.taxa || 0;
       L.push({t, op, e, saldo:s, prob, recup, esp, a, b, taxa, exito:esp * taxa / 100}); });

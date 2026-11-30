@@ -124,6 +124,13 @@ if (window.KT_COL) (() => {
     wrapT(`Exemplo: recuperando a meta, o êxito é de ${brl(V.exitoMeta, 0)}; recuperando 120% da meta, ${brl(V.exito120, 0)}.`, xr, y + 82, W - M - xr, 9.3, true, NAVY);
     P.rect(M, H - 76, W - 2 * M, 34, NEVOA); wrapT(`Os tributos incidentes sobre a prestação dos serviços não estão incluídos e serão acrescidos conforme a alíquota do Simples Nacional (estimativa de ${fmt(p.tributos, 0)}%). Validade da proposta: ${p.validade} dias.`, M + 12, H - 62, W - 2 * M - 24, 8.8);
 
+    /* 6b · cenários de contratação (A, B e C) */
+    if (p.cenarios && window.KT_PRECO){ y = cab("Cenários de contratação"); const CN = KT_PRECO.cenarios(p), w3c = (W - 2 * M - 24) / 3;
+      y = wrapT(`Três formas de contratar a mesma carteira. Estimativa com a recuperação da meta inicial (${brlC(p.meta)}); o cliente escolhe a que prefere.`, M, y + 4, W - 2 * M, 10.5) + 12;
+      CN.forEach((c, i) => { const x = M + i * (w3c + 12), hd = i === 1 ? OURO : i ? AZUL : NAVY; P.rect(x, y, w3c, 300, NEVOA); P.rect(x, y, w3c, 34, hd); P.text(x + 12, y + 22, c.nome, 11, true, i === 1 ? NAVY : BR);
+        let yy = y + 60; [["Honorários fixos", brl(c.fixo, 0)], ["Taxa de êxito", `${fmt(c.taxa, 1)}%`], ["Êxito na meta", brl(c.exito, 0)], ["Custo total estimado", brl(c.custo, 0)]].forEach(([a, b]) => { P.text(x + 12, yy, a, 8.5, false, MUT); P.text(x + 12, yy + 16, b, 13, true, NAVY); yy += 40; });
+        P.text(x + 12, yy + 4, "Líquido para o cliente", 8.5, true, MUT); P.text(x + 12, yy + 24, brl(c.liquido, 0), 16, true, i === 1 ? [150, 105, 0] : NAVY); wrapT(c.txt, x + 12, yy + 48, w3c - 24, 8.8); }); }
+
     /* 7 · condições e fase judicial */
     y = cab("Condições da taxa de êxito e da fase judicial");
     const cond = [`O êxito incide sobre os valores efetivamente recebidos pelo credor, à vista, em parcelas de acordo, por levantamento judicial, pelo plano de recuperação judicial ou por dação em pagamento (pelo valor atribuído no acordo), e é faturado no mês seguinte ao recebimento.`,
@@ -208,12 +215,12 @@ if (window.KT_COL) (() => {
         ${F("vh", "Valor-hora (R$)", +p.valorHora)}${F("hd", "Horas de diagnóstico", +p.horasDiag)}${F("hm", "Horas de gestão por mês", +p.horasMes)}${F("me", "Meses de gestão", +p.meses)}
         ${F("jm", "Judicial: acompanhamento mensal por processo (R$)", +p.judMensal)}${F("rf", "RJ: fixo por habilitação (R$)", +p.rjFixo)}${F("cu", "Cauda (meses)", +p.cauda)}${F("va", "Validade (dias)", +p.validade)}
         <div class="fld full"><label for="kpe-es">Escada sobre a meta (uma faixa por linha: até % da meta ; adicional em p.p.) · última linha "acima"</label><textarea id="kpe-es" rows="3">${esc((p.escada || []).map(([l, a]) => `${l == null ? "acima" : fmt(l, 0)} ; ${fmt(+a, 1)}`).join("\n"))}</textarea></div>
-        <div class="fld"><label class="check"><input type="checkbox" id="kpe-jd" ${p.judicial ? "checked" : ""}> Incluir fase judicial (condicional)</label></div><div class="fld"><label class="check"><input type="checkbox" id="kpe-rj" ${p.rj ? "checked" : ""}> Incluir recuperação judicial (opcional)</label></div>
+        <div class="fld"><label class="check"><input type="checkbox" id="kpe-jd" ${p.judicial ? "checked" : ""}> Incluir fase judicial (condicional)</label></div><div class="fld"><label class="check"><input type="checkbox" id="kpe-cn" ${p.cenarios ? "checked" : ""}> Incluir cenários A, B e C</label></div><div class="fld"><label class="check"><input type="checkbox" id="kpe-rj" ${p.rj ? "checked" : ""}> Incluir recuperação judicial (opcional)</label></div>
         <div class="fld"><label for="kpe-st">Situação</label><select id="kpe-st">${ST.map(([k, l]) => `<option value="${k}" ${p.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
         <div id="kpe-sum" class="kc-kpis"></div><div id="kpe-al"></div>
-        <div class="kc-row"><button type="button" class="btn ghost" data-x>Fechar</button><span class="kc-sp"></span><button type="button" class="btn" id="kpe-sv">Gravar</button>${p.id ? `<button type="button" class="btn" id="kpe-op">Criar carteira a partir da proposta</button>` : ""}<button type="button" class="btn" id="kpe-pp">PowerPoint</button><button type="submit" class="btn gold">PDF</button></div></form>`);
+        <div class="kc-row"><button type="button" class="btn ghost" data-x>Fechar</button><span class="kc-sp"></span><button type="button" class="btn" id="kpe-sv">Gravar</button>${p.id ? `<button type="button" class="btn" id="kpe-op">Criar carteira a partir da proposta</button>` : ""}<button type="button" class="btn" id="kpe-ac">Aceite on-line</button><button type="button" class="btn" id="kpe-pp">PowerPoint</button><button type="submit" class="btn gold">PDF</button></div></form>`);
     const ler = () => { const v = k => valor($("#kpe-" + k).value); return {...p, cliente:$("#kpe-cl").value.trim(), clienteDoc:$("#kpe-cd").value.trim(), contato:$("#kpe-ct").value.trim(), cidade:$("#kpe-ci").value.trim() || "São Paulo", carteira:v("ca") || 0, devedores:v("dv"), idade:v("id"), perfil:$("#kpe-pf").value, taxa:v("tx") || 0, meta:v("mt") || 0, justificativa:$("#kpe-ju").value.trim(),
-      valorHora:v("vh") || 0, horasDiag:v("hd") || 0, horasMes:v("hm") || 0, meses:v("me") || 0, judMensal:v("jm") || 0, rjFixo:v("rf") || 0, cauda:v("cu") || 0, validade:v("va") || 15, judicial:$("#kpe-jd").checked, rj:$("#kpe-rj").checked, status:$("#kpe-st").value,
+      valorHora:v("vh") || 0, horasDiag:v("hd") || 0, horasMes:v("hm") || 0, meses:v("me") || 0, judMensal:v("jm") || 0, rjFixo:v("rf") || 0, cauda:v("cu") || 0, validade:v("va") || 15, judicial:$("#kpe-jd").checked, cenarios:$("#kpe-cn").checked, rj:$("#kpe-rj").checked, status:$("#kpe-st").value,
       escada:$("#kpe-es").value.split(/\n/).map(l => l.split(";")).filter(a => a.length === 2).map(([a, b]) => [/acima/i.test(a) ? null : valor(a), valor(b) || 0])}; };
     const sum = () => { const q = ler(), V = valores(q), fora = !C.dentroFaixa(q.taxa, q.perfil);
       $("#kpe-sum").innerHTML = `<div class="kc-kpi"><span>Fase 1</span><b>${brl(V.fixoDiag, 0)}</b></div><div class="kc-kpi"><span>Gestão (${q.meses} meses)</span><b>${brl(V.gestaoTot, 0)}</b></div><div class="kc-kpi"><span>Êxito na meta</span><b class="g">${brl(V.exitoMeta, 0)}</b></div><div class="kc-kpi"><span>Êxito em 120%</span><b class="g">${brl(V.exito120, 0)}</b></div>`;
@@ -228,6 +235,7 @@ if (window.KT_COL) (() => {
       catch(x){ console.warn(x); toast("Não foi possível gerar o arquivo"); } };
     $("#kpe").onsubmit = e => { e.preventDefault(); emite("pdf"); };
     $("#kpe-pp").onclick = () => emite("pptx");
+    $("#kpe-ac").onclick = async () => { if (minuta(ler())){ toast("A proposta precisa estar aprovada pelo gestor antes do aceite on-line"); return; } const q = await grava(); if (q && window.KT_PRECO) KT_PRECO.linkAceite(q); };
     $("#kpe-st").onchange = e => { if (["aprovada"].includes(e.target.value) && !C.souGestor()){ toast("Só o gestor da área aprova a proposta (política 2.1)"); e.target.value = p.status || "aprovacao"; } };
     if ($("#kpe-op")) $("#kpe-op").onclick = () => { const q = ler(); if (!q.credorId){ toast("Cadastre o cliente como credor (N1) antes de criar a carteira"); return; } close(); KT_CART.formOp({}, {nome:`${q.cliente} · carteira`, credorId:q.credorId, perfil:q.perfil, taxa:q.taxa, meta:q.meta, justificativa:q.justificativa, fixo:valores(q).fixoTotal, status:"ativa", propostaId:p.id, escada:q.escada}); };
   }
