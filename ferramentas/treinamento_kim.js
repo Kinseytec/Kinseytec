@@ -66,7 +66,7 @@ const CURSOR = () => { const ini = () => { if (document.getElementById("__cur"))
   const ROTEIRO = [
     async () => { await aba("cadastro", "1. Cadastro: o ponto de partida"); await aponta("text=Passo a passo", "O passo a passo do trabalho", {ms:2600});
       for (const [k, t] of [["empresas", "Empresas"], ["estudo", "Estudo geral"], ["painel", "Prospecção"], ["segmentos", "Segmentos"], ["comercial", "Comercial"], ["leis", "Legislação"], ["controles", "Controles"], ["curso", "Curso"], ["noticias", "Notícias"], ["propostas", "Propostas"]]) await aponta(`nav.tabs [data-go=rt-${k}]`, `As abas, na ordem do trabalho: ${t}`, {ms:650}); },
-    async () => { await aba("cadastro", "Cadastro"); await aponta("#rt-nova", "Clique em Nova empresa", {click:true, depois:1500});
+    async () => { await aba("cadastro", "Cadastro"); await aponta("#rt-nova2", "Clique em Cadastrar empresa", {click:true, depois:1500});
       await aponta("#rtn-doc", "CNPJ: o sistema busca os dados na Receita", {ms:2600}); await aponta("#rtn-cnae", "CNAE principal e secundários definem o segmento", {ms:2600});
       await aponta("#rtn-zfm", "Zona Franca de Manaus: estudo segregado", {ms:2600}); await aponta("#rtn-cn", "Cliente: o contato na empresa", {ms:2200}); await aponta("#rtn-kn", "Consultor: recebe o acesso por e-mail ou WhatsApp", {ms:2600}); await fecharFicha();
       await aponta("text=Equipe", "Equipe: sócios, consultores e convites", {ms:2400}); },
