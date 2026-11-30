@@ -5,28 +5,29 @@
 if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
   window.KT_SO_REFORMA = true;
   const SUB = [
-    ["painel", "Painel", '<path d="M4 13h6V4H4z"/><path d="M14 20h6V11h-6z"/><path d="M4 20h6v-3H4z"/><path d="M14 7h6V4h-6z"/>'],
+    ["cadastro", "Cadastro", '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8v6M14 11h6"/>'],
     ["empresas", "Empresas", '<path d="M4 20V8l6-4v16"/><path d="M10 20V10l10 3v7"/><path d="M3 20h18"/>'],
+    ["estudo", "Estudo geral", '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>'],
+    ["painel", "Prospecção", '<path d="M4 13h6V4H4z"/><path d="M14 20h6V11h-6z"/><path d="M4 20h6v-3H4z"/><path d="M14 7h6V4h-6z"/>'],
     ["segmentos", "Segmentos", '<circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/>'],
-    ["leis", "Legislação", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>'],
     ["comercial", "Comercial", '<path d="M4 12l5 5L20 6"/>'],
+    ["leis", "Legislação", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>'],
     ["controles", "Controles", '<path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="8" cy="18" r="1.6"/>'],
-    ["equipe", "Equipe", '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M14 20c0-2.5 1.5-4.5 3.5-4.5S21 17.5 21 20"/>'],
     ["curso", "Curso", '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/>']];
   const st = document.createElement("style");
-  st.textContent = `nav.tabs button:not([data-go^="rt-"]){display:none!important} #pricebar,#kim-tour,.vw-top{display:none!important}
+  st.textContent = `nav.tabs button:not([data-go^="rt-"]){display:none!important} #pricebar,#kim-tour,.vw-top,.vw-fim{display:none!important}
     nav.tabs [data-go^="rt-"] svg{fill:none;stroke:currentColor} #rtab .dd-tabs{display:none}`;
   document.head.appendChild(st);
   const nav = $("nav.tabs");
   if (nav && !$("[data-go^=rt-]", nav)) nav.insertAdjacentHTML("afterbegin", SUB.map(([k, l, ic]) => `<button type="button" data-go="rt-${k}"><svg viewBox="0 0 24 24" stroke-width="1.8">${ic}</svg>${l}</button>`).join(""));
-  const marca = () => $$("nav.tabs [data-go^=rt-]").forEach(b => b.dataset.go === "rt-" + (S.rtTab || "painel") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  const marca = () => $$("nav.tabs [data-go^=rt-]").forEach(b => b.dataset.go === "rt-" + (S.rtTab || "cadastro") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   /* toda navegação leva à reforma; os botões do menu escolhem a parte */
   const _go = go;
   go = function(v){ if (/^rt-/.test(String(v))) S.rtTab = String(v).slice(3); _go("reforma"); marca(); };
   $$("nav.tabs [data-go^=rt-]").forEach(b => b.onclick = () => go(b.dataset.go));
   /* dentro da aba, os atalhos internos (ex.: "Ir para Legislação") também atualizam o menu */
   { const _r = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const x = _r.apply(this, arguments); marca(); return x; }; }
-  const abrir = () => { if (S.view !== "reforma"){ S.rtTab = S.rtTab || "painel"; go("rt-" + S.rtTab); } };
+  const abrir = () => { if (S.view !== "reforma"){ S.rtTab = S.rtTab || "cadastro"; go("rt-" + S.rtTab); } };
   setTimeout(abrir, 0); window.addEventListener("load", () => setTimeout(abrir, 200));
   document.title = "KinseyTec – Reforma Tributária";
 })();

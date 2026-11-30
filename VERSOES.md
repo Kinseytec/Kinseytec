@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.45 — 2026-11-30 · Reforma Tributária: abas em ordem de trabalho e Estudo geral das empresas
+- Menu em ordem de trabalho: 1. Cadastro, 2. Empresas, 3. Estudo geral, 4. Prospecção, 5. Segmentos, 6. Comercial, 7. Legislação, 8. Controles, Curso. O sistema abre no Cadastro.
+- Cadastro com o passo a passo: equipe (sócios e consultores), empresas cadastradas com o percentual de documentos, as perguntas respondidas, o consultor e o próximo passo de cada uma ("Continuar" abre a ficha), e o registro de exclusões no fim.
+- Ficha da empresa em ordem numerada: 1. Documentos e perguntas, 2. Dados fiscais, 3. Créditos, 4. Erros e oportunidades, 5. Contratos, 6. Premissas, 7. Hoje × 2027–2033, 8. Relatórios (dossiê, memória de cálculo, diagnóstico e proposta, com a descrição de cada um), 9. Prospecção e roteiro.
+- Estudo geral (só visualização, atualiza conforme o sistema é alimentado): indicadores da base, carga média ponderada de 2026 a 2033 (base, empresas com aumento e com redução), tributos da base por ano (migração para CBS e IBS), quem economiza e quem paga mais, variação média por segmento, mapa segmento × ano e tabela completa; filtros por segmento, tendência, empresas-modelo e documentos fiscais; dicas ao passar o mouse. Cores validadas (contraste e daltonismo).
+- Relatórios do cliente (dossiê e diagnóstico preliminar): comparação da empresa com a média do segmento e do sistema, ano a ano, sem citar outras empresas (média só com 3 ou mais empresas).
+
 ## v3.44 — 2026-11-30 · Reforma Tributária: cadastro completo, perguntas com explicação e anexo, equipe, empresas-modelo e memória de cálculo em Excel
 - Cadastro da empresa em três blocos: empresa (CNPJ com busca na Receita Federal, razão social, fantasia, UF, município, CNAE principal e secundários, segmento, regime, receita, EBITDA, funcionários), cliente (nome, cargo, e-mail, WhatsApp) e consultor responsável. Ao cadastrar, a ficha abre em Documentos e perguntas.
 - Segmento pelo CNAE principal e pelos secundários, com a troca do segmento usado no cálculo e o nome livre para "Outros setores". Novo segmento: serviços profissionais (contabilidade, auditoria, advocacia, consultoria, engenharia), com a redução de 30% das profissões regulamentadas.

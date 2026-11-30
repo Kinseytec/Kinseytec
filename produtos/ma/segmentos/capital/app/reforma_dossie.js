@@ -102,6 +102,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     rr.barrasPdf(P, "Carga sobre consumo por ano (% da receita bruta)", R.anos.map(a => String(a.y)), [{n:"Carga", v:R.anos.map(a => a.c * 100), c:[4,115,195]}], v => fmt(v, 1) + "%", 120);
     tab(P, ["Ano", "PIS/Cofins", "ICMS/ISS", "CBS/IBS", "Carga", "Variação", "EBITDA"], R.anos.map(a => [String(a.y), a.T.pc ? "100%" : "extinto", fmt(a.T.ii * 100, 0) + "%", a.y === 2026 ? "teste" : fmt(a.T.ibs * 100, 0) + "% IBS", pcs(a.c), R_.ppP(a.dc), miP(a.de)]), [.1, .13, .13, .15, .13, .16, .2]);
     if (X) tab(P, ["Tributo", "Hoje (ano)", "2033 (ano)"], [["PIS/Cofins + ICMS + ISS + IPI", miP(X.atual.total * fa), "-"], ["CBS", "-", miP(Math.max(0, X.novo.cbs) * fa)], ["IBS", "-", miP(Math.max(0, X.novo.ibs) * fa)], ["Imposto Seletivo", "-", miP(X.novo.is * fa)], ["Total líquido", miP(X.atual.total * fa), miP(X.novo.liq * fa)]], [.5, .25, .25]);
+    if (window.KT_RTEST) KT_RTEST.secaoPdf(P, x.R ? x : {...x, R}, t => P.h2(t));
     P.h2("Mudanças passo a passo"); B.MARCOS.forEach(([d, t, x2]) => par(`${d.slice(0, 4)} · ${t}: ${x2}`, {size:8.5}));
     if (X){ sec("Vendas: tratamento e destino");
       const pT = Object.entries(X.porT).sort((a, b) => b[1] - a[1]); tab(P, ["Tratamento no modelo novo", "Vendas no ano (sem tributos)", "Participação"], pT.map(([t, v]) => [B.TRAT[t]?.n || t, miP(v * fa), pP(v / (pT.reduce((a, q) => a + q[1], 0) || 1), 0)]), [.55, .25, .2]);

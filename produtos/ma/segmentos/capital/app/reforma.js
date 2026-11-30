@@ -72,7 +72,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     const hIcms = p.saldoIcms * (1 - fIcms), hPc = p.saldoPc * (1 - fPc);
     const benefAno = p.benef > 0 && p.benef < 1 ? icms * p.benef / (1 - p.benef) * p.rb : 0;
     const ipiEf = ipi;
-    return {p, A, FX, red, rc, ri, r, atual, nova, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
+    return {p, A, FX, red, rc, ri, r, atual, nova, cbsP, ibsP, isP, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
       tend:Math.abs(fim.dc) < .005 ? "neutro" : fim.dc > 0 ? "aumento" : "reducao", ebMg:p.eb && p.rb ? fim.de / p.eb : null}; }
 
   /* ---------- questionário de preparação (dossiê e prospecção) ---------- */
@@ -172,6 +172,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     P.para(`Segmento: ${p.seg.n} · regime: ${p.reg} · tratamento: ${B.TRAT[p.trat].n}${p.zfm ? " · Zona Franca de Manaus" : ""}. Receita bruta de referência ${miP(p.rb)} (${p.b.fonte || "informada"}); insumos creditáveis ${pcs(p.c, 0)} da receita (${p.cFonte}).`, {size:9});
     rr.barrasPdf(P, "Carga sobre consumo por ano (% da receita bruta)", R.anos.map(a => String(a.y)), [{n:"Carga", v:R.anos.map(a => a.c * 100), c:[4,115,195]}], v => fmt(v, 1) + "%", 120);
     rr.tab(P, ["Ano", "PIS/Cofins", "ICMS/ISS", "CBS/IBS", "Carga", "Variação", "EBITDA"], R.anos.map(a => [String(a.y), a.T.pc ? "100%" : "extinto", fmt(a.T.ii * 100, 0) + "%", a.y === 2026 ? "teste" : fmt(a.T.ibs * 100, 0) + "% IBS", pcs(a.c), ppP(a.dc), miP(a.de)]), [.1, .13, .13, .15, .13, .16, .2]);
+    if (window.KT_RTEST) KT_RTEST.secaoPdf(P, {id:e.id, R}, h2);
     h2("Efeito no valor");
     P.para(`Valor presente do efeito no EBITDA após IR até 2033: ${miP(R.vp)}; perpetuidade a partir de 2033: ${miP(R.perp)}; total no enterprise value: ${miP(R.dEV)} (${R.x.fonte}, em moeda constante).${R.hIcms + R.hPc > 0 ? ` Deságio dos saldos credores a valor presente: ${miP(R.hIcms + R.hPc)} (ICMS em 240 parcelas a partir de 2033; PIS/Cofins contra a CBS).` : ""}`, {size:9});
     h2("Pontos de atenção e recomendações");
