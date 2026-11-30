@@ -1,5 +1,15 @@
 # Registro de versões
 
+## v3.51 — 2026-11-30 · Reforma Tributária: split payment com balanço, capital de giro, extratos bancários e relatório próprio
+- Aba 7 começa com a orientação rápida: não é um imposto a mais, como funciona, o que aparece no extrato (exemplo de R$ 1.265), apuração, quem está sujeito e o que muda; legislação do split com links e notícias de split do portal (atualização diária).
+- Balanço e capital de giro: a ECD ou o balanço importado passa a guardar clientes, estoques, fornecedores, tributos a recolher, caixa, dívida e PL; prazos médios (PMR, PME, PMP) viram premissa padrão; balanço de capital de giro projetado de 2025 a 2033 sem e com o split (NCG, investimento no ano, financiamento, custo financeiro, dívida líquida, liquidez corrente) e efeito no valor da empresa (valor presente pela taxa real do valuation, somado ao efeito da reforma no EBITDA).
+- Extratos bancários (OFX ou CSV), na aba 7 ou junto com os demais documentos na aba 1: entradas por meio de pagamento (Pix, cartão, boleto, TED, dinheiro), exclusão de resgates, empréstimos e transferências entre contas, antecipações de recebíveis, cobertura da receita e imposto que seria separado mês a mês (2027 e 2033). A participação dos meios alcançados e a antecipação viram premissas do split. Só o resumo mensal é gravado.
+- Documentos do split payment (extratos, ECD/balanço, credenciadoras, contas a receber e a pagar, guias pagas, contratos com bancos, fluxo de caixa) com situação recebido/pendente, na aba 1 e na aba 7, e pedido ao cliente por e-mail, cópia para WhatsApp ou abertura direta no WhatsApp (só o que falta).
+- Relatório específico de split payment em PDF, Excel com fórmulas (Premissas, Fluxos, Balanço projetado, Extratos, Fontes) e PowerPoint, na aba 9 · Relatórios. Dossiê: explicação "não é um imposto a mais" e lista de documentos.
+- Proposta de trabalho com o módulo de split payment; Kim responde "é um imposto a mais?", "quem é obrigado?" e "quais documentos?"; capítulo do curso e vídeo da Kim explicam que é uma forma de pagamento, não um tributo novo.
+- Empresas-modelo com balanço-base (prazos) e três com extratos de 12 meses.
+- Testado: 7 exemplos, importação de OFX e CSV (aba 1 e aba 7), PDF, Excel (fórmulas conferidas no LibreOffice, sem erros) e PowerPoint, dossiê.
+
 ## v3.50 — 2026-11-30 · Reforma Tributária: split payment como simulação (regras em regulamentação)
 - Aba da ficha renomeada para "7. Split payment (simulação)", com aviso: previsto na LC 214/2025 (arts. 31 a 35); meios de pagamento, créditos, prazos de repasse e cronograma ainda em regulamentação; valores são simulação com premissas editáveis.
 - Dossiê do cliente: por padrão traz só o texto informativo do split payment, sem valores. A simulação com valores entra apenas se o consultor escolher "incluir esta simulação" na aba 7 (vale para o resumo, o passo a passo e a tabela de impactos).

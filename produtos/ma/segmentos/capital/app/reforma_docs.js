@@ -26,7 +26,8 @@ if (window.KT_RT && window.KT_RTF) (() => {
     ["contratos", "Contratos de fornecimento, clientes, serviços e locação", "importante", "vigentes", "vigência após 2027, reequilíbrio tributário, preço com tributos inclusos"],
     ["beneficios", "Termos de acordo e regimes especiais de ICMS", "importante", "vigentes", "benefício que acaba entre 2029 e 2032 e efeito na margem"],
     ["saldos", "Controle de saldos credores e PER/DCOMP", "importante", "atual", "créditos a recuperar e a habilitar antes de 2027 e 2033"],
-    ["demonstracoes", "Balanço e DRE (PDF ou Excel)", "complementar", "3 exercícios", "quando não há ECD"],
+    ["demonstracoes", "Balanço e DRE (PDF ou Excel)", "complementar", "3 exercícios", "quando não há ECD; prazos de recebimento, estoque e pagamento para o capital de giro"],
+    ["extratos", "Extratos bancários (OFX ou CSV) de todas as contas", "complementar", "12 meses", "entradas por meio de pagamento (Pix, cartão, boleto, TED) e antecipações para a simulação do split payment"],
     ["certidoes", "Certidões negativas (federal, estadual, municipal)", "complementar", "atuais", "regularidade fiscal (crédito condicionado ao pagamento)"],
     ["cadastro_itens", "Cadastro de produtos com NCM (exportação do ERP)", "complementar", "atual", "classificação tributária (cClassTrib) e reduções"],
     ["suframa", "Habilitação Suframa, projeto técnico-econômico e PPB (se na ZFM)", "complementar", "vigentes", "créditos presumidos e alíquota zero da ZFM"],
@@ -52,14 +53,16 @@ if (window.KT_RT && window.KT_RTF) (() => {
   function contabil(o, t){ try{ const m = (o.multi || []).slice(-1)[0]; if (!m) return null; const ini = m.periodo?.ini || o.ini, fim = m.periodo?.fim || o.fim;
       const meses = ini && fim ? Math.max(1, (new Date(fim) - new Date(ini)) / 2.6e9 | 0) : 12, K = KT_DD.calc({contas:m.contas, meses:Math.min(12, Math.round(meses)) || 12});
       const f0010 = (t.match(/^\|0010\|([^\r\n]*)/m) || [])[1]; const forma = f0010 ? FORMA[f0010.split("|")[3]] : "";
-      return {fonte:o.formato || "SPED", ini, fim, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, regime:forma || ""}; }catch(e){ console.warn(e); return null; } }
+      return {fonte:o.formato || "SPED", ini, fim, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, regime:forma || "", ...(window.KT_RTGIRO ? {bal:KT_RTGIRO.itens(K)} : {})}; }catch(e){ console.warn(e); return null; } }
   async function processar(files, x, onProg){ const e = x.e, docs = [], fiscais = [], patch = {}, contratos = [], tg = x.k === "t";
     const emp = tg ? {...e, fiscal:e.rt?.fiscal} : e; let fiscal = null, planilhas = [], sinais = {}, P = {};
     const arqs = []; for (const f of files){ if (/\.zip$/i.test(f.name)){ const z = await IMP.unzip(await f.arrayBuffer());
         for (const k of Object.keys(z)){ if (/\/$/.test(k)) continue; if (/\.(xml|txt)$/i.test(k)){ fiscais.push(new File([await z[k].bytes()], k)); continue; } if (/\.(pdf|docx|xlsx|csv)$/i.test(k)) arqs.push(new File([await z[k].bytes()], k.split("/").pop())); }
         docs.push({nome:f.name, cat:"pacote", tipo:"Arquivo .zip (aberto)", rel:"complementar"}); continue; } arqs.push(f); }
+    const extratos = [];
     for (const f of arqs){ onProg && onProg(`Reconhecendo ${f.name}…`); const buf = await f.arrayBuffer(), n = f.name.toLowerCase();
       try{
+        if (window.KT_RTGIRO && /\.(ofx|csv|txt)$/.test(n)){ const t = await texto(f, buf); if (KT_RTGIRO.ehExtrato(f.name, t)){ const o = KT_RTGIRO.lerExtrato(f.name, t); if (o){ extratos.push(o); docs.push({nome:f.name, cat:"extratos", tipo:"Extrato bancário", rel:"importante", resumo:`${o.L.length} lançamentos${o.banco ? " · banco " + o.banco : ""}`}); continue; } } }
         if (/\.xml$/.test(n)){ fiscais.push(f); continue; }
         if (/\.txt$/.test(n)){ const t = await texto(f, buf), h = t.slice(0, 300);
           if (/^﻿?\|0000\|LEC[DF]\|/m.test(h)){ const o = KT_SPED[/LECD/.test(h) ? "ecd" : "ecf"](t), c = o ? contabil(o, t) : null, cat = /LECD/.test(h) ? "ecd" : "ecf";
@@ -83,13 +86,15 @@ if (window.KT_RT && window.KT_RTF) (() => {
       if (bl){ if (bl.recBruta > 0 && !patch.contabil) patch.contabil = bl; docs.push({nome, cat:"demonstracoes", tipo:"Balanço / balancete", rel:"importante", resumo:`receita ${KT_DD.mi(bl.recBruta)} · EBITDA ${KT_DD.mi(bl.ebitda)} · ativo ${KT_DD.mi(bl.ativo)}`}); continue; }
       if (r){ fiscal = r.A; docs.push({nome, cat:/venda|saida|fatur/i.test(nome) ? "xml_vendas" : "rel_compras", tipo:"Planilha de " + (/venda|saida|fatur/i.test(nome) ? "vendas" : "compras"), rel:"importante", resumo:`${r.n} linhas`}); } else docs.push({nome, cat:"outro", tipo:"Planilha sem colunas de valor reconhecidas", rel:"complementar"}); }
     if (fiscal) patch.fiscal = fiscal;
+    if (extratos.length){ const r = KT_RTGIRO.resumir(extratos, tg ? e.rt?.extratos : e.extratos); patch.extratos = {lista:r.lista, arquivos:r.arquivos, em:r.em}; }
     if (contratos.length) patch.contratos = [...((tg ? e.rt?.contratos : e.contratos) || []), ...contratos].slice(-80);
+    if (window.KT_RTGIRO) docs.forEach(d => { if (d.cat === "outro" || d.cat === "pacote"){ const k = KT_RTGIRO.catDoc(d.nome); if (k){ d.cat = k; d.tipo = (KT_RTGIRO.SP_DOCS.find(s => s[0] === k) || [])[1] || d.tipo; d.rel = "complementar"; d.resumo = "base do split payment"; } } });
     const em = new Date().toISOString().slice(0, 10); patch.docs = [...((tg ? e.rt?.docs : e.docs) || []), ...docs.map(d => ({...d, em}))].slice(-200);
     if (Object.keys(P).length) patch.p = P; if (Object.keys(sinais).length) patch.com = {sinais};
     return {patch, n:docs.length}; }
   /* balanço ou balancete em Excel/PDF (leitor de balancetes da Due Diligence) → receita, EBITDA e lucro */
   function balanco(rows, nome){ try{ const contas = KT_DD.lerTabela(rows); if (!contas || contas.length < 5) return null; const K = KT_DD.calc({contas, meses:12}); if (!(K.recBruta > 0) && !(K.AT > 0)) return null;
-      return {fonte:`Balanço/balancete (${nome})`, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, ativo:K.AT, regime:""}; }catch(e){ return null; } }
+      return {fonte:`Balanço/balancete (${nome})`, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, ativo:K.AT, regime:"", ...(window.KT_RTGIRO ? {bal:KT_RTGIRO.itens(K)} : {})}; }catch(e){ return null; } }
   const REL_DE = cat => (LISTA.find(l => l[0] === cat) || [, , "complementar"])[2];
   function resumoTexto(nome, cat, t, sinais, P){ const x = nrm(t), d = {nome, cat, tipo:NOME[cat] || "Outro documento", rel:REL_DE(cat)};
     if (cat === "contrato_social"){ const cap = (t.match(/capital social[^\d]{0,40}R?\$?\s*([\d.,]+)/i) || [])[1], soc = (x.match(/socio/g) || []).length; d.resumo = `${cap ? "capital R$ " + cap + " · " : ""}${soc} menção(ões) a sócios`; if (/holding|participacoes/.test(x)) sinais.multi = true; }
@@ -148,8 +153,8 @@ if (window.KT_RT && window.KT_RTF) (() => {
       <p class="sub" style="margin:0;font-size:12px">Identificado pelo CNAE (Receita Federal). Os secundários também aparecem; escolha o que melhor representa a receita. Fora dos 20 segmentos, use "Outros setores" e dê o nome.</p>
       ${L.length ? `<div class="tbl"><table><thead><tr><th>CNAE</th><th>Atividade</th><th>Tipo</th><th>Segmento</th><th></th></tr></thead><tbody>${L.map(c => `<tr><td class="mono" style="font-size:12px">${esc(c.cnae)}</td><td style="font-size:12px">${esc(c.desc || "")}</td><td style="font-size:12px">${c.tipo}</td><td style="font-size:12px"><b>${esc(c.seg.n)}</b></td><td>${c.seg.id === at.id ? `<span style="color:var(--ok);font-size:12px;font-weight:700">✓ em uso</span>` : `<button type="button" class="btn sm" data-rtseg="${c.seg.id}" ${ed}>Usar</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub" style="margin:0;font-size:12px">Sem CNAE: informe no cadastro ou busque o CNPJ na Receita.</p>`}
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px"><label style="font-size:12px">Segmento usado no cálculo<select data-rtsegsel ${ed}>${B.SEG.map(s => `<option value="${s.id}" ${s.id === at.id ? "selected" : ""}>${esc(s.n)}</option>`).join("")}</select></label>
-        <label style="font-size:12px">Nome do segmento (outros setores)<input data-rtsegn value="${esc(P.segNome || "")}" placeholder="ex.: Agência de publicidade" ${ed}></label></div></div>`; }
-  function bind(host, x, salvar){ const fi = $("#rtd-file", host), pg = $("#rtd-prog", host), drop = $(".rt-drop", host);
+        <label style="font-size:12px">Nome do segmento (outros setores)<input data-rtsegn value="${esc(P.segNome || "")}" placeholder="ex.: Agência de publicidade" ${ed}></label></div></div>${window.KT_RTGIRO ? KT_RTGIRO.vDocs(x, ed, "Documentos para o split payment") : ""}`; }
+  function bind(host, x, salvar){ if (window.KT_RTGIRO) KT_RTGIRO.bindDocs(host, x); const fi = $("#rtd-file", host), pg = $("#rtd-prog", host), drop = $(".rt-drop", host);
     const go = async fs => { if (!fs.length) return; try{ const r = await processar(fs, x, t => { if (pg) pg.textContent = t; }); await salvar(r.patch); toast(`${r.n} documento(s) reconhecido(s) e organizado(s)`); }catch(e){ console.error(e); toast(e.message || "Não foi possível ler os documentos", 6000); if (pg) pg.textContent = ""; } };
     if (fi) fi.onchange = () => go([...fi.files]);
     if (drop){ drop.ondragover = ev => { ev.preventDefault(); drop.style.borderColor = "var(--glow)"; }; drop.ondragleave = () => { drop.style.borderColor = ""; }; drop.ondrop = ev => { ev.preventDefault(); drop.style.borderColor = ""; go([...ev.dataTransfer.files]); }; }
