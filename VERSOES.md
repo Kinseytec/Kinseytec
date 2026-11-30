@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v4.7.1 — 2026-11-30 · Kinsey Collections: listas pelos administradores
+- Importar e exportar listas de prospects: os dois administradores (ia@kinsey.com.br e newton.kao@gmail.com) e o gestor da área.
+
 ## v4.7 — 2026-11-30 · Kinsey Collections: Comercial no início e listas com o sócio responsável
 - Menu: Comercial → Cadastro → Documentos → Recuperação → Financeiro (a prospecção e a proposta abrem o caminho).
 - Prospecção: exportar a lista (Excel com dados, situação, filtro e origem, marcada como uso restrito pela LGPD) além de importar; importar e exportar listas só pelo sócio responsável (gestor da área cadastrado na equipe, hoje Newton · newton.kao@gmail.com); registro da última exportação.
