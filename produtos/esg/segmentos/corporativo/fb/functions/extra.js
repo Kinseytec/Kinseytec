@@ -22,9 +22,10 @@ module.exports = ({db, logger, ADMINS = []}) => {
     if (n > ASSIST_LIMITE_DIA) throw new HttpsError("resource-exhausted", "Limite diário de perguntas atingido.");
     /* entrada: manual e resumo da tela (texto do próprio sistema) + conversa (só papéis user/assistant, textos curtos) */
     const manual = String(req.data?.manual || "").slice(0, 60000), contexto = String(req.data?.contexto || "").slice(0, 8000);
-    let mensagens = (Array.isArray(req.data?.mensagens) ? req.data.mensagens : []).slice(-12)
+    const pergunta = String(req.data?.pergunta || "").slice(0, 20000), documento = String(req.data?.documento || "").slice(0, 150000);
+    let mensagens = pergunta ? [...(documento ? [{role: "user", content: "DOCUMENTO PARA ANÁLISE:\n" + documento}] : []), {role: "user", content: pergunta}] : (Array.isArray(req.data?.mensagens) ? req.data.mensagens : []).slice(-12)
       .filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
-      .map(m => ({role: m.role, content: m.content.slice(0, 4000)}));
+      .map(m => ({role: m.role, content: pergunta ? m.content : m.content.slice(0, 4000)}));
     while (mensagens.length && mensagens[0].role !== "user") mensagens.shift();
     if (!mensagens.length || mensagens[mensagens.length - 1].role !== "user") throw new HttpsError("invalid-argument", "Envie uma pergunta.");
     const {Anthropic} = require("@anthropic-ai/sdk"), client = new Anthropic({apiKey: ANTHROPIC_API_KEY.value()});
@@ -32,7 +33,7 @@ module.exports = ({db, logger, ADMINS = []}) => {
       const r = await client.beta.messages.create({
         model: ASSISTENTE_MODELO.value(), max_tokens: 8000,
         betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",   /* recusa de segurança: outro modelo responde no mesmo pedido */
-        output_config: {effort: "low"},                                        /* chat de dúvidas: respostas diretas */
+        output_config: {effort: pergunta ? "medium" : "low"},                 /* chat: direto; leitura de documentos e textos: mais cuidado */
         system: [{type: "text", text: manual, cache_control: {type: "ephemeral"}}, {type: "text", text: "RESUMO DA TELA ATUAL:\n" + contexto}],
         messages: mensagens});
       if (r.stop_reason === "refusal") return {texto: "Não posso responder essa pergunta assim. Tente reformular.", recusa: true};

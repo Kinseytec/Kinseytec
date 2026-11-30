@@ -229,7 +229,7 @@ const ESGC_BASE = (() => {
           <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="bs-imp">Importar ${FILA.length} documento(s)</button><button type="button" class="btn ghost" id="bs-limpa">Limpar lista</button></div>` : ""}`)}
       ${ESGC.card(`Documentos necessários · ${pr.ok} de ${pr.n} (${pr.pct}%)${pr.obrPend ? ` · <span style="color:var(--warn)">${pr.obrPend} obrigatório(s) pendente(s)</span>` : ""}`, `<div class="prog" style="height:8px"><i style="width:${pr.pct}%"></i></div>
         <div class="bs-niv">Obrigatórios</div><ul class="bs-docs">${obr.map(linha).join("")}</ul><details><summary class="bs-niv" style="cursor:pointer">Complementares (${outros.filter(x => st(x.id) === "rec").length} de ${outros.length} recebidos)</summary><ul class="bs-docs">${outros.map(linha).join("")}</ul></details>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="bs-docab">Lista completa (situação, links, PDF para a empresa)</button></div>`, "Financeiros (balancete, balanço e DRE, ECD, ECF) vão direto para a leitura automática do Financeiro e valuation, na flag G.")}`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="bs-docab">Lista completa (situação, links, PDF para a empresa)</button>${window.ESGC_IA ? `<button type="button" class="btn sm primary" id="bs-ia">${ESGC_IA.pendentes().length ? `Ler os ${ESGC_IA.pendentes().length} importado(s) com a IA` : "Leitura pela IA"}</button>` : ""}</div>`, "Financeiros (balancete, balanço e DRE, ECD, ECF) vão direto para a leitura automática do Financeiro e valuation, na flag G.")}`;
     const fi = $("#bs-files", c), drop = $("#bs-drop", c);
     const add = async fs => { for (const f of fs){ const r = await identificar(f); FILA.push({file: f, ...r}); } render(h); };
     if (fi) fi.onchange = () => add([...fi.files]);
@@ -238,7 +238,7 @@ const ESGC_BASE = (() => {
     $$("[data-bsfx]", c).forEach(b => b.onclick = () => { FILA.splice(+b.dataset.bsfx, 1); render(h); });
     const q = (id, f) => { const x = $(id, c); if (x) x.onclick = f; };
     q("#bs-limpa", () => { FILA = []; render(h); });
-    q("#bs-docab", () => ESGC.ir("documentos"));
+    q("#bs-docab", () => ESGC.ir("documentos")); q("#bs-ia", () => ESGC.ir("ia_docs"));
     q("#bs-imp", async () => { const sem = FILA.filter(f => !f.id); if (sem.length){ toast(`Escolha o tipo de ${sem.length} arquivo(s) antes de importar`); return; }
       const b = $("#bs-imp", c); b.disabled = true; b.textContent = "Importando…"; let n = 0, grandes = 0; const por = {};
       FILA.forEach(f => (por[f.id] = por[f.id] || []).push(f.file));
@@ -246,6 +246,7 @@ const ESGC_BASE = (() => {
         if (x && x.fin && typeof ESGC_FIN !== "undefined" && ESGC_FIN){ const r = await ESGC_FIN.importar(fs).catch(() => ({ok: false})); if (r && r.ok){ await ESGC_DOCS.salva(id, {st: "rec", nome: nomes}); n += fs.length; } else toast(`Não foi possível ler ${fs[0].name} como demonstração financeira`); continue; }
         let url = ant.url || ""; for (const f of fs){ if (!Store.db && f.size > 1.5e6){ grandes++; continue; } try{ url = (await Store.upload(f, {nome: f.name, natureza: "esg"})).url; }catch(e){} }
         await ESGC_DOCS.salva(id, {st: "rec", nome: nomes, ...(url ? {url} : {})}); n += fs.length; }
+      if (window.ESGC_IA) ESGC_IA.guardar(FILA.map(f => ({nome: f.file.name, blob: f.file})));
       FILA = []; toast(`${n} documento(s) importado(s)${grandes ? ` · ${grandes} acima de 1,5 MB registrado(s) só pelo nome no modo local` : ""}`); render(h); }); }
 
   /* 4 · matriz de pontuação e de risco + o que já foi gerado nas outras flags */

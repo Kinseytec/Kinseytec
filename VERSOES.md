@@ -1,5 +1,17 @@
 # Registro de versões
 
+## v3.58 — 2026-11-30 · IA lê os documentos e escreve o rascunho do relatório
+
+- **Leitura pela IA** (flag Base): lê PDF com texto, Word, Excel e TXT/CSV/XML (os importados na Base, os escolhidos ou os já
+  anexados) e sugere respostas das perguntas do nível da empresa, indicadores e dados do imóvel (matrícula, proprietário, área,
+  ônus, CAR), sempre com o trecho que comprova; o consultor revisa e aplica (a resposta guarda fonte e evidência para o auditor).
+  Alerta quando a área da matrícula diverge do projeto de carbono ou do mapa; ônus na matrícula marca a pergunta de anuência.
+  Sem IA: regras por palavras-chave (licença, MTR/CDF, PGR, LGPD, código de conduta, integridade, auditoria, matrícula, área, ônus, CAR).
+- **Textos do relatório (IA)** (flag Relatórios): rascunho da mensagem da administração e da gestão de cada tema material
+  (GRI 3-3) a partir das respostas, evidências, red flags e indicadores; editável; só o aprovado entra no relatório (a mensagem
+  aprovada preenche o campo da mensagem da administração). Sem IA: modelo montado com os mesmos dados.
+- Função assistente aceita documento longo (até 150 mil caracteres) e pedido avulso, com esforço maior nesse modo.
+
 ## v3.57 — 2026-11-30 · Crédito de carbono: neutralização, viabilidade, mapa da área (INPE), dossiê, contrato, registro e SBCE
 
 - **Neutralização e viabilidade** (flag Carbono): emissões do inventário (escopos à escolha) × créditos dos projetos;

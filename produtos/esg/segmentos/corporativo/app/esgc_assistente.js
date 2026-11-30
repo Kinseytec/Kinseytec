@@ -135,6 +135,17 @@ LIMITES: o sistema faz pré-análise automática; não substitui a asseguração
         body:has(#v-orbita.alvo-aberto:not([hidden])) #ka-fab{display:none}}`;
     document.head.appendChild(st); }
   if (document.body) montar(); else document.addEventListener("DOMContentLoaded", montar);
-  return {perguntar, contexto, faq: doFaq, MANUAL, escolher: () => escolher()};
+  /* pedido avulso à IA (leitura de documentos, textos do relatório): devolve texto, objeto JSON ou null (sem IA) */
+  const jsonDe = t => { const s = String(t || "").trim(); try{ return JSON.parse(s); }catch(e){} const m = s.match(/```(?:json)?\s*([\s\S]*?)```/); if (m){ try{ return JSON.parse(m[1]); }catch(e){} }
+    const i = s.search(/[\[{]/), j = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]")); if (i >= 0 && j > i){ try{ return JSON.parse(s.slice(i, j + 1)); }catch(e){} } return null; };
+  async function ia(instrucao, documento = "", json = false){ const m = await escolher(); if (m === "manual") return null;
+    if (m === "pagina"){ const entrada = documento ? `${instrucao}\n\nDOCUMENTO:\n${documento}` : instrucao;
+      try{ if (json && escolher.s.json) return await escolher.s.json(entrada, {cache: false}); const {text} = await escolher.s(entrada, {cache: false}); return json ? jsonDe(text) : text; }
+      catch(e){ if (e && ["not_granted", "sampling_disabled", "not_declared", "capability_disabled", "capability_removed"].includes(e.code)) motor = "manual"; return null; } }
+    try{ const fn = firebase.app().functions("southamerica-east1").httpsCallable("assistente", {timeout: 120000});
+      const r = await fn({manual: "Você é a assistente de IA do KinseyTec – ESG (Kinsey BR). Responda em português do Brasil e siga exatamente o formato pedido.", contexto: "", documento: documento || "", pergunta: instrucao});
+      const t = String(r.data?.texto || ""); return json ? jsonDe(t) : t; }
+    catch(e){ if (/failed-precondition|not-found|unimplemented/.test((e && e.code) || "")) motor = "manual"; return null; } }
+  return {perguntar, contexto, faq: doFaq, MANUAL, escolher: () => escolher(), ia};
 })();
 window.ESGC_ASSIST = ESGC_ASSIST;

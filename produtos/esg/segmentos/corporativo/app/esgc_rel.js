@@ -78,6 +78,7 @@
       P.para(pme ? "Avaliação simplificada (VSME): uma nota de 0 a 5 para o impacto da empresa nas pessoas e no meio ambiente e outra para o efeito financeiro na empresa." : "Dupla materialidade: impacto (GRI 3 e ESRS 1: escala, alcance, irremediabilidade e probabilidade) e financeira (IFRS S1: probabilidade × magnitude do efeito em caixa, financiamento ou custo de capital, por horizonte). Lista longa a partir do SASB do setor, GRI, ESRS, IFRS S2 e evidências da cadeia; consulta às partes interessadas.", {size: 9});
       P.table([{t: "Tema", w: .36}, {t: "Impacto", w: .1}, {t: "Financeira", w: .11}, {t: "Lente", w: .2}, {t: "Material", w: .23}], MAT.map(t => [{t: t.nome, b: t.material}, fmt(t.impacto, 1), fmt(t.fin, 1), t.lente, {t: t.material ? `Sim · ${t.quadrante}` : "Não", b: t.material, c: t.material ? VERM : MUT}]), {size: 7.8});
       const v = ESGC.doc("esg_mat").validacao; P.para(v?.em ? `Validada pela administração em ${new Date(v.em).toLocaleDateString("pt-BR")}${v.ata ? ` (${v.ata})` : ""}.` : "Matriz ainda não validada pela administração.", {size: 8.5, color: MUT});
+      if (window.ESGC_IA) ESGC_IA.temas(P);   /* gestão dos temas materiais aprovada (GRI 3-3) */
       if (pme){
         /* VSME: blocos */
         H("Informações gerais e práticas (B1, B2)"); blocoReq(req(/^Base$/));
