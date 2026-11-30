@@ -102,6 +102,38 @@ window.RT_BASE = (() => {
       perg:["A política de preço de vocês varia por estado? Quem define essa tabela?", "Existe centro de distribuição posicionado por razão fiscal?", "Quanto do resultado depende de benefício estadual hoje?"],
       gancho:"O que costuma abrir o jogo é simular duas ou três rotas comerciais reais, do jeito que vocês vendem hoje, no modelo atual e no novo.",
       produto:"diag_preco", emp:[["Martins Atacado","MG"],["Grupo Mateus","MA"],["Assaí Atacadista","SP"],["Profarma","RJ"],["Atacadão (Carrefour Brasil)","SP"]]},
+    /* distribuição segregada pela classe do CNAE (4 dígitos): o efeito muda muito conforme o produto */
+    {id:"atacfarma", n:"Distribuição de medicamentos e produtos de saúde", cn:[[46,46]], cn4:[[4644,4645]], perfil:"Atacado e distribuição", tend:"misto", prio:"alta", trat:"r60",
+      d:{c:84, icms:12, iss:0, ipi:0, b2b:95, tipo:"icms"},
+      reduz:["Medicamentos e dispositivos de saúde com redução de 60% e parte dos medicamentos com alíquota zero (lista da LC 214/2025)", "Crédito amplo sobre frete, armazenagem e estrutura logística", "Fim da substituição tributária do ICMS simplifica o preço"],
+      aumenta:["Hoje PIS/Cofins de boa parte dos medicamentos é monofásico (concentrado na indústria): no modelo novo cada elo recolhe sobre o que agrega", "Benefícios estaduais de distribuição extintos entre 2029 e 2032", "Classificação item a item (zero, 60% ou geral) decide a margem"],
+      controles:["Cadastro de produtos com a classificação da reforma (zero, redução de 60%, geral)", "Comparação do PIS/Cofins monofásico de hoje com a CBS de cada elo", "Preço máximo ao consumidor (CMED) × tributo por fora"],
+      perg:["Qual parte das vendas é de medicamentos da lista de alíquota zero?", "A empresa tem benefício de ICMS hoje?", "Como a tabela CMED será ajustada ao tributo por fora?"],
+      gancho:"Na distribuição de medicamentos, a classificação de cada item define tudo: vale simular o mix real de produtos.", produto:"diag_preco", emp:[]},
+    {id:"atacbeb", n:"Distribuição de bebidas", cn:[[46,46]], cn4:[[4635,4635]], perfil:"Atacado e distribuição", tend:"aumento", prio:"alta", trat:"geral",
+      d:{c:80, icms:18, iss:0, ipi:0, b2b:80, tipo:"icms"},
+      reduz:["Crédito amplo sobre frete, armazenagem e frota", "Fim da substituição tributária do ICMS"],
+      aumenta:["Imposto Seletivo sobre bebidas alcoólicas e açucaradas, cobrado na indústria ou na importação, entra no custo de compra sem crédito", "Hoje o PIS/Cofins de bebidas frias é concentrado na indústria: no modelo novo o distribuidor recolhe CBS sobre o que agrega", "Tributação no destino encerra vantagens de origem"],
+      controles:["Custo de compra com o Imposto Seletivo destacado", "Preço por UF de destino", "Mix entre bebidas com e sem Imposto Seletivo"],
+      perg:["Qual parte das vendas é de bebidas alcoólicas ou açucaradas?", "Os preços de compra já trazem simulação do Imposto Seletivo?", "Há benefício de ICMS na operação?"],
+      gancho:"Na distribuição de bebidas, o Imposto Seletivo pesa no custo de compra: vale simular o preço de venda por linha de produto.", produto:"diag_preco", emp:[]},
+    {id:"atacalim", n:"Distribuição de alimentos", cn:[[46,46]], cn4:[[4631,4634],[4636,4639]], perfil:"Atacado e distribuição", tend:"aumento", prio:"alta", trat:"geral",
+      d:{c:80, icms:12, iss:0, ipi:0, b2b:85, tipo:"icms"},
+      reduz:["Cesta básica nacional com alíquota zero e alimentos com redução de 60% (o efeito depende do mix)", "Crédito amplo sobre frete, armazenagem e estrutura logística"],
+      aumenta:["Benefícios de ICMS da distribuição (atacadistas) extintos entre 2029 e 2032", "Tributação no destino encerra a vantagem do estado de origem", "Compras de optantes do Simples geram crédito limitado"],
+      controles:["Mix de produtos por tratamento (zero, 60%, geral)", "Benefício de ICMS atual e data de fim", "Rotas comerciais reais no modelo atual e no novo"],
+      perg:["Quanto do resultado depende de benefício estadual hoje?", "Qual parte do mix é cesta básica?", "Existe centro de distribuição posicionado por razão fiscal?"],
+      gancho:"Na distribuição de alimentos, o fim do benefício de ICMS e o mix da cesta básica decidem o resultado.", produto:"diag_preco", emp:[]},
+    {id:"ataccomb", n:"Distribuição de combustíveis", cn:[[46,46]], cn4:[[4681,4682]], perfil:"Atacado e distribuição", tend:"misto", prio:"media", trat:"comb",
+      d:{c:90, icms:17, iss:0, ipi:0, b2b:70, tipo:"icms"},
+      reduz:["Regime específico monofásico, com alíquota por unidade (litro)", "Fim de parte do contencioso de créditos"],
+      aumenta:["Margem depende da alíquota por unidade fixada para cada combustível", "Controles de volume e de origem mais rígidos"],
+      controles:["Volumes por produto e alíquota por unidade", "Créditos de transição de PIS/Cofins e ICMS"], perg:["Quais combustíveis representam a maior parte do volume?"], gancho:"Em combustíveis, a alíquota é por litro: o efeito sai do volume, não do preço.", produto:"diag", emp:[]},
+    {id:"atacagro", n:"Distribuição de insumos agropecuários", cn:[[46,46]], cn4:[[4683,4683],[4623,4623]], perfil:"Atacado e distribuição", tend:"misto", prio:"media", trat:"r60",
+      d:{c:85, icms:4, iss:0, ipi:0, b2b:90, tipo:"icms"},
+      reduz:["Insumos agropecuários com redução de 60%", "Crédito amplo sobre frete e armazenagem"],
+      aumenta:["Hoje muitos insumos têm alíquota zero ou isenção: comparar item a item", "Produtor rural pode optar por não ser contribuinte, limitando o crédito do comprador"],
+      controles:["Cadastro de insumos com o tratamento da reforma", "Clientes produtores rurais contribuintes × não contribuintes"], perg:["Qual parte das vendas é para produtor rural pessoa física?"], gancho:"Na revenda de insumos, a situação do produtor rural cliente muda o preço.", produto:"diag", emp:[]},
     {id:"var", n:"Varejo", cn:[[47,47]], perfil:"Atacado e distribuição", tend:"misto", prio:"media", trat:"geral",
       d:{c:70, icms:15, iss:0, ipi:0, b2b:5, tipo:"icms"},
       reduz:["Crédito amplo sobre aluguel, energia, marketing e tecnologia", "Fim da substituição tributária e do diferencial de alíquota", "Simplificação da apuração em redes com várias UFs"],
@@ -346,7 +378,9 @@ window.RT_BASE = (() => {
   const SEG_CAD = {Agro:"agro", Alimentos:"alim", Industrial:"ind", Varejo:"var", Energia:"ener", Saúde:"saude", Construção:"constr", Tecnologia:"serv", Serviços:"serv", Educação:"edu", Logística:"log"};
   function segDe(s){ const cn = +(String(s?.receita?.cnae || s?.cnae || "").replace(/\D/g, "").padStart(7, "0").slice(0, 2)) || 0;
     /* faixa mais específica do CNAE (ex.: 29 automotivo antes de 12–33 indústria); fora dos 20, "Outros setores" */
-    if (cn){ let m = null, w = 99; SEG.forEach(x => x.cn.forEach(([a, b]) => { if (cn >= a && cn <= b && b - a < w){ w = b - a; m = x; } })); return m || SEG.find(x => x.id === "outros"); }
+    const c4 = +(String(s?.receita?.cnae || s?.cnae || "").replace(/\D/g, "").padStart(7, "0").slice(0, 4)) || 0;
+    if (c4){ let m = null, w = 9999; SEG.forEach(x => (x.cn4 || []).forEach(([a, b]) => { if (c4 >= a && c4 <= b && b - a < w){ w = b - a; m = x; } })); if (m) return m; }
+    if (cn){ let m = null, w = 99; SEG.forEach(x => !x.cn4 && x.cn.forEach(([a, b]) => { if (cn >= a && cn <= b && b - a < w){ w = b - a; m = x; } })); return m || SEG.find(x => x.id === "outros"); }
     const k = SEG_CAD[s?.perfil?.segmento || s?.segmento]; return SEG.find(x => x.id === k) || SEG.find(x => x.id === "outros"); }
   /* segmentos pelo CNAE principal e pelos secundários (Receita Federal ou cadastro) */
   function segsDe(e){ const rf = e?.rf || e?.receita || {}, prin = rf.cnae || e?.cnae || "", sec = [...(rf.cnaesSec || []), ...(e?.cnaesSec || [])];

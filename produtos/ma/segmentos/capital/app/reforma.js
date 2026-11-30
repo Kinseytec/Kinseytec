@@ -38,7 +38,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
   function params(e){ const P = parP(e), seg = B.SEG.find(x => x.id === P.seg) || B.segDe(e), d = seg.d, b = base(e), reg = regimeDe(e), uf = String(e.uf || e.receita?.uf || "").toUpperCase();
     const v = (k, def) => num(P[k], def);
     return {seg, reg, uf, b, trat:P.trat && B.TRAT[P.trat] ? P.trat : seg.trat, tipo:P.tipo || d.tipo,
-      icms:v("icms", d.icms) / 100, iss:v("iss", d.iss) / 100, ipi:v("ipi", d.ipi) / 100, is:v("is", 0) / 100,
+      icms:v("icms", d.icms) / 100, iss:v("iss", d.iss) / 100, ipi:v("ipi", d.ipi) / 100, is:v("is", d.is || 0) / 100,
       c:v("c", b.cCalc != null ? Math.round(b.cCalc * 100) : d.c) / 100, cFonte:P.c != null && P.c !== "" ? "informado" : b.cCalc != null ? "balancete" : "médio do segmento",
       b2b:v("b2b", d.b2b) / 100, repB2B:v("repB2B", 90) / 100, repB2C:v("repB2C", 50) / 100, benef:v("benef", 0) / 100,
       saldoIcms:v("saldoIcms", 0) * 1e6, saldoPc:v("saldoPc", 0) * 1e6, das:v("das", 6) / 100, zfm:P.zfm ? P.zfm === "sim" : uf === "AM",
