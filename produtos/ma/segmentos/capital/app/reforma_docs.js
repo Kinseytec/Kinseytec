@@ -53,7 +53,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
   function contabil(o, t){ try{ const m = (o.multi || []).slice(-1)[0]; if (!m) return null; const ini = m.periodo?.ini || o.ini, fim = m.periodo?.fim || o.fim;
       const meses = ini && fim ? Math.max(1, (new Date(fim) - new Date(ini)) / 2.6e9 | 0) : 12, K = KT_DD.calc({contas:m.contas, meses:Math.min(12, Math.round(meses)) || 12});
       const f0010 = (t.match(/^\|0010\|([^\r\n]*)/m) || [])[1]; const forma = f0010 ? FORMA[f0010.split("|")[3]] : "";
-      return {fonte:o.formato || "SPED", ini, fim, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, regime:forma || "", ...(window.KT_RTGIRO ? {bal:KT_RTGIRO.itens(K)} : {})}; }catch(e){ console.warn(e); return null; } }
+      return {fonte:o.formato || "SPED", ini, fim, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, lair:K.lair, ir:K.ir, regime:forma || "", ...(window.KT_RTGIRO ? {bal:KT_RTGIRO.itens(K)} : {})}; }catch(e){ console.warn(e); return null; } }
   async function processar(files, x, onProg){ const e = x.e, docs = [], fiscais = [], patch = {}, contratos = [], tg = x.k === "t";
     const emp = tg ? {...e, fiscal:e.rt?.fiscal} : e; let fiscal = null, planilhas = [], sinais = {}, P = {};
     const arqs = []; for (const f of files){ if (/\.zip$/i.test(f.name)){ const z = await IMP.unzip(await f.arrayBuffer());
@@ -66,6 +66,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
         if (/\.xml$/.test(n)){ fiscais.push(f); continue; }
         if (/\.txt$/.test(n)){ const t = await texto(f, buf), h = t.slice(0, 300);
           if (/^﻿?\|0000\|LEC[DF]\|/m.test(h)){ const o = KT_SPED[/LECD/.test(h) ? "ecd" : "ecf"](t), c = o ? contabil(o, t) : null, cat = /LECD/.test(h) ? "ecd" : "ecf";
+            if (/LECF/.test(h) && window.KT_RTIRPJ){ const la = KT_RTIRPJ.lerLalur(t); if (la){ const an = la.ano || +String(c?.fim || "").slice(0, 4) || null; if (an){ patch.lalur = {...((tg ? e.rt?.lalur : e.lalur) || {}), ...(patch.lalur || {}), [an]:la}; docs.push({nome:f.name + " (LALUR/LACS)", cat:"ecf", tipo:"LALUR e LACS da ECF (partes A e B)", rel:"essencial", resumo:`${an}: adições ${KT_DD.mi(la.irpj.ad)} · exclusões ${KT_DD.mi(la.irpj.ex)} · prejuízo ${KT_DD.mi(la.prejIrpj)}`}); } } }
             if (c){ patch.contabil = c; if (c.regime && !/arbitrado|imune|isenta/i.test(c.regime)) P.regime = c.regime; }
             docs.push({nome:f.name, cat, tipo:cat === "ecd" ? "ECD (SPED Contábil)" : "ECF", rel:REL_DE(cat), periodo:c ? `${c.ini || ""} a ${c.fim || ""}` : "", resumo:c ? `receita bruta ${KT_DD.mi(c.recBruta)} · EBITDA ${KT_DD.mi(c.ebitda)} · lucro ${KT_DD.mi(c.ll)}${c.regime ? " · " + c.regime : ""}` : "lido sem balanço reconhecível"}); continue; }
           if (/^﻿?\|0000\|/.test(h)){ fiscais.push(f); continue; }
@@ -97,7 +98,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     return {patch, n:docs.length}; }
   /* balanço ou balancete em Excel/PDF (leitor de balancetes da Due Diligence) → receita, EBITDA e lucro */
   function balanco(rows, nome){ try{ const contas = KT_DD.lerTabela(rows); if (!contas || contas.length < 5) return null; const K = KT_DD.calc({contas, meses:12}); if (!(K.recBruta > 0) && !(K.AT > 0)) return null;
-      return {fonte:`Balanço/balancete (${nome})`, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, ativo:K.AT, regime:"", ...(window.KT_RTGIRO ? {bal:KT_RTGIRO.itens(K)} : {})}; }catch(e){ return null; } }
+      return {fonte:`Balanço/balancete (${nome})`, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, lair:K.lair, ir:K.ir, ativo:K.AT, regime:"", ...(window.KT_RTGIRO ? {bal:KT_RTGIRO.itens(K)} : {})}; }catch(e){ return null; } }
   const REL_DE = cat => (LISTA.find(l => l[0] === cat) || [, , "complementar"])[2];
   function resumoTexto(nome, cat, t, sinais, P){ const x = nrm(t), d = {nome, cat, tipo:NOME[cat] || "Outro documento", rel:REL_DE(cat)};
     if (cat === "contrato_social"){ const cap = (t.match(/capital social[^\d]{0,40}R?\$?\s*([\d.,]+)/i) || [])[1], soc = (x.match(/socio/g) || []).length; d.resumo = `${cap ? "capital R$ " + cap + " · " : ""}${soc} menção(ões) a sócios`; if (/holding|participacoes/.test(x)) sinais.multi = true; }

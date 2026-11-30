@@ -10,7 +10,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
   const miP = R_.miP, pP = (v, d = 1) => v == null || !isFinite(v) ? "-" : fmt(v * 100, d) + "%";
   const NIV = {oportunidade:"var(--ok)", risco:"var(--warn)", erro:"var(--bad)"};
   const parP = e => (e.nivel ? e.rt?.p : e.p) || {};
-  /* capital de giro do split payment: o mesmo número da aba 7 (simulação), para o dossiê e a tela baterem */
+  /* capital de giro do split payment: o mesmo número da aba Split payment (simulação), para o dossiê e a tela baterem */
   const giroSp = (e, R) => { try{ return KT_RTSP.calcular(e, R || R_.simular(e)).a33.giro; }catch(_){ return 0; } };
   const fisc = e => e.nivel ? e.rt?.fiscal : e.fiscal;
   const comFiscal = e => e.nivel ? {...e, fiscal:e.rt?.fiscal} : e;
@@ -63,7 +63,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     const linhas = X ? [["PIS/Cofins", X.atual.pc, 0], ["ICMS", X.atual.icms, 0], ["ISS", X.atual.iss, 0], ["IPI", X.atual.ipi, 0], ["CBS", 0, Math.max(0, X.novo.cbs)], ["IBS", 0, Math.max(0, X.novo.ibs)], ["Imposto Seletivo", 0, X.novo.is]] : [];
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3 style="margin:0">Como é hoje e como ficará</h3>
       ${X ? `<div class="tbl"><table><thead><tr><th>Tributo</th><th class="dd-num">Hoje (ano)</th><th class="dd-num">2033 (ano)</th></tr></thead><tbody>${linhas.map(([t, a, b]) => `<tr><td>${t}</td><td class="dd-num">${a ? mi(a * fa) : "—"}</td><td class="dd-num">${b ? mi(b * fa) : "—"}</td></tr>`).join("")}<tr><td><b>Total líquido</b></td><td class="dd-num"><b>${mi(X.atual.total * fa)}</b> <span class="sub">(${pcs(X.cargaAt)})</span></td><td class="dd-num"><b>${mi(X.novo.liq * fa)}</b> <span class="sub">(${pcs(X.cargaNova)})</span></td></tr></tbody></table></div>
-        <p class="sub" style="margin:0;font-size:12px">${X.atual.st ? `ICMS-ST retido nas vendas (${mi(X.atual.st * fa)} no ano) não entra na carga da empresa e deixa de existir. ` : ""}Split payment (simulação, regras em regulamentação): o tributo das vendas é separado no recebimento; a empresa perde o prazo entre receber e recolher, o que pediria <b>${mi(giroSp(e, R))}</b> de capital de giro em 2033 (aba 7).</p>` : `<p class="sub" style="margin:0">Sem documentos fiscais: valores pela simulação com parâmetros ${R.p.b.rb != null ? "do balancete" : "médios do segmento"}.</p>`}
+        <p class="sub" style="margin:0;font-size:12px">${X.atual.st ? `ICMS-ST retido nas vendas (${mi(X.atual.st * fa)} no ano) não entra na carga da empresa e deixa de existir. ` : ""}Split payment (simulação, regras em regulamentação): o tributo das vendas é separado no recebimento; a empresa perde o prazo entre receber e recolher, o que pediria <b>${mi(giroSp(e, R))}</b> de capital de giro em 2033 (aba Split payment).</p>` : `<p class="sub" style="margin:0">Sem documentos fiscais: valores pela simulação com parâmetros ${R.p.b.rb != null ? "do balancete" : "médios do segmento"}.</p>`}
       ${R_.kpis(R)}${R_.grafico(R)}${R_.tabelaAnos(R)}</div>`; }
 
   /* ---------- passo a passo até 2033 ---------- */
@@ -130,7 +130,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     if (window.KT_RTTP){ sec("Preços de transferência e a reforma"); KT_RTTP.resumo().forEach(t => par("• " + t, {size:9})); par("Explicativo, sem cálculo; detalhes e fontes na aba Preços de transferência.", {size:8}); }
     sec("Impactos econômicos e financeiros");
     tab(P, ["Impacto", "Valor", "Como foi calculado"], [["Carga sobre consumo (2033)", R_.ppP(R.dc2033), `${pcs(R.atual)} -> ${pcs(R.fim.c)} da receita`], ["EBITDA por ano (2033)", miP(R.de2033), `variação de carga × receita × (1 - repasse de ${pcs(R.rep, 0)})`],
-      ["Valor da empresa", miP(R.dEV), `valor presente até 2033 e perpetuidade (${R.x.fonte})`], ...(X && window.KT_RTSP?.noDossie(e) ? [["Capital de giro (split payment, simulação)", miP(-giroSp(e, R)), "simulação da aba 7: prazo de recebimento × prazo de recolhimento de hoje (2033)"]] : []),
+      ["Valor da empresa", miP(R.dEV), `valor presente até 2033 e perpetuidade (${R.x.fonte})`], ...(X && window.KT_RTSP?.noDossie(e) ? [["Capital de giro (split payment, simulação)", miP(-giroSp(e, R)), "simulação da aba Split payment: prazo de recebimento × prazo de recolhimento de hoje (2033)"]] : []),
       ...(R.hIcms + R.hPc > 0 ? [["Deságio dos saldos credores", miP(-(R.hIcms + R.hPc)), "valor presente do ressarcimento"]] : [])], [.3, .18, .52]);
     rr.tab(P, ["Ano", "Carga", "Variação", "EBITDA"], R.anos.map(a => [String(a.y), pcs(a.c), R_.ppP(a.dc), miP(a.de)]), [.25, .25, .25, .25]);
     sec("Passo a passo até 2033"); tab(P, ["Quando", "Área", "Ação"], passos(e, X, R, ct), [.18, .17, .65]);

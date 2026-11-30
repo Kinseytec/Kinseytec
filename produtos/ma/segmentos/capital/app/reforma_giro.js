@@ -164,13 +164,13 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
     return `<div class="card" style="display:flex;flex-direction:column;gap:8px${titulo ? "" : ";margin-top:14px"}" data-rtgdocs><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><div class="eyebrow">${titulo ? "Base do split payment" : "Documentos para a análise do split"}</div><h3 style="margin:2px 0 0">${titulo || "Documentos do split payment"} <span class="sub" style="font-size:12px;font-weight:600">${ok} de ${L.length}</span></h3></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-rtg-mail="${esc(mail)}">Enviar por e-mail</button><button type="button" class="btn sm" data-rtg-copiar>Copiar para WhatsApp</button><button type="button" class="btn sm" data-rtg-wa="${esc(tel)}">Abrir no WhatsApp</button></div></div>
       <ul class="rt-l" style="font-size:12.5px;list-style:none;padding-left:0">${L.map(d => `<li style="display:flex;gap:8px;align-items:flex-start"><span style="color:${d.ok ? "var(--ok)" : d.ess ? "var(--warn)" : "var(--muted)"};font-weight:700;min-width:16px">${d.ok ? "✓" : "○"}</span><span><b>${esc(d.n)}</b>${d.ess ? ' <span class="sub" style="font-size:11px">essencial</span>' : ""}<br><span class="sub">${esc(d.u)}</span></span></li>`).join("")}</ul>
-      <p class="sub" style="margin:0;font-size:11.5px">Importe pela aba 10 da ficha (vários arquivos de uma vez, inclusive .zip): extratos OFX/CSV entram direto na análise; os demais são reconhecidos pelo nome do arquivo. O pedido enviado lista só o que falta.</p></div>`; }
+      <p class="sub" style="margin:0;font-size:11.5px">Importe pela aba Documentos e perguntas da ficha (vários arquivos de uma vez, inclusive .zip): extratos OFX/CSV entram direto na análise; os demais são reconhecidos pelo nome do arquivo. O pedido enviado lista só o que falta.</p></div>`; }
   function bindDocs(h, x){ $$("[data-rtgdocs]", h).forEach(c => { const t = () => textoPedido(x.e, true);
     const m = $("[data-rtg-mail]", c); if (m) m.onclick = () => { location.href = `mailto:${encodeURIComponent(m.dataset.rtgMail || "")}?subject=${encodeURIComponent(`Documentos para a análise do split payment · ${x.e.nome || ""}`)}&body=${encodeURIComponent(t())}`; };
     const cp = $("[data-rtg-copiar]", c); if (cp) cp.onclick = async () => { try{ await navigator.clipboard.writeText(t()); toast("Lista copiada: cole no WhatsApp"); }catch(er){ prompt("Copie a lista:", t()); } };
     const w = $("[data-rtg-wa]", c); if (w) w.onclick = () => window.open(`https://wa.me/${w.dataset.rtgWa ? (w.dataset.rtgWa.length <= 11 ? "55" : "") + w.dataset.rtgWa : ""}?text=${encodeURIComponent(t())}`, "_blank", "noopener"); }); }
 
-  /* ---------- tela (dentro da aba 7) ---------- */
+  /* ---------- tela (dentro da aba Split payment) ---------- */
   const tb = (h, L) => `<div class="tbl"><table><thead><tr>${h.map((x, i) => `<th${i ? ' class="dd-num"' : ""}>${x}</th>`).join("")}</tr></thead><tbody>${L.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="dd-num"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   const kp = (l, v, s, c) => `<div class="dd-k"><span>${l}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
   function graf(G){ const L = G.anos, W = 560, H = 190, mx = Math.max(...L.map(a => Math.abs(a.giro)), 1) * 1.2, bw = W / L.length, y0 = H / 2 - 6, y = v => y0 - v / mx * (H / 2 - 30);
@@ -179,7 +179,7 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
         return `<rect x="${cx - bw * .3}" y="${top}" width="${bw * .6}" height="${hh}" rx="2" fill="${c}"><title>${a.y}: ${mi(a.giro)}</title></rect>${Math.abs(a.giro) > 0 ? `<text x="${cx}" y="${a.giro > 0 ? top - 5 : top + hh + 13}" text-anchor="middle" font-size="10.5" fill="currentColor">${mi(a.giro)}</text>` : ""}<text x="${cx}" y="${H - 4}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".75">${a.y}</text>`; }).join("")}<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="currentColor" stroke-opacity=".35"/></svg>`; }
   function view(x, ed){ const e = x.e, R = x.R || R_.simular(e), G = projetar(e, R), A = analisar(e, R), b = G.b, cor = v => v > 0 ? "var(--bad)" : "var(--ok)";
     const bal = `<div class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div><div class="eyebrow">Balanço e capital de giro · ${esc(G.fonteBal)}</div><h3 style="margin:2px 0 0">Evolução do capital de giro e do balanço com o split payment</h3></div>
-      ${b ? "" : `<div class="banner">Sem balanço importado: prazos pelo perfil do segmento. Importe a ECD ou o balanço (aba 1) para usar os prazos reais da empresa.</div>`}
+      ${b ? "" : `<div class="banner">Sem balanço importado: prazos pelo perfil do segmento. Importe a ECD ou o balanço (aba Documentos e perguntas) para usar os prazos reais da empresa.</div>`}
       <div class="dd-kpis">${kp("Prazos (dias)", `${fmD(G.pmr)} · ${fmD(G.pme)} · ${fmD(G.pmp)}`, "recebimento · estoque · fornecedores")}${kp("NCG hoje", mi(G.anos[0].ncgSem), `${pcs(div(G.anos[0].ncgSem, G.rb), 1)} da receita`)}${kp("NCG em 2033 com split", mi(G.a33.ncgCom), `${G.a33.giro >= 0 ? "+" : ""}${mi(G.a33.giro)} pelo split`, cor(G.a33.giro))}${kp("Efeito no valor da empresa", mi(G.vpGiro), `split, valor presente (${esc(G.x.fonte)})`, cor(-G.vpGiro))}</div>
       ${graf(G)}
       ${tb(["Balanço de capital de giro (R$)", ...G.anos.map(a => a.base ? `${a.y} (base)` : a.y)], [
@@ -253,16 +253,16 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
       ["Prazo médio de recebimento (dias)", In(G.pmr), P.pmrFonte],                                     /* 7 */
       ["Prazo médio de estocagem (dias)", In(G.pme), G.b ? G.fonteBal : "sem balanço"],                 /* 8 */
       ["Prazo médio de pagamento (dias)", In(G.pmp), G.b ? G.fonteBal : "sem balanço"],                 /* 9 */
-      ["Prazo de recolhimento hoje (dias)", In(P.recolh), "aba 7 (padrão 40)"],                         /* 10 */
-      ["Vendas por meio alcançado pelo split", Ip(P.elet), P.eletFonte || "aba 7"],                     /* 11 */
+      ["Prazo de recolhimento hoje (dias)", In(P.recolh), "aba Split payment (padrão 40)"],                         /* 10 */
+      ["Vendas por meio alcançado pelo split", Ip(P.elet), P.eletFonte || "aba Split payment"],                     /* 11 */
       ["Tributos a recolher / receita", Ip(div(G.anos[0].trib, G.rb)), G.b ? G.fonteBal : "padrão 2%"], /* 12 */
       ["Outros ativos operacionais / receita", Ip(div(G.anos[0].outAC, G.rb)), G.b ? G.fonteBal : "—"], /* 13 */
       ["Outros passivos operacionais / receita", Ip(div(G.anos[0].outPC, G.rb)), G.b ? G.fonteBal : "—"], /* 14 */
       ["Custo do capital (a.a.)", Ip(P.taxa), "Selic + 3 p.p. ou informado"],                          /* 15 */
       ["Taxa real de desconto (valuation)", Ip(G.x.wr), G.x.fonte],                                     /* 16 */
       ["Dívida líquida na base", In(G.anos[0].dl0), G.b ? G.fonteBal : "—"],                            /* 17 */
-      ["Cenário de retenção", P.cen === "cheia" ? "cheia" : "líquida", "aba 7"],                         /* 18 */
-      ["Dias até a devolução dos créditos (cenário cheio)", In(P.dev), "aba 7"]];                       /* 19 */
+      ["Cenário de retenção", P.cen === "cheia" ? "cheia" : "líquida", "aba Split payment"],                         /* 18 */
+      ["Dias até a devolução dos créditos (cenário cheio)", In(P.dev), "aba Split payment"]];                       /* 19 */
     const r = k => `'${PR}'!$B$${k}`;
     /* Fluxos: tributo destacado, créditos e líquido por ano (do cálculo da reforma) */
     const fl = [[T("Imposto separado no pagamento, ano a ano (R$ por ano)")], [], [Hd("Ano"), Hd("CBS/IBS destacado"), Hd("Créditos"), Hd("Líquido"), Hd("Alcançado pelo split (0 em 2026)"), Hd("Efeito do split no capital de giro"), Hd("Custo financeiro")]];
