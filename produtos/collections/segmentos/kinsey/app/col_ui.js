@@ -1,6 +1,6 @@
 /* ================= KINSEY COLLECTIONS · INTERFACE =================
    Só o que serve à recuperação de créditos:
-   - menu na ordem do trabalho: Cadastro, Documentos, Recuperação, Financeiro e Comercial (saem órbita, cadeia de fornecedores, auditoria,
+   - menu na ordem do trabalho: Comercial, Cadastro, Documentos, Recuperação e Financeiro (saem órbita, cadeia de fornecedores, auditoria,
      jurídico de cadeias e relatório de pontos); o sistema abre na Recuperação;
    - topo limpo (sem idioma, tour e barra de cotações), letras padronizadas e abas roláveis no celular;
    - Documentos: importação de contratos, notas, títulos, notificações e comprovantes, sem foto de campo nem GPS;
@@ -29,7 +29,7 @@ if (window.KT_COL) (() => {
 }`; document.head.appendChild(st); }
 
   /* ---------------- menu ---------------- */
-  const ORDEM = ["cadastro", "evidencias", "carteiras", "remuneracao", "prospeccao"], FORA = ["auditoria", "juridico", "relatorio", "cadeia", "orbita"];
+  const ORDEM = ["prospeccao", "cadastro", "evidencias", "carteiras", "remuneracao"], FORA = ["auditoria", "juridico", "relatorio", "cadeia", "orbita"];
   function menu(){
     const nav = $("nav.tabs"); if (!nav) return;
     FORA.forEach(k => { const b = $(`[data-go=${k}]`, nav); if (b) b.hidden = true; });

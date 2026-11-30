@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v4.7 — 2026-11-30 · Kinsey Collections: Comercial no início e listas com o sócio responsável
+- Menu: Comercial → Cadastro → Documentos → Recuperação → Financeiro (a prospecção e a proposta abrem o caminho).
+- Prospecção: exportar a lista (Excel com dados, situação, filtro e origem, marcada como uso restrito pela LGPD) além de importar; importar e exportar listas só pelo sócio responsável (gestor da área cadastrado na equipe, hoje Newton · newton.kao@gmail.com); registro da última exportação.
+
 ## v4.6 — 2026-11-30 · Kinsey Collections: equipe e convites de acesso
 - Cadastro · Equipe e acessos: gestor, responsável técnica, analistas e consultores de suporte com e-mail e WhatsApp; "Novo consultor"; convite por e-mail ou WhatsApp. Na versão publicada, o convite usa o núcleo (cria o acesso com o perfil Consultor, gera o link de senha e envia pelo e-mail ou WhatsApp de quem convida); só os administradores convidam.
 - Perfis com nomes da recuperação de créditos: Administrador, Consultor (equipe Kinsey Collections), Colaborador (consulta) e Credor (portal do cliente); mensagem de convite com o nome Kinsey Collections.

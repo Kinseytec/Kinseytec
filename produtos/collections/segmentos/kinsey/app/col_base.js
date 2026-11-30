@@ -63,6 +63,8 @@ if (typeof COL_POLITICA !== "undefined") (() => {
   const pessoa = id => equipe().find(p => p.id === id) || null;
   const RT = () => equipe().find(p => p.papel === "rt") || {nome:"Advogada responsável técnica", cargo:""};
   const GESTOR = () => equipe().find(p => p.papel === "gestor") || {nome:"Gestor da área", cargo:""};
+  /* sócio responsável da Kinsey Collections (gestor da área, política 2.1): importa e exporta listas */
+  const souSocio = () => { const e = (Store.me?.email || "").toLowerCase(); return !Store.db || equipe().some(p => p.papel === "gestor" && p.email && p.email.toLowerCase() === e); };
   const souGestor = () => { const e = (Store.me?.email || "").toLowerCase(); return !Store.db || (typeof ADMINS !== "undefined" && ADMINS.includes(e)) || equipe().some(p => p.papel === "gestor" && p.email && p.email.toLowerCase() === e); };
 
   /* ---------------- dados de cobrança ---------------- */
@@ -227,7 +229,7 @@ nav.tabs button[aria-current=page]{color:${GOLD}!important;background:rgba(242,1
   }
 
   window.KT_COL = {GOLD, OURO, AZUL, CLARO, NEVOA, nrm, dig, r2, brl, brlC, pc, hoje, dBR, dias, addDias, valor, data, util, diaUtilMesSeguinte,
-    P, faixa, dentroFaixa, perfilSugerido, ehPF, ehPJ, elegivel, equipe, pessoa, RT, GESTOR, souGestor,
+    P, faixa, dentroFaixa, perfilSugerido, ehPF, ehPJ, elegivel, equipe, pessoa, RT, GESTOR, souGestor, souSocio,
     lista, ops, titulos, recs, byId, ed, novoId, grava, altera, apaga, credores, devedores, pago, saldo, etapa, proxima, devedor,
     img, pdfImg, aba, abrir, renderArea, AREAS, nomeArq, baixaXlsx, baixaDocx, baixaPdf, copia, lerTexto, lerTabela, csv, colunas};
 })();
