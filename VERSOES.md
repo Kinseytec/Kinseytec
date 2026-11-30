@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v4.8 — 2026-11-30 · Kinsey Collections: relatórios e evolução
+- Relatórios (último item do menu): gráficos de 12 meses — carteira contratada × recebida (acumulado), recebimentos por mês × meta, novos clientes e propostas fechadas/recusadas, perdas (churn) por mês; evolução por cliente e por consultor; fixos fechados × meta de serviços; processos judiciais por fase; demandas da régua; pendências (aprovações, questionamentos, ações atrasadas, cobranças vencidas, repasses). Indicadores: taxa de recuperação, taxa de perdas, perda de clientes, conversão das propostas. Cada gráfico com tabela de apoio; paleta validada inclusive para daltonismo.
+- Emitir relatório: apresentação de evolução para o sócio em PDF ou PowerPoint (12 páginas): sumário executivo, cartilha do sistema passo a passo, comercial, carteira, recebimentos × meta, clientes, consultores, processos, demandas e perdas, fluxo de caixa projetado e viabilidade econômica, conclusões e próximos passos.
+- Demonstração: 5 empresas clientes fictícias com 12 meses de histórico (carteiras, títulos, recuperações, perdas, propostas e processos), todas marcadas EXEMPLO.
+
 ## v4.7.1 — 2026-11-30 · Kinsey Collections: listas pelos administradores
 - Importar e exportar listas de prospects: os dois administradores (ia@kinsey.com.br e newton.kao@gmail.com) e o gestor da área.
 

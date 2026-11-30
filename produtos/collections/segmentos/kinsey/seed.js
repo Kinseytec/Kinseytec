@@ -45,3 +45,55 @@ window.SEED = (() => {
   ["prospects", "ex-pr3", {nome:"EXEMPLO Comércio Varejista Pequeno", doc:"00.000.403/0001-00", tipo:"Outra empresa", segmento:"Varejo", recebiveis:"120000", status:"fora", origem:"lista", criadoEm:t}]
   ];
 })();
+
+/* Histórico de demonstração (12 meses) para os relatórios: 5 empresas clientes fictícias (as 2 acima e mais 3),
+   carteiras contratadas ao longo do ano, recuperações mês a mês, perdas (títulos baixados), propostas fechadas e
+   recusadas e processos judiciais em andamento. Tudo marcado EXEMPLO. */
+window.SEED = window.SEED.concat((() => {
+  const out = [], sup = (id, o) => out.push(["suppliers", id, {parentId:"", pais:"Brasil", insp:{}, balanco:{}, invest:{}, ...o}]);
+  const cob = (id, o) => out.push(["cobranca", id, {criadoPor:"exemplo", ...o}]);
+  let sd = 7; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const mes = (k, d = 15) => { const x = new Date(2026, 10, d); x.setMonth(x.getMonth() - k); return x.toISOString().slice(0, 10); };
+  const iso = d => d + "T12:00:00.000Z";
+  /* três novos clientes (credores) */
+  [["ex-cr-metal", "EXEMPLO Indústria Metalúrgica Paraná S.A.", "Indústria", "00.000.103/0001-00", "PR", "Curitiba", -25.43, -49.27, 9],
+   ["ex-cr-secur", "EXEMPLO Securitizadora Atlântico S.A.", "Securitizadora", "00.000.104/0001-00", "RJ", "Rio de Janeiro", -22.9, -43.17, 6],
+   ["ex-cr-atac", "EXEMPLO Atacadista Centro-Oeste Ltda.", "Comércio atacadista", "00.000.105/0001-00", "GO", "Goiânia", -16.68, -49.26, 3]]
+    .forEach(([id, nome, tipo, doc, uf, mun, lat, lng, k]) => sup(id, {nivel:"N1", tipo, nome, doc, uf, municipio:mun, lat, lng, criadoEm:iso(mes(k, 5))}));
+  /* carteiras de cada cliente: [opId, credor, nome, perfil, taxa, meta, mês de início, nº de títulos, valor médio, consultor] */
+  const OPS = [["ex-op-h1", "ex-cr-fidc", "EXEMPLO FIDC Saúde · lote 2024", "f3", 18, 1800000, 11, 6, 520000, "jade"],
+    ["ex-op-h2", "ex-cr-dist", "EXEMPLO OPME · consignação 2025", "f2", 12, 700000, 10, 5, 380000, "camilla"],
+    ["ex-op-m1", "ex-cr-metal", "EXEMPLO Metalúrgica · clientes industriais", "f2", 14, 1500000, 9, 7, 640000, "jade"],
+    ["ex-op-s1", "ex-cr-secur", "EXEMPLO Securitizadora · NPL corporativo", "f4", 25, 2400000, 6, 8, 900000, "camilla"],
+    ["ex-op-a1", "ex-cr-atac", "EXEMPLO Atacadista · varejo regional", "f2", 13, 900000, 3, 6, 560000, "jade"]];
+  let nd = 0;
+  OPS.forEach(([op, cr, nome, perfil, taxa, meta, k0, n, vm, cons]) => {
+    cob(op, {tipo:"op", nome, credorId:cr, status:"ativa", perfil, taxa, meta, justificativa:"Carteira de demonstração.", fixo:Math.round(meta * .02 / 1000) * 1000, origem:k0 % 2 ? "comercial" : "juridico", responsavel:cons,
+      profs:[{id:"camilla", part:0}, ...(cons === "jade" ? [{id:"jade", part:100}] : [])], regras:{descontoMax:20, parcelasMax:10}, calcPadrao:{indice:"IPCA", juros:{modo:"contratual", taxa:1, cap:"simples"}, multa:2, honor:0}, criadoEm:iso(mes(k0, 8))});
+    for (let i = 0; i < n; i++){
+      const dv = "ex-dvh-" + (++nd), dnome = `EXEMPLO Devedor ${String(nd).padStart(2, "0")} Ltda.`, ufs = ["SP", "MG", "PR", "RJ", "GO", "BA", "SC"], uf = ufs[nd % ufs.length];
+      sup(dv, {nivel:"N3", tipo:"Devedor · pessoa jurídica", nome:dnome, doc:`00.000.${500 + nd}/0001-00`, uf, municipio:"", lat:-15 - rnd() * 12, lng:-40 - rnd() * 12, parentId:cr, criadoEm:iso(mes(k0, 9))});
+      const valor = Math.round(vm * (.6 + rnd() * .9) / 1000) * 1000, venc = mes(k0 + 6 + Math.floor(rnd() * 10), 10), t = `ex-th-${nd}`;
+      const r = rnd(), etapa = r < .22 ? "recuperado" : r < .32 ? "baixado" : r < .42 ? "acordo" : r < .52 ? "judicial" : r < .58 ? "rj" : ["email1", "email2", "proposta", "notif", "protesto"][Math.floor(rnd() * 5)];
+      const pags = [];
+      if (etapa === "recuperado" || etapa === "acordo"){ const parc = etapa === "recuperado" ? 1 + Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 2), tot = etapa === "recuperado" ? valor * (.8 + rnd() * .2) : valor * (.2 + rnd() * .3);
+        for (let p = 0; p < parc; p++){ const kk = Math.max(0, k0 - 2 - Math.floor(rnd() * Math.max(1, k0 - 2))); pags.push({data:mes(kk, 12 + p), valor:Math.round(tot / parc)}); } }
+      cob(t, {tipo:"tit", opId:op, devedorId:dv, devedorNome:dnome, doc:`00.000.${500 + nd}/0001-00`, documento:`NF-e ${10000 + nd * 37}`, vencimento:venc, valor, etapa, reguaInicio:mes(k0, 10), pagamentos:pags, criadoEm:iso(mes(k0, 9)),
+        historico:[{etapa:"analise", em:iso(mes(k0, 9)), por:"exemplo"}, {etapa, em:iso(mes(Math.max(0, k0 - 2), 20)), por:"exemplo", obs:etapa === "baixado" ? "Sem êxito: devedor sem bens e crédito prescrito" : ""}]});
+      pags.forEach((pg, j) => cob(`ex-rh-${nd}-${j}`, {tipo:"rec", opId:op, titId:t, devedorNome:dnome, data:pg.data, valor:pg.valor, taxa, taxaValor:Math.round(pg.valor * taxa / 100), recebidoEm:pg.data, forma:etapa === "acordo" ? "acordo" : "avista", litigio:false,
+        profs:[{id:"camilla", part:0}, ...(cons === "jade" ? [{id:"jade", part:100}] : [])], origem:k0 % 2 ? "comercial" : "juridico", criadoEm:iso(pg.data)}));
+      if (etapa === "judicial" || etapa === "rj") cob(`ex-ph-${nd}`, {tipo:"proc", nome:`EXEMPLO processo ${nd}`, opId:op, criadoEm:iso(mes(Math.max(0, k0 - 3), 3)),
+        a:{cnj:`10${String(nd).padStart(5, "0")}-${String(10 + nd).slice(-2)}.2026.8.26.0100`, trib:"TJSP", classe:etapa === "rj" ? "Recuperação Judicial" : "Execução de Título Extrajudicial", partes:[["Exequente", nome.split(" · ")[0]], ["Executado", dnome]], vCausa:valor,
+          fase:etapa === "rj" ? "Fase de habilitações" : ["Citado", "Constrição de bens", "Embargos / impugnação"][nd % 3], ehRJ:etapa === "rj", ultima:mes(Math.floor(rnd() * 3), 18), parado:Math.floor(rnd() * 80), movs:[], ev:[], falta:[], passos:[], alertas:[]}});
+    }
+  });
+  /* propostas do ano: fechadas, recusadas e em negociação */
+  [["CP KC 1002-2026", "ex-cr-dist", "EXEMPLO Distribuidora de OPME Ltda.", 10, "aceita", 18000, "camilla"], ["CP KC 1003-2026", "ex-cr-metal", "EXEMPLO Indústria Metalúrgica Paraná S.A.", 9, "aceita", 30000, "jade"],
+   ["CP KC 1004-2026", "", "EXEMPLO Têxtil Sul Ltda.", 8, "recusada", 22000, "jade"], ["CP KC 1005-2026", "ex-cr-secur", "EXEMPLO Securitizadora Atlântico S.A.", 6, "aceita", 48000, "camilla"],
+   ["CP KC 1006-2026", "", "EXEMPLO Hospital Regional Norte", 5, "recusada", 15000, "jade"], ["CP KC 1007-2026", "", "EXEMPLO Construtora Planalto", 4, "recusada", 26000, "camilla"],
+   ["CP KC 1008-2026", "ex-cr-atac", "EXEMPLO Atacadista Centro-Oeste Ltda.", 3, "aceita", 18000, "jade"], ["CP KC 1009-2026", "", "EXEMPLO Gestora de Recebíveis Horizonte", 1, "enviada", 60000, "camilla"],
+   ["CP KC 1010-2026", "", "EXEMPLO Implantes Brasil Distribuidora", 0, "aprovacao", 24000, "jade"]].forEach(([num, cr, cli, k, st, fixo, resp], i) =>
+    cob("ex-pph-" + i, {tipo:"prop", numero:num, data:mes(k, 6), cidade:"São Paulo", credorId:cr, cliente:cli, carteira:fixo * 60, perfil:"f2", taxa:14, meta:fixo * 25, valorHora:450, horasDiag:Math.round(fixo / 1800), horasMes:16, meses:6, judMensal:1500, rjFixo:3500,
+      escada:[[100, 0], [120, 2], [null, 5]], cauda:6, validade:15, tributos:16, judicial:true, rj:false, status:st, fixoTotal:fixo, responsavel:resp, criadoEm:iso(mes(k, 6)), ...(st === "aceita" ? {aceitaEm:iso(mes(k, 20))} : {})}));
+  return out;
+})());

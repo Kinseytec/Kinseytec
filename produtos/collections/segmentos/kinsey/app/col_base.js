@@ -167,10 +167,11 @@ nav.tabs button[aria-current=page]{color:${GOLD}!important;background:rgba(242,1
   const ICO = {
     carteiras:`<svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 8.2 6.3"/><path d="M20.5 4.5v5h-5"/><text x="8.6" y="16" font-size="8.5" font-weight="700" stroke="none" fill="currentColor">K</text></svg>`,
     prospeccao:`<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M8 10.5h5M10.5 8v5"/></svg>`,
+    relatorios:`<svg viewBox="0 0 24 24"><path d="M4 20.5h16"/><path d="M6.5 17v-5M11 17V8M15.5 17v-7M20 17V5"/></svg>`,
     cadastro:`<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><circle cx="9" cy="10" r="2.3"/><path d="M5.8 16.2c.6-1.9 1.8-2.9 3.2-2.9s2.6 1 3.2 2.9M14.5 9h4M14.5 12.5h4"/></svg>`,
     remuneracao:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M14.8 9.2c-.5-1-1.6-1.5-2.8-1.5-1.6 0-2.8.8-2.8 2.1 0 2.9 5.8 1.6 5.8 4.4 0 1.3-1.3 2.2-3 2.2-1.3 0-2.5-.6-3-1.6M12 6v1.7M12 16.4V18"/></svg>`
   };
-  const AREAS = {carteiras:{nome:"Recuperação", abas:[]}, prospeccao:{nome:"Comercial", abas:[]}, remuneracao:{nome:"Financeiro", abas:[]}, cadastro:{nome:"Cadastro", abas:[]}};
+  const AREAS = {carteiras:{nome:"Recuperação", abas:[]}, prospeccao:{nome:"Comercial", abas:[]}, remuneracao:{nome:"Financeiro", abas:[]}, cadastro:{nome:"Cadastro", abas:[]}, relatorios:{nome:"Relatórios", abas:[]}};
   const aba = (area, id, nome, render, ordem = 50) => { AREAS[area].abas.push({id, nome, render, ordem}); AREAS[area].abas.sort((a, b) => a.ordem - b.ordem); };
   S.kcAba = S.kcAba || {};
   function renderArea(area){
@@ -184,13 +185,13 @@ nav.tabs button[aria-current=page]{color:${GOLD}!important;background:rgba(242,1
   Object.keys(AREAS).forEach(area => { EXT_VIEWS[area] = () => renderArea(area); });
   (() => { const nav = $("nav.tabs"); if (!nav) return;
     const v = $("#v-cadeia");
-    ["cadastro", "remuneracao", "prospeccao", "carteiras"].forEach(area => { if ($(`[data-go=${area}]`, nav)) return;
+    ["relatorios", "cadastro", "remuneracao", "prospeccao", "carteiras"].forEach(area => { if ($(`[data-go=${area}]`, nav)) return;
       const b = document.createElement("button"); b.type = "button"; b.dataset.go = area; b.innerHTML = ICO[area] + AREAS[area].nome; b.onclick = () => go(area); nav.prepend(b);
       if (v) v.insertAdjacentHTML("afterend", `<section class="view" id="v-${area}" data-view="${area}" hidden><div class="pad" id="${area}"></div></section>`); });
     /* abas do núcleo que não fazem sentido na recuperação de créditos ficam fora do menu */
     ["auditoria"].forEach(k => { const x = $(`[data-go=${k}]`, nav); if (x) x.hidden = true; });
     const ord = () => { ["remuneracao", "prospeccao", "carteiras"].forEach(a => { const b = $(`[data-go=${a}]`, nav); if (b && nav.firstElementChild !== b) nav.prepend(b); }); };
-    if (/^#(carteiras|prospeccao|remuneracao|cadastro)$/.test(location.hash)) setTimeout(() => go(location.hash.slice(1)), 400);
+    if (/^#(carteiras|prospeccao|remuneracao|cadastro|relatorios)$/.test(location.hash)) setTimeout(() => go(location.hash.slice(1)), 400);
   })();
 
   /* ---------------- arquivos ---------------- */
