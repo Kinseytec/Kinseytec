@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v4.10.1 — 2026-11-30 · Kinsey Collections: e-mail do administrador
+- Segundo administrador do Collections corrigido para o e-mail corporativo do Newton (o mesmo do núcleo), no acesso, nas regras do Firestore e do Storage, nas funções do servidor e na equipe; o e-mail pessoal deixa de ter acesso de administrador.
+
 ## v4.10 — 2026-11-30 · Kinsey Collections: automações na rotina diária do servidor
 - Função agendada colRotina (todo dia às 6h20, horário de Brasília), para cada cliente da base, mesmo com o sistema fechado: quebra os acordos com parcela atrasada além do prazo (parcelas canceladas, vencimento antecipado registrado, título volta à notificação), cria a carteira das propostas aceitas (e o credor, se vier de prospect), calcula os títulos a até 180 dias da prescrição, as parcelas vencendo ou em atraso e a fila do dia da régua; grava o resumo em config/col_rotina.
 - Função colRotinaAgora: o administrador roda a rotina na hora pelo botão "Rodar a rotina do servidor agora" em Recuperação · Hoje.

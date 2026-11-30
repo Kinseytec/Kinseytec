@@ -2,7 +2,7 @@
    Cadastro · Equipe e acessos: a equipe da área (gestor, responsável técnica, analistas e consultores) com e-mail e
    WhatsApp, e o convite de acesso ao sistema. Na versão publicada, o convite usa o núcleo: cria o acesso do consultor
    (perfil Consultor), gera o link para criar a senha e envia a mensagem pelo e-mail ou pelo WhatsApp de quem convida.
-   Só os administradores (ia@kinsey.com.br e newton.kao@gmail.com) convidam. */
+   Só os administradores (ia@kinsey.com.br e newton.kao@kinsey.com.br) convidam. */
 if (window.KT_COL) (() => {
   const C = KT_COL;
   const PAPEL = {gestor:"Gestor da área", rt:"Responsável técnica", prof:"Profissional jurídico / analista", consultor:"Consultor de suporte"};

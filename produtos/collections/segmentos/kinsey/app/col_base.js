@@ -63,7 +63,7 @@ if (typeof COL_POLITICA !== "undefined") (() => {
   const pessoa = id => equipe().find(p => p.id === id) || null;
   const RT = () => equipe().find(p => p.papel === "rt") || {nome:"Advogada responsável técnica", cargo:""};
   const GESTOR = () => equipe().find(p => p.papel === "gestor") || {nome:"Gestor da área", cargo:""};
-  /* importar e exportar listas: os administradores do sistema (ia@kinsey.com.br e newton.kao@gmail.com) e o gestor da área */
+  /* importar e exportar listas: os administradores do sistema (ia@kinsey.com.br e newton.kao@kinsey.com.br) e o gestor da área */
   const souSocio = () => { const e = (Store.me?.email || "").toLowerCase(); return !Store.db || (typeof ADMINS !== "undefined" && ADMINS.includes(e)) || equipe().some(p => p.papel === "gestor" && p.email && p.email.toLowerCase() === e); };
   const souGestor = () => { const e = (Store.me?.email || "").toLowerCase(); return !Store.db || (typeof ADMINS !== "undefined" && ADMINS.includes(e)) || equipe().some(p => p.papel === "gestor" && p.email && p.email.toLowerCase() === e); };
 

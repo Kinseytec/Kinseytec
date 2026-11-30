@@ -201,7 +201,7 @@ const COL_POLITICA = {
 
 /* Equipe da área (2.1 a 2.3): gestor, responsável técnica e profissionais jurídicos */
 const COL_EQUIPE = [
- {id:"newton", nome:"Newton Klayton dos Anjos Oliveira", papel:"gestor", cargo:"Gestor da área · sócio responsável", email:"newton.kao@gmail.com"},
+ {id:"newton", nome:"Newton Klayton dos Anjos Oliveira", papel:"gestor", cargo:"Gestor da área · sócio responsável", email:"newton.kao@kinsey.com.br"},
  {id:"camilla", nome:"Camilla Marques da Costa Pazzini", papel:"rt", cargo:"Advogada responsável técnica · OAB/SP 544.718"},
  {id:"jade", nome:"Jade Guedes", papel:"prof", cargo:"Analista jurídico tributário"}
 ];
