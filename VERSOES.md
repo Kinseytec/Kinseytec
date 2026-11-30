@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.47 — 2026-11-30 · Reforma Tributária: faixa de notícias e portal de notícias
+- Faixa de notícias logo abaixo do cabeçalho, passando o título e a fonte das notícias da reforma; mudanças de lei, decreto, instrução normativa, resolução ou alíquota vêm com o selo ATENÇÃO. Pausa ao passar o mouse; clicar abre a notícia no portal. Sem movimento para quem configurou o aparelho para reduzir animações. No M&A, só aparece na tela da reforma.
+- Aba "Notícias" no fim do menu: portal por categoria (legislação e normas, alíquotas, Imposto Seletivo, Zona Franca, Simples, split payment e sistemas, contencioso, impactos e setores), busca, alertas normativos em destaque com atalho para registrar na Legislação, cada notícia com fonte, data, resumo da fonte quando houver, "por que importa" e o link para a reportagem completa; e a base normativa oficial com o link de cada norma.
+- Função rtNoticias: mais buscas (instrução normativa, lei complementar, resolução do Comitê Gestor, decreto, nota técnica, STF, impactos por setor), até 120 notícias por dia e o resumo da fonte quando o RSS traz. Sem o servidor, a faixa mostra os marcos da transição e as normas a conferir.
+
 ## v3.46 — 2026-11-30 · Reforma Tributária: consulta de carga por segmento (hoje × 2033)
 - Estudo geral abre com a consulta rápida por segmento: carga sobre consumo hoje (2026) e em 2033, variação e tendência dos 21 segmentos, do maior aumento à maior redução, com a média real das empresas da base ao lado. "Ver ano a ano" mostra 2026 a 2033; o regime de referência troca entre lucro real e presumido.
 - Detalhar um segmento: curva ano a ano, o que separar de caixa a cada R$ 10 mi de receita (aumento de tributo por ano e capital de giro do split payment), caminhos para economizar e o que aumenta a carga; "Resumo do segmento para o cliente (PDF)", de uma página, sem dados de outras empresas.

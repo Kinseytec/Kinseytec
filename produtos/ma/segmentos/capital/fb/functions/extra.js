@@ -50,7 +50,7 @@ module.exports = ({db, logger, onSchedule, F}) => {
   async function rss(q, n = 8, en = false){
     const x = await (await F.pega(`https://news.google.com/rss/search?q=${encodeURIComponent(q)}&${en ? "hl=en-US&gl=US&ceid=US:en" : "hl=pt-BR&gl=BR&ceid=BR:pt-419"}`)).text();
     return [...x.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, n).map(m => { const g = t => (m[1].match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)) || [])[1] || "";
-      const titulo = F.txt(g("title").replace(/<!\[CDATA\[|\]\]>/g, "")), fonte = F.txt(g("source")); return {titulo:titulo.replace(new RegExp(" - " + fonte.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), ""), url:F.txt(g("link")), fonte, data:new Date(g("pubDate")).toISOString().slice(0, 10)}; });
+      const titulo = F.txt(g("title").replace(/<!\[CDATA\[|\]\]>/g, "")), fonte = F.txt(g("source")); return {titulo:titulo.replace(new RegExp(" - " + fonte.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$"), ""), url:F.txt(g("link")), fonte, data:new Date(g("pubDate")).toISOString().slice(0, 10), resumo:(() => { const d = F.txt(g("description").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&")).replace(fonte, "").trim(); return d && !titulo.startsWith(d.slice(0, 40)) ? d.slice(0, 320) : ""; })()}; });
   }
   async function gravarMercado(){
     const erros = [], tenta = async (k, f) => { try{ return await f(); }catch(e){ erros.push(k + ": " + e.message); return null; } };
@@ -214,11 +214,11 @@ module.exports = ({db, logger, onSchedule, F}) => {
      na base normativa do sistema (aba Reforma tributária › Legislação e alíquotas). */
   async function gravarRtNoticias(){
     const erros = [], vistos = new Set(), itens = [];
-    const Q = ["reforma tributária CBS IBS", "reforma tributária alíquota de referência", "Comitê Gestor do IBS CGIBS", "Imposto Seletivo alíquota", "split payment reforma tributária", "Zona Franca de Manaus reforma tributária", "regulamento CBS IBS Receita Federal", "reforma tributária Simples Nacional"];
+    const Q = ["reforma tributária CBS IBS", "reforma tributária alíquota de referência", "Comitê Gestor do IBS CGIBS", "Imposto Seletivo alíquota", "split payment reforma tributária", "Zona Franca de Manaus reforma tributária", "regulamento CBS IBS Receita Federal", "reforma tributária Simples Nacional", "instrução normativa CBS IBS", "lei complementar reforma tributária", "resolução Comitê Gestor IBS", "decreto regulamento CBS", "nota técnica NF-e IBS CBS", "reforma tributária STF ação", "reforma tributária impacto setor"];
     for (const q of Q){ try{ (await rss(q, 10)).forEach(n => { const k = n.titulo.toLowerCase().slice(0, 80); if (vistos.has(k)) return; vistos.add(k); itens.push({...n, tema:q}); }); }catch(e){ erros.push(q + ": " + e.message); } }
     itens.sort((a, b) => String(b.data).localeCompare(String(a.data)));
-    const re = /\b(lei complementar|decreto|resolu[cç][aã]o|portaria|instru[cç][aã]o normativa|nota t[eé]cnica|al[ií]quota|regulamento|regulamenta[cç][aã]o|senado|san[cç][aã]o|veto|stf|cgibs|comit[eê] gestor)\b/i;
-    const doc = {em:new Date().toISOString(), itens:itens.slice(0, 60), alertas:itens.filter(n => re.test(n.titulo)).slice(0, 20), erros, fonte:"Google Notícias (RSS público)"};
+    const re = /\b(lei complementar|lei n|decreto|resolu[cç][aã]o|portaria|instru[cç][aã]o normativa|nota t[eé]cnica|al[ií]quota|regulamento|regulamenta[cç][aã]o|senado|san[cç][aã]o|sancion|veto|stf|cgibs|comit[eê] gestor|di[aá]rio oficial|publica)\b/i;
+    const doc = {em:new Date().toISOString(), itens:itens.slice(0, 120), alertas:itens.filter(n => re.test(n.titulo)).slice(0, 20), erros, fonte:"Google Notícias (RSS público)"};
     await db.doc("cotacoes/rt_noticias").set(doc); logger.info("rtNoticias", {n:doc.itens.length, alertas:doc.alertas.length, erros:erros.length}); return {noticias:doc.itens.length, alertas:doc.alertas.length};
   }
   const precisa = s => s && ["N1","N3"].includes(s.nivel) && (!s.ext || s.ext.doc !== String(s.doc || "").replace(/\D/g, "") || s.ext.nome !== (s.nome || "") || Date.now() - new Date(s.ext.em).getTime() > 30 * 864e5);
