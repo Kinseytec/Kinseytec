@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.52 — 2026-11-30 · Reforma Tributária: vídeo único da Kim (MP4) e tutorial da voz original
+- Quadro do vídeo com a Kim à direita e o conteúdo à esquerda.
+- Vídeo num arquivo único (MP4 1280×720, H.264 + AAC): slides, legenda na tela e em faixa .srt selecionável, trilha em estilo ópera que abaixa nas falas e a voz da Kim. Montagem pela ferramenta ferramentas/video_kim.js (Chromium + ffmpeg) ou no sistema publicado.
+- Voz por fala (001, 002…): a linha do tempo, a legenda e o volume da trilha seguem a duração real de cada fala; também aceita uma narração única.
+- Tutorial da voz original (.txt) na seção do vídeo: tom, uma gravação por fala, formato, envio, montagem e YouTube, com as 37 falas numeradas.
+- Testado: vídeo sem voz e com voz de teste (37 arquivos), legenda e trilha conferidas.
+
 ## v3.51 — 2026-11-30 · Reforma Tributária: split payment com balanço, capital de giro, extratos bancários e relatório próprio
 - Aba 7 começa com a orientação rápida: não é um imposto a mais, como funciona, o que aparece no extrato (exemplo de R$ 1.265), apuração, quem está sujeito e o que muda; legislação do split com links e notícias de split do portal (atualização diária).
 - Balanço e capital de giro: a ECD ou o balanço importado passa a guardar clientes, estoques, fornecedores, tributos a recolher, caixa, dívida e PL; prazos médios (PMR, PME, PMP) viram premissa padrão; balanço de capital de giro projetado de 2025 a 2033 sem e com o split (NCG, investimento no ano, financiamento, custo financeiro, dívida líquida, liquidez corrente) e efeito no valor da empresa (valor presente pela taxa real do valuation, somado ao efeito da reforma no EBITDA).
