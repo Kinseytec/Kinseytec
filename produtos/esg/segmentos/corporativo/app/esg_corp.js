@@ -63,11 +63,12 @@ const ESGC = (() => {
 
   /* ---------- nota da empresa (práticas) ---------- */
   function praticas(){ const A = cfg().respostas || {}, por = {E: [], S: [], G: []}, porT = {}, lac = [];
-    Q.forEach(([id, t, txt, inv]) => { const v = A[id]?.v ?? A[id]; if (!(v in VAL)) return; const x = inv ? 1 - VAL[v] : VAL[v]; por[PIL[t]].push(x); (porT[t] = porT[t] || []).push(x); if (x < .5) lac.push({id, t, txt, v, inv: !!inv}); });
+    const ap = id => !window.ESGC_QAPLICA || ESGC_QAPLICA(id);   /* perguntas do nível da B3 que vale para a empresa (Base inicial) */
+    Q.forEach(([id, t, txt, inv]) => { const v = A[id]?.v ?? A[id]; if (!ap(id) || !(v in VAL)) return; const x = inv ? 1 - VAL[v] : VAL[v]; por[PIL[t]].push(x); (porT[t] = porT[t] || []).push(x); if (x < .5) lac.push({id, t, txt, v, inv: !!inv}); });
     const m = L => L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length * 100) : null, E = m(por.E), So = m(por.S), G = m(por.G);
     const W = [[E, .35], [So, .35], [G, .3]].filter(([x]) => x != null), nota = W.length ? Math.round(W.reduce((a, [x, w]) => a + x * w, 0) / W.reduce((a, [, w]) => a + w, 0)) : null;
-    const resp = Q.filter(([id]) => (A[id]?.v ?? A[id]) in VAL).length;
-    return {E, S: So, G, nota, resp, total: Q.length, lac, porT}; }
+    const resp = Q.filter(([id]) => ap(id) && (A[id]?.v ?? A[id]) in VAL).length;
+    return {E, S: So, G, nota, resp, total: Q.filter(([id]) => ap(id)).length, lac, porT}; }
 
   /* ---------- nota e resumo da cadeia ---------- */
   function cadeia(){
@@ -116,6 +117,7 @@ const ESGC = (() => {
     if (inf.length) add("alto", "trab", `Trabalho infantil na cadeia: ${inf.slice(0, 3).join(", ")}`, "Afastar o adolescente com proteção e renda à família, notificar o Conselho Tutelar e auditar o fornecedor (CF art. 7º, XXXIII; ECA)", "cadeia");
     if (emb.length) add("medio", "bio", `Embargo ambiental em fornecedor: ${emb.slice(0, 3).join(", ")}`, "Bloquear compras da área embargada e exigir comprovação de origem (Decreto 6.514/2008, art. 54)", "cadeia");
     if (san.length) add("medio", "cond", `Fornecedor em lista de sanções (CEIS/CNEP): ${san.slice(0, 3).join(", ")}`, "Avaliar a continuidade do contrato com o Jurídico (Lei 12.846/2013)", "cadeia");
+    (window.ESGC_FLAGS_EXT || []).forEach(fn => { try{ fn(add, v, c); }catch(e){ console.error(e); } });   /* red flags de outros módulos (Base inicial) */
     /* tema material de prioridade máxima é prioridade de gestão (atenção), não red flag; impacto positivo não entra */
     M.filter(t => t.material && t.quadrante === "Prioridade máxima" && t.tipo !== "pos").forEach(t => add("medio", t.base || t.id, `Tema material de prioridade máxima: ${t.nome}`, "Meta, indicador e responsável no plano de ação; divulgação no relatório", "materialidade"));
     return L.sort((a, b) => (a.lvl === "alto" ? 0 : 1) - (b.lvl === "alto" ? 0 : 1)); }
@@ -139,15 +141,15 @@ const ESGC = (() => {
   let atual = "painel";
   /* flags principais: E (ambiental), S (social), G (governança, valuation e viabilidade), materialidade e relatórios;
      cada flag agrupa as abas do pilar (segunda linha). O que não tem flag própria fica em "Dados da empresa". */
-  const FLAGS = [["painel", "Painel", "#93A3BC", ["painel"]], ["E", "E · Ambiental", "#2E9E5B", ["amb", "clima"]], ["S", "S · Social", "#D4A72C", ["soc"]],
+  const FLAGS = [["base", "Base inicial", "#D4A72C", ["base"]], ["painel", "Painel", "#93A3BC", ["painel"]], ["E", "E · Ambiental", "#2E9E5B", ["amb", "clima"]], ["S", "S · Social", "#D4A72C", ["soc"]],
     ["G", "G · Governança", "#38B6FF", ["govv", "gov", "financeiro", "viab"]], ["mat", "Materialidade", "#3DDC97", ["materialidade"]], ["rel", "Relatórios", "#D4A72C", ["relatorio", "indices"]], ["dados", "Dados da empresa", "#93A3BC", []]];
   const flagDe = id => (FLAGS.find(f => f[3].includes(id)) || FLAGS[FLAGS.length - 1])[0];
   function render(){
     const host = $("#esgc"); if (!host) return; const op = opcoes(), vis = ABAS.filter(a => !a.so || a.so === op.porte);
     if (!vis.some(a => a.id === atual)) atual = "painel";
     const cli = CLI(), pt = PORTES[op.porte], fl = flagDe(atual), curto = matchMedia("(max-width: 640px)").matches, subs = vis.filter(a => flagDe(a.id) === fl).sort((a, b) => { const L = FLAGS.find(f => f[0] === fl)[3]; return (L.indexOf(a.id) + 1 || 99) - (L.indexOf(b.id) + 1 || 99) || (a.ordem || 50) - (b.ordem || 50); });
-    host.innerHTML = `<div class="head" style="margin-bottom:0"><div><div class="eyebrow">ESG e sustentabilidade · ${esc(pt[0])}</div><h2>${esc(cli.nome)}</h2><p class="sub">${cli.doc ? `CNPJ ${esc(cli.doc)} · ` : ""}${esc(cli.local)}${cfg().porte ? "" : " · modo sugerido automaticamente (escolha em Dados da empresa › Empresa)"}</p></div></div>
-      <div class="esg-flags" role="tablist">${FLAGS.filter(f => vis.some(a => flagDe(a.id) === f[0])).map(([k, n, c]) => `<button type="button" role="tab" data-esgflag="${k}" aria-selected="${k === fl}" style="--fc:${c}" title="${esc(n)}">${esc(curto ? ({painel: "Painel", E: "E", S: "S", G: "G", mat: "Materialid.", rel: "Relatórios", dados: "Dados"})[k] : n)}</button>`).join("")}</div>
+    host.innerHTML = `<div class="head" style="margin-bottom:0"><div><div class="eyebrow">ESG e sustentabilidade · ${esc(pt[0])}</div><h2>${esc(cli.nome)}</h2><p class="sub">${cli.doc ? `CNPJ ${esc(cli.doc)} · ` : ""}${esc(cli.local)}${cfg().porte ? "" : " · modo sugerido automaticamente (escolha na Base inicial › Cadastro)"}</p></div></div>
+      <div class="esg-flags" role="tablist">${FLAGS.filter(f => vis.some(a => flagDe(a.id) === f[0])).map(([k, n, c]) => `<button type="button" role="tab" data-esgflag="${k}" aria-selected="${k === fl}" style="--fc:${c}" title="${esc(n)}">${esc(curto ? ({base: "Base", painel: "Painel", E: "E", S: "S", G: "G", mat: "Materialid.", rel: "Relatórios", dados: "Dados"})[k] : n)}</button>`).join("")}</div>
       ${subs.length > 1 ? `<div class="filters" style="flex-wrap:wrap;margin-top:-4px">${subs.map(a => `<button type="button" class="fbtn" data-esgab="${a.id}" aria-pressed="${a.id === atual}">${esc(a.nome)}</button>`).join("")}</div>` : ""}<div id="esgc-corpo" style="display:flex;flex-direction:column;gap:16px"></div>`;
     $$("[data-esgflag]", host).forEach(b => b.onclick = () => { const f = b.dataset.esgflag, L = vis.filter(a => flagDe(a.id) === f).sort((x, y) => { const O = FLAGS.find(q => q[0] === f)[3]; return (O.indexOf(x.id) + 1 || 99) - (O.indexOf(y.id) + 1 || 99) || (x.ordem || 50) - (y.ordem || 50); }); if (L.length){ atual = L[0].id; render(); } });
     $$("[data-esgab]", host).forEach(b => b.onclick = () => { atual = b.dataset.esgab; render(); });
@@ -176,9 +178,9 @@ const ESGC = (() => {
     const q = (id, f) => { const e = $(id, h); if (e) e.onclick = f; }; q("#esgc-matc", () => ESG.abrir()); q("#esgc-csv", () => ESG.csv()); q("#esgc-exp", () => exportar());
   }});
   function passos(a, prog){ const e = cfg(), L = [];
-    if (!e.porte) L.push(["Confirme o modo (pequena e média ou grande e listada).", "empresa"]);
-    if (!e.setor) L.push(["Informe o setor (SASB) da empresa: ele define os temas típicos da materialidade.", "empresa"]);
-    if (a.p.resp < a.p.total) L.push([`Responda o diagnóstico de práticas (${a.p.resp} de ${a.p.total}).`, "empresa"]);
+    if (!e.porte) L.push(["Confirme o modo (pequena e média ou grande e listada) no cadastro.", "base"]);
+    if (!e.setor) L.push(["Informe o setor (SASB) da empresa no cadastro: ele define os temas típicos da materialidade.", "base"]);
+    if (a.p.resp < a.p.total) L.push([`Responda as perguntas ESG da Base inicial (${a.p.resp} de ${a.p.total}).`, "base"]);
     if (window.ESGC_MAT && !ESGC_MAT.validada()) L.push(["Avalie e valide a materialidade (impacto e financeira).", "materialidade"]);
     if (prog && prog.pct < 100) L.push([`Complete a coleta dos requisitos (${prog.ok} de ${prog.n}).`, "coleta"]);
     if (window.ESGC_GHG && !ESGC_GHG.total().temDados) L.push(["Monte o inventário de GEE (carregue os fatores oficiais com fonte).", "clima"]);

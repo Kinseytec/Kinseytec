@@ -41,6 +41,7 @@ Sugestão automática: listada, receita bruta acima de R$ 300 milhões ou 250 em
 
 | Flag | Conteúdo |
 |---|---|
+| Base inicial | ponto de partida: cadastro (empresa, administrador, equipe), perguntas E/S/G por nível da B3 (essenciais, Anexo ASG e FR 1.9, Nível 2 e Novo Mercado, ISE), importação de vários documentos com identificação automática e matriz de pontuação e de risco que alimenta as outras flags |
 | Painel | notas, próximos passos, red flags, cadeia |
 | E · Ambiental | visão ambiental (notas, red flags, temas, perguntas, indicadores, requisitos, documentos, cadeia, normas, PDF) e Clima e GEE |
 | S · Social | visão social (o mesmo, para o pilar social) |

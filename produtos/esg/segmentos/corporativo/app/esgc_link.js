@@ -10,13 +10,13 @@ const ESGC_LINK = (() => {
   if (!ESGC) return null;
   const C = ESGCAT, d = () => ESGC.doc("esg_coleta"), RESP_HTML = "__RESPONDER_HTML__";
   const online = () => !!(Store.db && window.KT_FB && KT_FB.cid && window.KT_AUTH);
-  const TIPOS = [["coleta", "Requisitos da coleta (responsáveis da empresa)"], ["diag", "Diagnóstico de práticas (19 perguntas)"], ["partes", "Consulta às partes interessadas (materialidade)"], ["docs", "Documentos pendentes (por link)"]];
+  const TIPOS = [["coleta", "Requisitos da coleta (responsáveis da empresa)"], ["diag", "Perguntas ESG da Base inicial (por nível da B3)"], ["partes", "Consulta às partes interessadas (materialidade)"], ["docs", "Documentos pendentes (por link)"]];
   const token = () => [...crypto.getRandomValues(new Uint8Array(18))].map(b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
   let RECEB = [];   /* respostas online (esg_respostas) */
 
   /* perguntas do link (cópia sem pesos nem critérios internos) */
   function perguntas(tipo, f = {}){
-    if (tipo === "diag") return ESGC.Q.map(([id, t, txt]) => ({id, kind: "q", grupo: ({E: "Ambiental", S: "Social", G: "Governança"})[ESGC.PIL[t]], titulo: txt}));
+    if (tipo === "diag") return ESGC.Q.filter(([id]) => !window.ESGC_QAPLICA || ESGC_QAPLICA(id)).map(([id, t, txt]) => ({id, kind: "q", grupo: ({E: "Ambiental", S: "Social", G: "Governança"})[ESGC.PIL[t]], titulo: txt}));
     if (tipo === "partes"){ const M = typeof ESGC_MAT !== "undefined" ? ESGC_MAT.lista() : C.TEMAS; return M.map(t => ({id: t.id, kind: "tema", grupo: "Quão importante é cada tema (0 = nada, 5 = muito)", titulo: t.nome.split(" (")[0], pergunta: `Impactos nas pessoas e no meio ambiente e efeitos no negócio. Referências: ${t.gri.join(", ")}.`})); }
     if (tipo === "docs"){ const L = typeof ESGC_DOCS !== "undefined" ? ESGC_DOCS.lista().filter(x => !["rec", "na"].includes(ESGC_DOCS.item(x.id).st)) : []; return L.map(x => ({id: x.id, kind: "doc", grupo: x.area, titulo: x.nome, pergunta: x.uso})); }
     const L = typeof ESGC_COL !== "undefined" ? ESGC_COL.lista() : []; return L.filter(r => (!f.grupo || r.grupo === f.grupo) && (!f.pend || !ESGC_COL.OK.includes(ESGC_COL.item(r.id).st)) && !r.sensivel).map(r => ({id: r.id, kind: "req", grupo: r.grupo, titulo: r.titulo, pergunta: r.pergunta + (r.evidencia ? ` Evidência: ${r.evidencia}.` : "")})); }

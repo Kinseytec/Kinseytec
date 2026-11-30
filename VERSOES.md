@@ -1,5 +1,21 @@
 # Registro de versões
 
+## v3.49 — 2026-11-30 · Base inicial: primeira flag (cadastro, perguntas por nível da B3, documentos e matriz)
+
+- Nova flag **Base inicial**, antes do globo no menu do ESG e Sustentabilidade (e primeira flag no ESG corporativo), em 4 etapas:
+  1. **Cadastro**: empresa avaliada (razão social, CNPJ, município/UF, setor, receita, empregados, listada, segmento B3, candidata ao ISE, modo),
+     administrador do projeto e equipe que responde, com a área de cada pessoa. No modo local, o cadastro vira o cliente contratante (nome no topo e ponto no globo pela UF).
+  2. **Perguntas por nível da B3**: essenciais (todas as empresas), Anexo ASG e FR item 1.9 (listadas), Nível 2 e Novo Mercado (regulamento de listagem)
+     e ISE B3, em E, S e G — 47 perguntas no total (as 19 do diagnóstico + 28 novas), com referência normativa, observação, nome de quem respondeu e data.
+     O cadastro decide os níveis: fechada = 25 perguntas; listada no Novo Mercado = 39; com ISE = 47. O link de resposta usa as mesmas perguntas.
+  3. **Documentos**: importação de vários arquivos de uma vez, com identificação automática pelo nome e, em texto/SPED, pelo conteúdo (ECD, ECF, balancete);
+     a equipe confirma ou corrige o tipo; financeiros vão para a leitura automática do valuation; lista de obrigatórios e complementares com o que falta.
+  4. **Matriz e resultado**: matriz de pontuação pilar × nível da B3, matriz de risco (red flags altas e médias por pilar) e o que já foi gerado nas flags
+     E, S, G (inclui valuation), Materialidade e Relatórios, com botão para cada uma.
+- Notas, red flags, materialidade e relatório passam a usar as respostas da Base na hora (a nota conta só as perguntas do nível da empresa).
+- Novas red flags: sanção/corrupção/CEIS-CNEP (alta), cotas legais, riscos psicossociais (NR-1), requisitos do Novo Mercado e diversidade do Anexo ASG (médias).
+- Os 5 casos fictícios ganharam cadastro, administrador, equipe e respostas às perguntas novas.
+
 ## v3.48 — 2026-11-30 · Cartão da empresa no globo mais enxuto (ESG e Sustentabilidade)
 
 - O cartão que abre ao tocar numa empresa no globo ficou menor: o × de fechar fica sempre à vista no canto.

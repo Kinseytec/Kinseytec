@@ -55,6 +55,9 @@
     const mq = matchMedia("(max-width: 760px)");
     esg.insertAdjacentHTML("afterend", IT.map(([k, l, c, ic]) => `<button type="button" data-go="esg" data-esgnav="${k}" title="${l}">${ic}<span class="nl" data-l="${l}" data-c="${c}">${l}</span></button>`).join(""));
     esg.hidden = true;
+    /* Base inicial (cadastro, perguntas por nível da B3, documentos e matriz): primeira flag, antes do globo */
+    { const g0 = $('nav.tabs [data-go="orbita"]'), bb = `<button type="button" data-go="esg" data-esgnav="base" title="Base inicial: cadastro, perguntas e documentos"><svg viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11z"/><path d="M9 20v-6h6v6M8 10.5h8"/></svg><span class="nl" data-l="Base inicial" data-c="Base">Base inicial</span></button>`;
+      if (g0) g0.insertAdjacentHTML("beforebegin", bb); else nav.insertAdjacentHTML("afterbegin", bb); }
     const glo = $('nav.tabs [data-go="orbita"]');
     const rot = () => { nav.querySelectorAll("[data-esgnav] .nl").forEach(sp => { sp.textContent = mq.matches ? sp.dataset.c : sp.dataset.l; }); if (glo) glo.lastChild.textContent = mq.matches ? "Globo" : "Globo ESG"; }; rot(); if (mq.addEventListener) mq.addEventListener("change", rot);
     /* o núcleo liga o clique de cada botão do menu a go(data-go) na abertura; aqui a flag é escolhida antes (o ouvinte é registrado primeiro) */
@@ -63,8 +66,8 @@
     const host = $("#esgc"); if (host) new MutationObserver(marca).observe(host, {childList: true});
     const st2 = document.createElement("style"); st2.id = "kt-esgnav-css";
     st2.textContent = `nav.tabs [data-esgnav] svg{stroke:currentColor;fill:none}#esgc .esg-flags{display:none}
-      @media (max-width:760px){nav.tabs{grid-template-columns:repeat(8,minmax(0,1fr))}nav.tabs button{font-size:9.5px;letter-spacing:0;padding:8px 0 7px;white-space:nowrap;overflow:hidden}nav.tabs button svg{width:20px;height:20px}}`; document.head.appendChild(st2); })();
-  { const b = $(`nav.tabs [data-go="orbita"]`); if (b) b.lastChild.textContent = "Globo ESG"; }
+      @media (max-width:760px){nav.tabs{grid-template-columns:repeat(9,minmax(0,1fr))}nav.tabs button{font-size:9.5px;letter-spacing:0;padding:8px 0 7px;white-space:nowrap;overflow:hidden}nav.tabs button svg{width:20px;height:20px}}`; document.head.appendChild(st2); })();
+  { const b = $(`nav.tabs [data-go="orbita"]`); if (b) b.lastChild.textContent = matchMedia("(max-width: 760px)").matches ? "Globo" : "Globo ESG"; }
   { const l = $("#v-orbita .hud-tl .hud-line"); if (l) l.textContent = "KINSEYTEC ESG · GLOBO"; }
   { const v = $("#v-orbita"); if (v && !$(".nat-leg", v)){ if (getComputedStyle(v).position === "static") v.style.position = "relative"; v.insertAdjacentHTML("beforeend", `<div class="nat-leg" aria-hidden="true"><b style="color:${COR.ouro}">Natureza = nota ESG</b><span><i style="background:${COR.verde}"></i>Floresta · 75 a 100</span><span><i style="background:${COR.ouro}"></i>Cerrado · 50 a 74</span><span><i style="background:${COR.lama}"></i>Brejo · abaixo de 50</span><span><i style="background:${COR.verm}"></i>Bandeira · red flag, árvores cortadas</span><span>Toque na empresa para ver riscos, pontos bons e recomendações</span></div>`); } }
 

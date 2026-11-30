@@ -267,6 +267,24 @@ CASOS.append({"id": "epsilon", "nome": "EXEMPLO Épsilon Varejo de Moda Ltda.", 
 # respostas às exigências das normas (fictícias), conforme a maturidade de cada caso
 import sys; sys.path.insert(0, AQUI); from respostas_casos import respostas
 MATERIAIS = {"alfa": ["clima", "biod", "forn", "dhcad", "comun", "agua", "cons"], "beta": [], "gama": ["polu", "sst", "clima", "agua", "comun", "resid", "biod", "dhcad", "forn"], "delta": ["clima", "comun", "sst", "forn"], "epsilon": ["dhcad", "biod", "forn", "dados", "divers"]}
+# respostas às perguntas da Base inicial (níveis da B3: essenciais, Anexo ASG, Nível 2/Novo Mercado, ISE)
+BASE_RESP = {
+  "alfa": dict(e8="sim", e9="sim", s7="sim", s8="parcial", g7="sim", g8="nao", a1="sim", a2="sim", a3="sim", a4="sim", a5="sim", a6="sim", a7="sim",
+               n1="sim", n2="sim", n3="sim", n4="sim", n5="sim", n6="parcial", n7="sim"),
+  "beta": dict(e8="parcial", e9="sim", s7="nao", s8="nao", g7="nao", g8="nao"),
+  "gama": dict(e8="parcial", e9="parcial", s7="sim", s8="nao", g7="parcial", g8="sim", a1="nao", a2="nao", a3="parcial", a4="nao", a5="nao", a6="nao", a7="parcial",
+               n1="sim", n2="nao", n3="parcial", n4="parcial", n5="nao", n6="nao", n7="sim"),
+  "delta": dict(e8="sim", e9="sim", s7="sim", s8="sim", g7="sim", g8="nao", a1="sim", a2="sim", a3="sim", a4="sim", a5="sim", a6="sim", a7="sim",
+                n1="sim", n2="sim", n3="sim", n4="sim", n5="sim", n6="sim", n7="sim", i1="sim", i2="sim", i3="sim", i4="sim", i5="sim", i6="sim", i7="sim", i8="sim"),
+  "epsilon": dict(e8="nao", e9="parcial", s7="parcial", s8="nao", g7="nao", g8="nao")}
+ADMIN = {"alfa": ("EXEMPLO Marina Duarte", "Diretora de Sustentabilidade"), "beta": ("EXEMPLO Paulo Siqueira", "Gerente Administrativo"), "gama": ("EXEMPLO Roberto Lins", "Diretor de Relações com Investidores"),
+         "delta": ("EXEMPLO Helena Prado", "Diretora de ESG e Relações com Investidores"), "epsilon": ("EXEMPLO Carla Mendes", "Gerente de Compras e Sustentabilidade")}
+for c in CASOS:
+    e = c["config"]["esg_empresa"]; e["respostas"].update(Q(**BASE_RESP[c["id"]]))
+    if c["id"] == "delta": e["ise"] = True
+    n, cg = ADMIN[c["id"]]
+    e["cad"] = {"nome": c["nome"], "admin": n, "adminCargo": cg, "adminEmail": "contato@exemplo.com.br",
+                "equipe": [{"nome": "EXEMPLO Equipe Ambiental", "area": "E"}, {"nome": "EXEMPLO Equipe de Pessoas", "area": "S"}, {"nome": "EXEMPLO Jurídico e RI", "area": "G"}]}
 TODOS = ["clima", "polu", "agua", "biod", "resid", "sst", "trab", "divers", "capac", "dhcad", "comun", "cons", "dados", "etica", "gov", "forn", "econ", "inov"]
 for c in CASOS:
     if c["id"] in ("alfa", "delta"):   # matriz validada de empresa madura: todos os temas avaliados (não materiais com justificativa)
