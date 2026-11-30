@@ -46,7 +46,7 @@ window.RT_BASE = (() => {
     ["2026-01-01", "Ano de teste", "CBS a 0,9% e IBS a 0,1%, compensáveis com PIS e Cofins. Apuração Assistida em operação, sem sanções. É o ano em que o erro ainda é barato."],
     ["2026-04-30", "Regulamentos publicados", "Decreto 12.955/2026 (CBS) e Resolução CGIBS 6/2026 (IBS), com revisão em curso."],
     ["2026-08-01", "Alíquotas de teste na nota", "Destaque obrigatório das alíquotas de teste na NF-e e na NFC-e."],
-    ["2027-01-01", "A virada", "CBS cheia; PIS e Cofins extintos; IPI a zero, salvo concorrentes da ZFM; Imposto Seletivo em vigor; split payment entre empresas."],
+    ["2027-01-01", "A virada", "CBS cheia; PIS e Cofins extintos; IPI a zero, salvo concorrentes da ZFM; Imposto Seletivo em vigor; split payment previsto (regras em regulamentação)."],
     ["2028-01-01", "Consolidação", "Modelo da CBS consolidado; ajuste de sistemas e controles antes da transição estadual."],
     ["2029-01-01", "Transição estadual", "ICMS e ISS a 90% das alíquotas atuais; IBS sobe na mesma proporção; benefícios estaduais começam a se extinguir."],
     ["2030-01-01", "ICMS e ISS a 80%", "Segunda etapa da transição estadual."],

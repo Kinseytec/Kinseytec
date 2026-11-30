@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.50 — 2026-11-30 · Reforma Tributária: split payment como simulação (regras em regulamentação)
+- Aba da ficha renomeada para "7. Split payment (simulação)", com aviso: previsto na LC 214/2025 (arts. 31 a 35); meios de pagamento, créditos, prazos de repasse e cronograma ainda em regulamentação; valores são simulação com premissas editáveis.
+- Dossiê do cliente: por padrão traz só o texto informativo do split payment, sem valores. A simulação com valores entra apenas se o consultor escolher "incluir esta simulação" na aba 7 (vale para o resumo, o passo a passo e a tabela de impactos).
+- Capital de giro do split no dossiê agora usa o mesmo cálculo da aba 7 (antes o resumo usava uma estimativa simplificada de 40 dias).
+- Marco de 2027, Estudo geral (tela e PDF por segmento), resposta da Kim e vídeo da Kim ajustados para "previsto, em regulamentação".
+- Testado: aba no computador e no celular, dossiê com e sem a simulação.
+
 ## v3.49 — 2026-11-30 · Reforma Tributária: vídeo da Kim (como o sistema funciona) e tabelas deslizantes no celular
 - No fim da aba "Curso e vídeo": vídeo da Kim explicando o sistema na ordem do passo a passo (10 capítulos, 5min05), com a foto da Kim em destaque, anel e ondas animados enquanto ela fala, legenda e barra de progresso.
 - Voz suave: escolhe a melhor voz feminina pt-BR do navegador (mais lenta e um pouco mais aguda), com seletor de voz e botão "Ouvir a voz".

@@ -91,7 +91,7 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTC) (() => {
         return `<rect x="${i * bw + bw * .2}" y="${H - h}" width="${bw * .6}" height="${h}" rx="3" fill="${Math.abs(d) < .002 ? CINZA : d > 0 ? VM[1] : AZ[1]}" data-tip="<b>${ANOS[i]}</b><br>carga ${fx(v)} · ${fpp(d)} vs hoje"/><text x="${i * bw + bw / 2}" y="${H - h - 5}" text-anchor="middle" class="rte-lab">${fx(v)}</text><text x="${i * bw + bw / 2}" y="${H + 18}" text-anchor="middle" class="rte-ax">${ANOS[i]}</text>`; }).join("")}</svg>
         ${legenda([["Carga sobe vs hoje", VM[1]], ["Carga cai vs hoje", AZ[1]], ["Igual a hoje", CINZA]])}</div>
       <div style="display:flex;flex-direction:column;gap:8px"><div><b style="font-size:13px">Preparar o caixa · a cada R$ ${REF_RB} mi de receita</b><ul class="rt-l"><li>Tributo sobre consumo por ano: ${fmi(t.c[0] * REF_RB * 1e6)} hoje → ${fmi(t.c[t.c.length - 1] * REF_RB * 1e6)} em 2033 (<b style="color:${t.d > 0 ? "var(--bad)" : "var(--ok)"}">${t.d > 0 ? "+" : ""}${fmi(t.deltaAno)} por ano</b>)</li>
-          <li>Split payment (a partir de 2027): cerca de <b>${fmi(t.giro)}</b> a mais de capital de giro, pelo tributo que deixa de ficar no caixa até o recolhimento</li><li>Primeiro impacto: 2027 (CBS cheia, ${fpp(t.c[1] - t.c[0])}); transição estadual de 2029 a 2032</li></ul></div>
+          <li>Split payment (simulação; regras em regulamentação): cerca de <b>${fmi(t.giro)}</b> a mais de capital de giro, pelo tributo que deixaria de ficar no caixa até o recolhimento</li><li>Primeiro impacto: 2027 (CBS cheia, ${fpp(t.c[1] - t.c[0])}); transição estadual de 2029 a 2032</li></ul></div>
         <div><b style="font-size:13px">Caminhos para economizar</b><ul class="rt-l">${C.map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>
         <div><b style="font-size:13px">O que aumenta a carga</b><ul class="rt-l">${sg.aumenta.slice(0, 3).map(c => `<li>${esc(c)}</li>`).join("")}</ul></div>
         <button type="button" class="btn sm primary" data-rtesegpdf="${sg.id}" style="align-self:flex-start">Resumo do segmento para o cliente (PDF)</button></div></div>`; }
@@ -103,7 +103,7 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTC) (() => {
     rr.barrasPdf(P, "Carga sobre consumo por ano (% da receita)", ANOS.map(String), [{n:"Carga", v:t.c.map(v => v * 100), c:[4,115,195]}], v => fmt(v, 1) + "%", 120);
     P.h2(`Preparar o caixa · a cada R$ ${REF_RB} mi de receita`);
     P.para(`• Tributo sobre consumo por ano: ${miP(t.c[0] * REF_RB * 1e6)} hoje e ${miP(t.c[t.c.length - 1] * REF_RB * 1e6)} em 2033 (${t.d > 0 ? "+" : ""}${miP(t.deltaAno)} por ano).`, {size:9.5});
-    P.para(`• Split payment a partir de 2027: cerca de ${miP(t.giro)} a mais de capital de giro, pelo tributo que deixa de ficar no caixa até o recolhimento.`, {size:9.5});
+    P.para(`• Split payment (simulação; regras em regulamentação): cerca de ${miP(t.giro)} a mais de capital de giro, pelo tributo que deixaria de ficar no caixa até o recolhimento.`, {size:9.5});
     P.para("• Primeiro impacto em 2027 (CBS cheia, PIS e Cofins extintos); de 2029 a 2032 o ICMS e o ISS caem e o IBS sobe; em 2033 o sistema está pleno.", {size:9.5});
     P.h2("Caminhos para economizar"); C.forEach(c => P.para("• " + c, {size:9.5}));
     P.h2("O que aumenta a carga ou exige recalcular"); sg.aumenta.forEach(c => P.para("• " + c, {size:9.5}));
