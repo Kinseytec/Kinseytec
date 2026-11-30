@@ -135,7 +135,7 @@ const ORG = (() => {
     if (!s || ocup.has(s.id)) return; ocup.add(s.id); let msg = "";
     try{
       if (dl(s.doc).length === 14 && opc.receita !== false){
-        try{ const r = await receita(s.doc), patch = {receita: {...r, em: nowISO()}, invest: {dataConsulta: new Date().toISOString().slice(0, 10)}};
+        try{ const r = await receita(s.doc), patch = {receita: {...r, erro: null, em: nowISO()}, invest: {dataConsulta: new Date().toISOString().slice(0, 10)}};
           if (SIT[r.situacao]) patch.invest.situacao = SIT[r.situacao]; if (!s.abertura && r.abertura) patch.abertura = r.abertura;
           await Store.update("suppliers", s.id, patch); msg = "Receita consultada"; }
         catch(e){ await Store.update("suppliers", s.id, {receita: {...(s.receita || {}), erro: "Consulta indisponível no momento (" + (e.message || "rede") + ")", tentativa: nowISO()}}).catch(() => {}); msg = "Receita indisponível agora"; } }

@@ -27,6 +27,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     ["beneficios", "Termos de acordo e regimes especiais de ICMS", "importante", "vigentes", "benefício que acaba entre 2029 e 2032 e efeito na margem"],
     ["saldos", "Controle de saldos credores e PER/DCOMP", "importante", "atual", "créditos a recuperar e a habilitar antes de 2027 e 2033"],
     ["demonstracoes", "Balanço e DRE (PDF ou Excel)", "complementar", "3 exercícios", "quando não há ECD; prazos de recebimento, estoque e pagamento para o capital de giro"],
+    ["fornecedores", "Lista de fornecedores e transações (Excel/CSV: CNPJ, fornecedor, valor, data, tipo de contrato) ou balancete analítico", "importante", "12 meses", "quem é do Simples ou MEI (consulta automática na Receita), crédito perdido e contratos a renegociar"],
     ["extratos", "Extratos bancários (OFX ou CSV) de todas as contas", "complementar", "12 meses", "entradas por meio de pagamento (Pix, cartão, boleto, TED) e antecipações para a simulação do split payment"],
     ["certidoes", "Certidões negativas (federal, estadual, municipal)", "complementar", "atuais", "regularidade fiscal (crédito condicionado ao pagamento)"],
     ["cadastro_itens", "Cadastro de produtos com NCM (exportação do ERP)", "complementar", "atual", "classificação tributária (cClassTrib) e reduções"],
@@ -63,6 +64,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     for (const f of arqs){ onProg && onProg(`Reconhecendo ${f.name}…`); const buf = await f.arrayBuffer(), n = f.name.toLowerCase();
       try{
         if (window.KT_RTGIRO && /\.(ofx|csv|txt)$/.test(n)){ const t = await texto(f, buf); if (KT_RTGIRO.ehExtrato(f.name, t)){ const o = KT_RTGIRO.lerExtrato(f.name, t); if (o){ extratos.push(o); docs.push({nome:f.name, cat:"extratos", tipo:"Extrato bancário", rel:"importante", resumo:`${o.L.length} lançamentos${o.banco ? " · banco " + o.banco : ""}`}); continue; } } }
+        if (window.KT_RTFORN && /\.(xlsx|csv)$/.test(n)){ const o = await KT_RTFORN.reconhecer(f, buf); if (o){ patch.fornImp = {...(patch.fornImp || {}), [o.fonte]:o}; docs.push({nome:f.name, cat:"fornecedores", tipo:o.fonte === "balancete" ? "Balancete analítico (fornecedores)" : o.tipo === "transacoes" ? "Transações com fornecedores" : "Lista de fornecedores", rel:"importante", resumo:`${o.itens.length} fornecedor(es)${o.periodo ? " · " + o.periodo : ""}`}); if (o.fonte !== "balancete") continue; } }
         if (/\.xml$/.test(n)){ fiscais.push(f); continue; }
         if (/\.txt$/.test(n)){ const t = await texto(f, buf), h = t.slice(0, 300);
           if (/^﻿?\|0000\|LEC[DF]\|/m.test(h)){ const o = KT_SPED[/LECD/.test(h) ? "ecd" : "ecf"](t), c = o ? contabil(o, t) : null, cat = /LECD/.test(h) ? "ecd" : "ecf";
@@ -159,14 +161,14 @@ if (window.KT_RT && window.KT_RTF) (() => {
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px"><label style="font-size:12px">Segmento usado no cálculo<select data-rtsegsel ${ed}>${B.SEG.map(s => `<option value="${s.id}" ${s.id === at.id ? "selected" : ""}>${esc(s.n)}</option>`).join("")}</select></label>
         <label style="font-size:12px">Nome do segmento (outros setores)<input data-rtsegn value="${esc(P.segNome || "")}" placeholder="ex.: Agência de publicidade" ${ed}></label></div></div>${window.KT_RTGIRO ? KT_RTGIRO.vDocs(x, ed, "Documentos para o split payment") : ""}`; }
   function bind(host, x, salvar){ if (window.KT_RTGIRO) KT_RTGIRO.bindDocs(host, x); const fi = $("#rtd-file", host), pg = $("#rtd-prog", host), drop = $(".rt-drop", host);
-    const go = async fs => { if (!fs.length) return; try{ const r = await processar(fs, x, t => { if (pg) pg.textContent = t; }); await salvar(r.patch); toast(`${r.n} documento(s) reconhecido(s) e organizado(s)`); }catch(e){ console.error(e); toast(e.message || "Não foi possível ler os documentos", 6000); if (pg) pg.textContent = ""; } };
+    const go = async fs => { if (!fs.length) return; try{ const r = await processar(fs, x, t => { if (pg) pg.textContent = t; }); await salvar(r.patch); if (r.patch.fornImp && window.KT_RTFORN) setTimeout(() => KT_RTFORN.identificar(x, salvar, {silencioso:true}), 400); toast(`${r.n} documento(s) reconhecido(s) e organizado(s)`); }catch(e){ console.error(e); toast(e.message || "Não foi possível ler os documentos", 6000); if (pg) pg.textContent = ""; } };
     if (fi) fi.onchange = () => go([...fi.files]);
     /* incluir um documento pendente: o arquivo é analisado na hora; se não for reconhecido, fica na categoria escolhida */
     const fc = $("#rtd-file-cat", host); let cat = null;
     $$("[data-rtd-inc]", host).forEach(b => b.onclick = () => { cat = b.dataset.rtdInc; if (fc){ fc.value = ""; fc.click(); } });
-    if (fc) fc.onchange = async () => { const fs = [...fc.files]; if (!fs.length) return; try{ const r = await processar(fs, x, t => { if (pg) pg.textContent = t; }); const nomes = new Set(fs.map(f => f.name));
+    if (fc) fc.onchange = async () => { const fs = [...fc.files]; if (!fs.length) return; try{ const r = await processar(fs, x, t => { if (pg) pg.textContent = t; }); const nomes = new Set(fs.map(f => f.name)); if (cat === "fornecedores" && !r.patch.fornImp && window.KT_RTFORN) for (const f of fs){ try{ const L = await KT_RTFORN.linhas(f), o = KT_RTFORN.lerLista(L, f.name) || KT_RTFORN.lerBalancete(L, f.name); if (o) r.patch.fornImp = {...(r.patch.fornImp || {}), [o.fonte]:o}; }catch(er){} }
         (r.patch.docs || []).forEach(dd => { if (nomes.has(dd.nome) && (dd.cat === "outro" || !dd.cat)){ dd.cat = cat; dd.tipo = NOME[cat] || dd.tipo; dd.rel = REL_DE(cat); } });
-        await salvar(r.patch); const nv = (r.patch.docs || []).filter(dd => nomes.has(dd.nome)); toast(nv.length ? nv.map(dd => `${dd.nome}: ${dd.tipo}${dd.resumo ? " · " + dd.resumo : ""}`).join(" | ") : "Documento incluído", 7000); }catch(er){ console.error(er); toast(er.message || "Não foi possível ler o documento", 6000); } if (pg) pg.textContent = ""; };
+        await salvar(r.patch); if (r.patch.fornImp && window.KT_RTFORN) setTimeout(() => KT_RTFORN.identificar(x, salvar, {silencioso:true}), 400); const nv = (r.patch.docs || []).filter(dd => nomes.has(dd.nome)); toast(nv.length ? nv.map(dd => `${dd.nome}: ${dd.tipo}${dd.resumo ? " · " + dd.resumo : ""}`).join(" | ") : "Documento incluído", 7000); }catch(er){ console.error(er); toast(er.message || "Não foi possível ler o documento", 6000); } if (pg) pg.textContent = ""; };
     /* excluir um documento incluído por engano (e os dados que vieram só dele) */
     $$("[data-rtd-del]", host).forEach(b => b.onclick = () => { const nome = b.dataset.rtdDel, e = x.e, tg = x.k === "t", L = ((tg ? e.rt?.docs : e.docs) || []), dd = L.find(z => z.nome === nome); if (!dd) return;
       if (!confirm(`Excluir o documento "${nome}"? Os dados que vieram só dele saem da análise.`)) return;
@@ -175,6 +177,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
       if (FISC.includes(dd.cat) && !resto.some(z => FISC.includes(z.cat))) patch.fiscal = null;
       if (["ecd", "ecf", "demonstracoes"].includes(dd.cat) && !resto.some(z => ["ecd", "ecf", "demonstracoes"].includes(z.cat))) patch.contabil = null;
       if (dd.cat === "extratos") patch.extratos = tem("extratos") ? {...(tg ? e.rt?.extratos : e.extratos), arquivos:((tg ? e.rt?.extratos : e.extratos)?.arquivos || []).filter(a => a.arquivo !== nome)} : {lista:[], arquivos:[], em:""};
+      if (dd.cat === "fornecedores"){ const I = (tg ? e.rt?.fornImp : e.fornImp) || {}; const fi = {}; Object.entries(I).forEach(([k, o]) => { if (o && o.arquivo === nome) fi[k] = null; }); if (Object.keys(fi).length) patch.fornImp = fi; }
       if (dd.cat === "contratos") patch.contratos = ((tg ? e.rt?.contratos : e.contratos) || []).filter(c => c.nome !== nome);
       Promise.resolve(salvar(patch)).then(() => toast(`Documento excluído: ${nome}`)); });
     if (drop){ drop.ondragover = ev => { ev.preventDefault(); drop.style.borderColor = "var(--glow)"; }; drop.ondragleave = () => { drop.style.borderColor = ""; }; drop.ondrop = ev => { ev.preventDefault(); drop.style.borderColor = ""; go([...ev.dataTransfer.files]); }; }

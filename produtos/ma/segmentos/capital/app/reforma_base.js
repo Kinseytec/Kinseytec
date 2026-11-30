@@ -33,8 +33,12 @@ window.RT_BASE = (() => {
       txt:"Alíquotas do Imposto Seletivo por produto (fumo, bebidas alcoólicas e açucaradas, veículos, embarcações e aeronaves, bens minerais extraídos, apostas). Monitorar."},
     {id:"l15270", url:"https://www.planalto.gov.br/ccivil_03/", camada:"Renda", norma:"Lei 15.270/2025 · reforma da tributação da renda", data:"", status:"a conferir", vig:"vigente desde 2026",
       txt:"Isenção do IR para rendas até R$ 5 mil mensais e tributação mínima das altas rendas, com retenção sobre lucros e dividendos acima de R$ 50 mil por mês. Afeta a decisão de onde alocar resultado e a distribuição aos sócios."},
-    {id:"lc224", url:"https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm", camada:"Complementar", norma:"Lei Complementar 224/2025 · redução de benefícios federais", data:"", status:"a conferir", vig:"vigente desde 2026",
-      txt:"Redução linear de incentivos e benefícios tributários federais e majoração da presunção do lucro presumido sobre a parcela de receita acima do limite legal. Confirmar texto e vigência antes de usar."}];
+    {id:"lc224", url:"https://www.planalto.gov.br/ccivil_03/leis/lcp/lcp224.htm", camada:"Complementar", norma:"Lei Complementar 224/2025 · redução de benefícios federais", data:"", status:"conferido", conferido:"2026-11-30", vig:"vigente desde 2026 · alterada pela LC 239/2026",
+      txt:"Redução linear de 10% dos incentivos e benefícios tributários federais em 2026 e acréscimo de 10% nos percentuais de presunção do lucro presumido sobre a parcela da receita bruta acima de R$ 5 milhões por ano (R$ 1,25 milhão por trimestre). A partir de 2027, valem os percentuais da LC 239/2026."},
+    {id:"lc239", url:"https://www.planalto.gov.br/ccivil_03/leis/lcp/", camada:"Complementar", norma:"Lei Complementar 239/2026 · ajuste fiscal (PLP 299/2026)", data:"2026-11-24", status:"conferido", conferido:"2026-11-30", vig:"publicada em 24/11/2026 · efeitos a partir de 2027",
+      txt:"Altera a LC 200/2023 e a LC 224/2025. Eleva de 10% para 20% o corte linear de incentivos e benefícios federais a partir de 1º/1/2027 (isenção e alíquota zero passam a pagar 20% da alíquota padrão; crédito presumido aproveitado em 80%). Eleva de 10% para 20% o acréscimo na presunção do lucro presumido sobre a receita acima de R$ 5 milhões por ano: IRPJ desde 1º/1/2027 e CSLL desde 1º/3/2027 (noventena). Autoriza o Executivo a limitar a compensação de tributos federais e põe teto no Reidi. Empresas no lucro presumido com receita acima de R$ 5 milhões devem reavaliar o regime antes de 2027."},
+    {id:"cgsn196", url:"https://www.gov.br/receitafederal/pt-br/assuntos/simples-nacional", camada:"Regulamentar", norma:"Resolução CGSN 196/2026 · Simples Nacional na reforma", data:"2026-11-16", status:"a conferir", vig:"divulgada em 24/11/2026",
+      txt:"Adapta o Simples Nacional à reforma do consumo (IBS e CBS no DAS, opção pelo regime regular, documentos fiscais). Integra a série de resoluções do CGSN de 2026 (186, 190, 191 e 194: opção pelo regime regular do IBS e da CBS, opção pelo Simples em setembro a partir de 2027, NFS-e no padrão nacional). Conferir o texto oficial no Portal do Simples Nacional."}];
 
   /* ---------- alíquotas (projeção até a resolução do Senado) ---------- */
   const ALIQ = {cbsRef:8.8, ibsRef:17.7, trava:26.5, cbsTeste:0.9, ibsTeste:0.1, ibs2728:0.1, pisCofinsReal:9.25, pisCofinsPres:3.65};
@@ -45,8 +49,10 @@ window.RT_BASE = (() => {
   const MARCOS = [
     ["2026-01-01", "Ano de teste", "CBS a 0,9% e IBS a 0,1%, compensáveis com PIS e Cofins. Apuração Assistida em operação, sem sanções. É o ano em que o erro ainda é barato."],
     ["2026-04-30", "Regulamentos publicados", "Decreto 12.955/2026 (CBS) e Resolução CGIBS 6/2026 (IBS), com revisão em curso."],
+    ["2026-11-24", "LC 239/2026 publicada", "Corte de incentivos federais e acréscimo na presunção do lucro presumido sobem de 10% para 20% a partir de 2027; Executivo pode limitar compensações de tributos federais. Resolução CGSN 196/2026 adapta o Simples Nacional."],
     ["2026-08-01", "Alíquotas de teste na nota", "Destaque obrigatório das alíquotas de teste na NF-e e na NFC-e."],
     ["2027-01-01", "A virada", "CBS cheia; PIS e Cofins extintos; IPI a zero, salvo concorrentes da ZFM; Imposto Seletivo em vigor; split payment previsto (regras em regulamentação)."],
+    ["2027-03-01", "CSLL do lucro presumido", "Acréscimo de 20% na presunção da CSLL sobre a receita acima de R$ 5 milhões passa a valer (LC 239/2026, noventena)."],
     ["2028-01-01", "Consolidação", "Modelo da CBS consolidado; ajuste de sistemas e controles antes da transição estadual."],
     ["2029-01-01", "Transição estadual", "ICMS e ISS a 90% das alíquotas atuais; IBS sobe na mesma proporção; benefícios estaduais começam a se extinguir."],
     ["2030-01-01", "ICMS e ISS a 80%", "Segunda etapa da transição estadual."],

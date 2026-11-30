@@ -61,7 +61,13 @@ const Store = {
     this.local[col][id] = JSON.parse(JSON.stringify(obj)); this.saveLocal(); this.emit(col);
   },
   async update(col, id, patch){
-    if (this.db) return this.db.collection(col).doc(id).update(patch);
+    /* mescla campo a campo (mesmo comportamento do modo local): {p:{seg:"x"}} grava só p.seg e preserva o resto de p.
+       Objetos grandes (mais de 60 chaves) ou vazios são gravados inteiros naquele nível, como substituição deliberada. */
+    if (this.db){ const FP = firebase.firestore.FieldPath, args = [];
+      const plano = v => v && typeof v === "object" && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+      const anda = (o, pre) => { for (const k of Object.keys(o)){ const v = o[k], p = [...pre, k]; if (v === undefined) continue;
+        if (plano(v) && pre.length < 5 && Object.keys(v).length && Object.keys(v).length <= 60) anda(v, p); else args.push(new FP(...p), v); } };
+      anda(patch || {}, []); if (!args.length) return; return this.db.collection(col).doc(id).update(...args); }
     const merge = (a,b) => { for (const k in b){ if (b[k] && typeof b[k]==="object" && !Array.isArray(b[k])) { a[k] = (a[k] && typeof a[k]==="object") ? a[k] : {}; merge(a[k], b[k]); } else a[k] = b[k]; } return a; };
     this.local[col][id] = merge(this.local[col][id] || {}, JSON.parse(JSON.stringify(patch))); this.saveLocal(); this.emit(col);
   },
