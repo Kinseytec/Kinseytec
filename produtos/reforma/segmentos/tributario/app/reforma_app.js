@@ -11,6 +11,7 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
     ["leis", "Legislação", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>'],
     ["comercial", "Comercial", '<path d="M4 12l5 5L20 6"/>'],
     ["controles", "Controles", '<path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="8" cy="18" r="1.6"/>'],
+    ["equipe", "Equipe", '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M14 20c0-2.5 1.5-4.5 3.5-4.5S21 17.5 21 20"/>'],
     ["curso", "Curso", '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/>']];
   const st = document.createElement("style");
   st.textContent = `nav.tabs button:not([data-go^="rt-"]){display:none!important} #pricebar,#kim-tour,.vw-top{display:none!important}

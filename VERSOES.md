@@ -1,5 +1,14 @@
 # Registro de versões
 
+## v3.44 — 2026-11-30 · Reforma Tributária: cadastro completo, perguntas com explicação e anexo, equipe, empresas-modelo e memória de cálculo em Excel
+- Cadastro da empresa em três blocos: empresa (CNPJ com busca na Receita Federal, razão social, fantasia, UF, município, CNAE principal e secundários, segmento, regime, receita, EBITDA, funcionários), cliente (nome, cargo, e-mail, WhatsApp) e consultor responsável. Ao cadastrar, a ficha abre em Documentos e perguntas.
+- Segmento pelo CNAE principal e pelos secundários, com a troca do segmento usado no cálculo e o nome livre para "Outros setores". Novo segmento: serviços profissionais (contabilidade, auditoria, advocacia, consultoria, engenharia), com a redução de 30% das profissões regulamentadas.
+- Perguntas sobre a reforma: 9 de perfil (exportação, importação, ZFM, grupo, folha, consumidor final, Simples, substituição tributária, contratos longos), que viram parâmetros do cálculo, e as 12 de preparação; cada uma com sim/parcial/não, explicação e documento anexado (lido e analisado na hora).
+- Balanço ou balancete em Excel ou PDF entra no cálculo (receita, EBITDA, lucro), além de ECD e ECF.
+- Seis empresas-modelo com cálculo completo (serviços profissionais e distribuidora com benefício de ICMS com aumento de carga; saúde, laticínio, metalúrgica e eletroeletrônicos da ZFM com redução), que podem ser excluídas e incluídas de novo.
+- Equipe: sócios e consultores. Só sócio exclui empresa cadastrada; a exclusão fica registrada (nome, e-mail, data e motivo) e pode ser desfeita por sócio. Envio do acesso ao consultor por e-mail, Gmail ou WhatsApp, com link direto para a ficha (convite com link de senha quando quem envia é administrador).
+- Memória de cálculo em Excel com fórmulas e vínculos entre as abas: premissas, vendas por NCM, compras e créditos, apuração atual, apuração nova, transição 2026–2033, erros e oportunidades e fontes, com a origem de cada número (XML e CFOP, SPED E110/E111/C170/C190, EFD Contribuições M200/M600, ECD, ECF).
+
 ## v3.43 — 2026-11-30 · KinseyTec – Reforma Tributária como sistema próprio
 - Novo sistema "KinseyTec – Reforma Tributária" (produtos/reforma/segmentos/tributario), separado do M&A: projeto Firebase próprio (kinseytec-reforma), com banco, usuários e arquivos próprios. Endereço depois de publicado: https://kinseytec-reforma.web.app.
 - Abre direto no Painel da reforma; o menu tem só Painel, Empresas, Segmentos, Legislação, Comercial, Controles e Curso; as telas do M&A ficam fora. Kim no canto inferior direito. Começa sem dados de exemplo.

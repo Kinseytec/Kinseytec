@@ -134,7 +134,7 @@ window.RT_BASE = (() => {
       perg:["Quantas SPEs o grupo tem e em que regime?", "Os contratos de venda na planta preveem revisão por mudança tributária?", "Quanto da obra é mão de obra própria?"],
       gancho:"A estrutura de SPEs foi montada para um regime que está sendo extinto: vale levar o organograma para a equipe técnica.",
       produto:"imersao", emp:[["MRV","MG"],["Cyrela","SP"],["Direcional","MG"],["Cury","SP"],["Eztec","SP"]]},
-    {id:"serv", n:"Serviços e tecnologia", cn:[[58,60],[62,63],[69,75],[77,78],[80,82]], perfil:"Serviços intensivos em folha", tend:"aumento", prio:"media", trat:"geral",
+    {id:"serv", n:"Serviços e tecnologia", cn:[[58,60],[62,63],[72,75],[77,78],[80,82]], perfil:"Serviços intensivos em folha", tend:"aumento", prio:"media", trat:"geral",
       d:{c:18, icms:0, iss:3.5, ipi:0, b2b:80, tipo:"iss"},
       reduz:["Redução de 30% para profissões intelectuais regulamentadas e de 60% para educação", "Cliente do regime regular passa a se creditar do tributo destacado", "Crédito sobre software, nuvem, aluguel e energia"],
       aumenta:["Custo concentrado em folha gera pouco crédito: carga nominal tende a subir", "ISS municipal baixo (2% a 3%) substituído por alíquota cheia de IBS", "Sociedades uniprofissionais perdem o ISS fixo", "Clientes pessoas físicas e do Simples não tomam crédito integral"],
@@ -142,6 +142,14 @@ window.RT_BASE = (() => {
       perg:["Qual a participação da folha no custo total de vocês?", "Seus clientes são empresas do regime regular ou consumidor final?", "A atividade se enquadra em alguma redução prevista para profissões regulamentadas?"],
       gancho:"O valor aqui não está em pagar menos, está em não ser pego de surpresa e em organizar o que ainda dá para organizar.",
       produto:"diag_menor", emp:[["TOTVS","SP"],["Stefanini","SP"],["GPS Participações","SP"],["Locaweb","SP"],["CI&T","SP"]]},
+    {id:"prof", n:"Serviços profissionais (contabilidade, auditoria, advocacia, consultoria, engenharia)", cn:[[69,71]], perfil:"Serviços intensivos em folha", tend:"aumento", prio:"alta", trat:"r30",
+      d:{c:15, icms:0, iss:3, ipi:0, b2b:90, tipo:"iss"},
+      reduz:["Redução de 30% para profissões intelectuais regulamentadas (contabilistas, auditores, advogados, economistas, administradores, engenheiros, arquitetos), com registro no conselho profissional", "Cliente pessoa jurídica do regime regular passa a se creditar do tributo destacado na nota", "Crédito sobre software, nuvem, aluguel, energia e serviços de terceiros"],
+      aumenta:["Custo concentrado em folha e honorários de sócios: quase nada gera crédito", "ISS de 2% a 5% (e o ISS fixo das sociedades uniprofissionais) dá lugar ao IBS, mesmo com a redução de 30%", "Clientes do Simples e pessoas físicas não tomam crédito integral: repasse mais difícil", "Lucro presumido deixa de ter PIS/Cofins cumulativo de 3,65%"],
+      controles:["Enquadramento na redução de 30% (atividade e registro profissional de quem presta)", "Peso da folha e da remuneração dos sócios no custo", "Contratos de honorários com cláusula de reajuste tributário", "NFS-e com código de serviço, cClassTrib e descrição coerentes", "Comparação lucro presumido × real e Simples × regime regular com números"],
+      perg:["Quanto da receita vem de clientes do regime regular (que tomam crédito)?", "A sociedade é uniprofissional com ISS fixo hoje?", "Os contratos de honorários permitem repasse de variação tributária?"],
+      gancho:"Para quem presta serviço profissional, a reforma decide o preço do honorário: vale simular a carteira de clientes no modelo novo.",
+      produto:"diag_menor", emp:[]}, /* sem empresas de referência: as grandes do setor concorrem com a Kinsey */
     {id:"log", n:"Transporte e logística", cn:[[49,53]], perfil:"Grupo com múltiplos CNPJ", tend:"misto", prio:"media", trat:"geral",
       d:{c:45, icms:12, iss:0, ipi:0, b2b:85, tipo:"icms"},
       reduz:["Crédito amplo sobre combustível, pneus, manutenção e frota", "Embarcador do regime regular toma crédito do frete", "Redução de 60% no transporte coletivo de passageiros (rodoviário e metroviário)"],
@@ -340,5 +348,10 @@ window.RT_BASE = (() => {
     /* faixa mais específica do CNAE (ex.: 29 automotivo antes de 12–33 indústria); fora dos 20, "Outros setores" */
     if (cn){ let m = null, w = 99; SEG.forEach(x => x.cn.forEach(([a, b]) => { if (cn >= a && cn <= b && b - a < w){ w = b - a; m = x; } })); return m || SEG.find(x => x.id === "outros"); }
     const k = SEG_CAD[s?.perfil?.segmento || s?.segmento]; return SEG.find(x => x.id === k) || SEG.find(x => x.id === "outros"); }
-  return {NORMAS, ALIQ, TRANS, ANOS, MARCOS, TRAT, SEG, ZFM, CONTROLES, PERFIS, PRODUTOS, ESCADA, FALAS, OBJECOES, NUNCA, DESCOBERTA, FUNIL, SINAIS, MENSAGENS, FONTES, RESP, segDe};
+  /* segmentos pelo CNAE principal e pelos secundários (Receita Federal ou cadastro) */
+  function segsDe(e){ const rf = e?.rf || e?.receita || {}, prin = rf.cnae || e?.cnae || "", sec = [...(rf.cnaesSec || []), ...(e?.cnaesSec || [])];
+    const L = [], add = (c, desc, tipo) => { const d = String(c || "").replace(/\D/g, ""); if (!d) return; const g = segDe({cnae:d}); if (!L.some(x => x.cnae === d)) L.push({cnae:d, desc:desc || "", tipo, seg:g}); };
+    add(prin, rf.cnaeDesc || "", "principal"); sec.forEach(x => { const m = String(x).match(/^\s*([\d.\-\/]+)\s*(.*)$/); if (m) add(m[1], m[2], "secundário"); });
+    return L; }
+  return {NORMAS, ALIQ, TRANS, ANOS, MARCOS, TRAT, SEG, ZFM, CONTROLES, PERFIS, PRODUTOS, ESCADA, FALAS, OBJECOES, NUNCA, DESCOBERTA, FUNIL, SINAIS, MENSAGENS, FONTES, RESP, segDe, segsDe};
 })();

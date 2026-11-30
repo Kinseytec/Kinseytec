@@ -90,7 +90,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     ["judicial", "Há discussões judiciais de PIS, Cofins ou ICMS com créditos a habilitar antes de 2027?", "sim", "Saldos credores", "medio"],
     ["dono", "Há um responsável pela reforma na diretoria, com cronograma até 2033?", "nao", "Governança", "medio"]];
   function preparo(e){ const A = (ehSup(e) ? e.rt?.q : e.q) || {}; let ok = 0, n = 0; const lac = [];
-    Q.forEach(([id, txt, risco, area, lvl]) => { const v = A[id]?.v || A[id]; if (!v || v === "na") return; n++; if (v === risco) lac.push({id, txt, area, lvl}); else if (v !== "parcial") ok++; else ok += .5; });
+    Q.forEach(([id, txt, risco, area, lvl]) => { const v = (typeof A[id] === "string" ? A[id] : A[id]?.v); if (!v || v === "na") return; n++; if (v === risco) lac.push({id, txt, area, lvl}); else if (v !== "parcial") ok++; else ok += .5; });
     return {nota:n ? Math.round(ok / n * 100) : null, n, total:Q.length, lac}; }
 
   /* ---------- red flags e recomendações ---------- */
@@ -140,14 +140,14 @@ if (window.RT_BASE && window.KT_DD) (() => {
   function questionario(e, ed){ const A = (ehSup(e) ? e.rt?.q : e.q) || {}, pr = preparo(e);
     return `<details ${S.rtQ ? "open" : ""} data-rtq-box><summary style="cursor:pointer;font-weight:700;font-size:13px">Preparação para a reforma · ${pr.nota ?? "—"}/100 (${pr.n}/${pr.total} respostas)</summary>
       <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${Q.map(([id, txt, , area]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;border-top:1px solid var(--line);padding-top:6px"><span>${esc(txt)} <span class="sub" style="font-size:11px">· ${area}</span></span>
-        <select data-rtq="${id}" aria-label="${esc(txt)}" ${ed}><option value="">—</option>${[["sim", "Sim"], ["parcial", "Parcial"], ["nao", "Não"], ["na", "Não se aplica"]].map(([k, l]) => `<option value="${k}" ${(A[id]?.v || A[id]) === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`).join("")}</div></details>`; }
+        <select data-rtq="${id}" aria-label="${esc(txt)}" ${ed}><option value="">—</option>${[["sim", "Sim"], ["parcial", "Parcial"], ["nao", "Não"], ["na", "Não se aplica"]].map(([k, l]) => `<option value="${k}" ${((typeof A[id] === "string" ? A[id] : A[id]?.v)) === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`).join("")}</div></details>`; }
   function flagsHTML(F){ return F.length ? `<div class="tbl"><table><thead><tr><th>Nível</th><th>Ponto</th><th>Recomendação</th></tr></thead><tbody>${F.map(f => `<tr><td style="color:${COR[f.lvl]};font-weight:700;font-size:12px">${f.lvl === "alto" ? "alto" : f.lvl === "medio" ? "médio" : "oportunidade"}</td><td style="font-size:12.5px;min-width:200px">${esc(f.t)}</td><td style="font-size:12px;min-width:200px">${esc(f.rec)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub" style="margin:0">Nenhum ponto de atenção com os dados atuais.</p>`; }
   /* cartão completo (dossiê do target e simulador da aba) */
   function cartao(e, o = {}){ const ed = D.ed() ? "" : "disabled", R = simular(e), F = bandeiras(e, R), pd = B.PRODUTOS[produto(e, R)];
     return `<div class="card" id="${o.id || "rt-alvo"}" data-sem-termos style="display:flex;flex-direction:column;gap:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div style="min-width:0"><div class="eyebrow">Reforma tributária · EC 132/2023 e LC 214/2025</div>
         <h3 style="margin:2px 0 0">${esc(o.titulo || "Impacto da reforma no target")} <span style="color:${tendCor(R.tend)}">${pp(R.dc2033)}</span></h3>
-        <p class="sub" style="margin:2px 0 0;font-size:12px">${esc(R.p.seg.n)} · ${esc(R.p.reg)} · ${esc(B.TRAT[R.p.trat].n)}${R.p.zfm ? " · Zona Franca de Manaus" : ""}</p></div>
+        <p class="sub" style="margin:2px 0 0;font-size:12px">${esc(parP(e).segNome ? `${parP(e).segNome} (${R.p.seg.n})` : R.p.seg.n)} · ${esc(R.p.reg)} · ${esc(B.TRAT[R.p.trat].n)}${R.p.zfm ? " · Zona Franca de Manaus" : ""}</p></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${o.semPdf ? "" : `${ehSup(e) && window.KT_RTC ? `<button type="button" class="btn sm primary" data-rt-full="${e.id}">Diagnóstico completo (dados fiscais, créditos, contratos)</button>` : ""}<button type="button" class="btn sm" data-rt-pdf="${e.id}">Diagnóstico preliminar (PDF)</button>`}</div></div>
       ${kpis(R)}${grafico(R)}
       <details><summary style="cursor:pointer;font-weight:700;font-size:13px">Curva da transição ano a ano</summary><div style="margin-top:8px">${tabelaAnos(R)}</div></details>
@@ -177,7 +177,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     h2("Pontos de atenção e recomendações");
     F.length ? rr.tab(P, ["Nível", "Ponto", "Recomendação"], F.map(f => [f.lvl === "alto" ? "alto" : f.lvl === "medio" ? "médio" : "oportunidade", f.t.replace(/→/g, "->"), f.rec]), [.1, .48, .42]) : P.para("Nenhum ponto de atenção com os dados atuais.", {size:9});
     const pr = preparo(e); if (pr.n){ h2(`Preparação para a reforma · ${pr.nota}/100`); const A = (ehSup(e) ? e.rt?.q : e.q) || {}, rot = {sim:"Sim", parcial:"Parcial", nao:"Não", na:"Não se aplica"};
-      rr.tab(P, ["Área", "Pergunta", "Resposta"], Q.map(([id, txt, , area]) => [area, txt, rot[A[id]?.v || A[id]] || "não respondida"]), [.16, .66, .18]); }
+      rr.tab(P, ["Área", "Pergunta", "Resposta"], Q.map(([id, txt, , area]) => [area, txt, (rot[(typeof A[id] === "string" ? A[id] : A[id]?.v)] || "não respondida") + (A[id]?.n ? ` · ${A[id].n}` : "") + (A[id]?.doc ? ` · doc.: ${A[id].doc}` : "")]), [.16, .66, .18]); }
     h2("Segmento: impactos de redução e de aumento");
     p.seg.reduz.forEach(t => P.para("+ " + t, {size:8.5})); p.seg.aumenta.forEach(t => P.para("- " + t, {size:8.5}));
     h2("Controles que a empresa precisa ter"); [...p.seg.controles, ...B.CONTROLES.map(c => `${c[0]}: ${c[1]}`)].forEach(t => P.para("• " + t, {size:8.5}));

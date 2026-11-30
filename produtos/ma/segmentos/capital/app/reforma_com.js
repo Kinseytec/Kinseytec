@@ -41,7 +41,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     if (/micro|pequeno|\bme\b|epp|mei/i.test(rp)) return {ok:false, txt:`porte na Receita: ${rp}`}; return {ok:null, txt:"faturamento a confirmar"}; }
   function empresas(){ migrar();
     const tg = S.suppliers.filter(s => s.nivel === "N3" && s.etapa !== "descartada").map(s => ({k:"t", e:s, id:s.id, nome:s.mandato?.codinome ? `${s.mandato.codinome} · ${s.nome}` : s.nome, com:s.rt?.com || {}}));
-    const pr = [...PROS(), ...Object.entries(doc().empresas || {}).filter(([id]) => !PROS().some(q => q.id === id)).map(([id, o]) => ({...o, id}))].map(o => ({k:"p", e:o, id:o.id, nome:o.nome, com:o.com || {}}));
+    const pr = [...PROS().filter(o => !o.excluida), ...Object.entries(doc().empresas || {}).filter(([id]) => !PROS().some(q => q.id === id)).map(([id, o]) => ({...o, id}))].map(o => ({k:"p", e:o, id:o.id, nome:o.nome, com:o.com || {}}));
     return [...tg, ...pr].map(x => { let R = null; try{ R = R_.simular(x.e); }catch(err){ console.warn(err); }
       /* empresa de referência sem dados próprios: vale a tendência do segmento, não um número simulado */
       const media = x.k === "p" && R && R.p.b.rb == null && !Object.keys(x.e.p || {}).some(k => k !== "seg" && x.e.p[k] !== "");
@@ -72,7 +72,9 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     #rtab .rt-crono>div.on{border-color:var(--glow);background:rgba(56,182,255,.08)}
     #rtab .rt-crono b{display:block;font-size:13px;margin-bottom:2px}
     #rtab .tbl td{vertical-align:top} #rtab .rt-big{font-family:var(--f-mono);font-size:30px;font-weight:700;color:var(--glow)}
-    nav.tabs [data-go="reforma"] svg{stroke:#38B6FF;fill:none}`;
+    nav.tabs [data-go="reforma"] svg{stroke:#38B6FF;fill:none}
+    .rt-form>label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;min-width:0}
+    .rt-form>label>input,.rt-form>label>select,.rt-form>label>textarea{width:100%;max-width:100%;min-width:0;box-sizing:border-box}`;
   document.head.appendChild(st);
   /* ---------- aba no menu ---------- */
   (() => { const nav = $("nav.tabs"); if (!nav || $("[data-go=reforma]", nav)) return; const ref = $("[data-go=esg]", nav) || $("[data-go=impairment]", nav);
@@ -81,7 +83,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     const v = document.querySelector("main .view:last-of-type") || document.querySelector("main"); if (!$("#v-reforma")) v.insertAdjacentHTML("afterend", `<section class="view" id="v-reforma" data-view="reforma" hidden data-sem-termos><div class="pad"><div id="rtab"></div></div></section>`);
     $("[data-go=reforma]", nav).onclick = () => go("reforma"); })();
 
-  const TABS = [["painel", "Painel"], ["empresas", "Empresas e prospecção"], ["segmentos", "20 segmentos"], ["leis", "Legislação e alíquotas"], ["comercial", "Roteiro comercial"], ["controles", "Controles"]];
+  const TABS = [["painel", "Painel"], ["equipe", "Equipe"], ["empresas", "Empresas e prospecção"], ["segmentos", "20 segmentos"], ["leis", "Legislação e alíquotas"], ["comercial", "Roteiro comercial"], ["controles", "Controles"]];
   const chip = (t, c) => `<span class="rt-chip" style="color:${c}">${esc(t)}</span>`;
   const tendChip = t => chip(R_.tendTxt(t).replace("tende a ", ""), R_.tendCor(t));
 
@@ -104,33 +106,52 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
   function vEmpresas(){ const f = S.rtF || {}, L = empresas().filter(x => (!f.seg || x.R?.p.seg.id === f.seg) && (!f.tend || x.tend === f.tend) && (!f.prio || x.sc.prio === f.prio) && (f.porte === "todos" || x.porte.ok !== false) && (!f.q || nrmz(x.nome).includes(nrmz(f.q)))).sort((a, b) => b.sc.s - a.sc.s);
     const ref = B.SEG.reduce((a, s) => a + s.emp.length, 0), ja = PROS().filter(o => o.ref).length;
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Empresas e prospecção</h3><p class="sub" style="margin:2px 0 0;font-size:12px">Targets da base e empresas em prospecção para os trabalhos de reforma tributária, simulados e priorizados automaticamente.</p></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-nova">Nova empresa</button><button type="button" class="btn sm" id="rt-ref" ${ja >= ref ? "disabled" : ""}>Incluir empresas de referência (${ref})</button></div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-nova">Nova empresa</button>${PROS().some(o => o.exemplo) ? "" : `<button type="button" class="btn sm" id="rt-ex">Incluir as 6 empresas-modelo</button>`}<button type="button" class="btn sm" id="rt-ref" ${ja >= ref ? "disabled" : ""}>Incluir empresas de referência (${ref})</button></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rt-q" placeholder="Buscar empresa" value="${esc(f.q || "")}" style="max-width:200px">
         <select data-rtf="seg"><option value="">Todos os segmentos</option>${B.SEG.map(s => `<option value="${s.id}" ${f.seg === s.id ? "selected" : ""}>${esc(s.n)}</option>`).join("")}</select>
         <select data-rtf="tend"><option value="">Aumento e redução</option><option value="aumento" ${f.tend === "aumento" ? "selected" : ""}>Aumento de carga</option><option value="reducao" ${f.tend === "reducao" ? "selected" : ""}>Redução de carga</option><option value="misto" ${f.tend === "misto" ? "selected" : ""}>Efeito misto</option><option value="neutro" ${f.tend === "neutro" ? "selected" : ""}>Neutro</option></select>
         <select data-rtf="porte"><option value="">A partir de R$ 20 mi de receita</option><option value="todos" ${f.porte === "todos" ? "selected" : ""}>Todos os portes</option></select><select data-rtf="prio"><option value="">Todas as prioridades</option>${["alta", "media", "triagem"].map(p => `<option value="${p}" ${f.prio === p ? "selected" : ""}>Prioridade ${PRIn[p]}</option>`).join("")}</select></div>
-      ${L.length ? `<div class="tbl"><table><thead><tr><th>Empresa</th><th>Segmento</th><th>Tendência</th><th class="dd-num">Carga atual → 2033</th><th class="dd-num">EBITDA 2033</th><th>Prioridade</th><th>Etapa</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><b>${esc(x.nome)}</b><div class="sub" style="margin:0;font-size:11px">${x.k === "t" ? "target da base" : x.e.ref ? "empresa de referência do mercado" : "prospecção"}${x.e.uf ? " · " + esc(x.e.uf) : ""} · ${esc(x.R?.p.reg || "")} · <span style="${x.porte.ok === false ? "color:var(--warn)" : ""}">${esc(x.porte.txt)}</span>${(x.e.fiscal || x.e.rt?.fiscal) ? " · <b>dados fiscais</b>" : ""}</div></td>
+      ${L.length ? `<div class="tbl"><table><thead><tr><th>Empresa</th><th>Segmento</th><th>Tendência</th><th class="dd-num">Carga atual → 2033</th><th class="dd-num">EBITDA 2033</th><th>Prioridade</th><th>Etapa</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><b>${esc(x.nome)}</b><div class="sub" style="margin:0;font-size:11px">${x.k === "t" ? "target da base" : x.e.exemplo ? "<b>empresa-modelo (exemplo)</b>" : x.e.ref ? "empresa de referência do mercado" : "prospecção"}${x.e.uf ? " · " + esc(x.e.uf) : ""} · ${esc(x.R?.p.reg || "")} · <span style="${x.porte.ok === false ? "color:var(--warn)" : ""}">${esc(x.porte.txt)}</span>${(x.e.fiscal || x.e.rt?.fiscal) ? " · <b>dados fiscais</b>" : ""}</div></td>
         <td style="font-size:12px">${esc(x.R?.p.seg.n || "—")}</td><td>${x.tend ? tendChip(x.tend) : "—"}${x.media ? `<div class="sub" style="margin:2px 0 0;font-size:11px">do segmento</div>` : ""}</td><td class="dd-num" style="white-space:nowrap">${x.R ? `${R_.pcs(x.R.atual)} → ${R_.pcs(x.R.fim.c)}<div class="sub" style="margin:0;font-size:11px">${R_.pp(x.R.dc2033)}${x.media ? " · médio" : ""}</div>` : "—"}</td><td class="dd-num">${x.R && x.R.p.rb ? D.mi(x.R.de2033) : "—"}</td>
         <td>${chip(PRIn[x.sc.prio] + " · " + x.sc.s, PRI[x.sc.prio])}</td><td style="font-size:12px">${esc((B.FUNIL.find(f2 => f2[0] === (x.com.etapa || "selecao")) || [])[1])}</td><td><button type="button" class="btn sm" data-rt-abrir="${x.id}">Abrir</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Nenhuma empresa no filtro.</div>`}
       <p class="sub" style="margin:0;font-size:11.5px">Empresas de referência: grandes empresas brasileiras de cada segmento, para prospecção. A tendência delas é a do segmento (parâmetros médios), não estimativa da empresa: o número só sai do diagnóstico com os dados dela.</p></div>`; }
   const nrmz = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  function novaEmpresa(){ sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária</div><h2>Nova empresa para prospecção</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
-    <div class="sheet-b" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
-      <label>CNPJ<input id="rtn-doc" placeholder="digite e toque em Buscar na Receita"></label><div style="display:flex;align-items:flex-end"><button type="button" class="btn sm" id="rtn-rf">Buscar na Receita Federal</button></div>
-      <label>Nome<input id="rtn-nome"></label><label>UF<input id="rtn-uf" maxlength="2"></label><label>CNAE principal<input id="rtn-cnae" placeholder="ex.: 10.51-1-00"></label>
-      <label>Segmento<select id="rtn-seg">${B.SEG.map(s => `<option value="${s.id}">${esc(s.n)}</option>`).join("")}</select></label><label>Regime<select id="rtn-reg"><option>Lucro real</option><option>Lucro presumido</option><option>Simples Nacional</option></select></label>
-      <label>Receita bruta anual (R$ mi)<input id="rtn-rb" type="number" step="any" placeholder="público-alvo: a partir de 20"></label><label>EBITDA (R$ mi)<input id="rtn-eb" type="number" step="any"></label><label>Decisor (nome e cargo)<input id="rtn-dec"></label>
-      <p id="rtn-info" class="sub" style="grid-column:1/-1;margin:0;font-size:12px"></p>
-      <div style="grid-column:1/-1;display:flex;gap:8px"><button type="button" class="btn primary" id="rtn-ok">Incluir</button></div></div>`);
-    let rf = null; const v = id => $("#" + id).value.trim();
+  /* cadastro da empresa: empresa (CNPJ e Receita Federal, CNAE principal e secundários → segmento), cliente (contato) e consultor */
+  function novaEmpresa(){ const CO = doc().consultores || [];
+    const segOpts = sel => B.SEG.map(s => `<option value="${s.id}" ${sel === s.id ? "selected" : ""}>${esc(s.n)}</option>`).join("");
+    sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária · cadastro</div><h2>Nova empresa</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+    <div class="sheet-b" style="display:flex;flex-direction:column;gap:12px">
+      <div class="card rt-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><b style="grid-column:1/-1">Empresa</b>
+        <label>CNPJ<input id="rtn-doc" inputmode="numeric" placeholder="digite e toque em Buscar"></label><div style="display:flex;align-items:flex-end"><button type="button" class="btn sm primary" id="rtn-rf">Buscar na Receita Federal</button></div>
+        <label>Razão social<input id="rtn-nome"></label><label>Nome fantasia<input id="rtn-fant"></label><label>UF<input id="rtn-uf" maxlength="2"></label><label>Município<input id="rtn-mun"></label>
+        <label>CNAE principal<input id="rtn-cnae" placeholder="ex.: 69.20-6-01"></label><label style="grid-column:span 2">CNAEs secundários (um por linha)<textarea id="rtn-sec" rows="2" placeholder="preenchido pela Receita"></textarea></label>
+        <label>Segmento<select id="rtn-seg">${segOpts("")}</select></label><label>Outro segmento (se "Outros setores")<input id="rtn-segn" placeholder="ex.: Agência de publicidade"></label>
+        <label>Regime<select id="rtn-reg"><option>Lucro real</option><option>Lucro presumido</option><option>Simples Nacional</option></select></label>
+        <label>Receita bruta anual (R$ mi)<input id="rtn-rb" type="number" step="any" placeholder="público-alvo: a partir de 20"></label><label>EBITDA (R$ mi)<input id="rtn-eb" type="number" step="any"></label><label>Funcionários<input id="rtn-func" type="number"></label>
+        <div id="rtn-segs" class="sub" style="grid-column:1/-1;margin:0;font-size:12px"></div></div>
+      <div class="card rt-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><b style="grid-column:1/-1">Cliente (contato na empresa)</b>
+        <label>Nome<input id="rtn-cn"></label><label>Cargo<input id="rtn-cc" placeholder="ex.: CFO, sócio, controller"></label><label>E-mail<input id="rtn-ce" type="email"></label><label>WhatsApp<input id="rtn-ct" inputmode="tel"></label></div>
+      <div class="card rt-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><b style="grid-column:1/-1">Consultor responsável</b>
+        <label>Consultor da equipe<select id="rtn-cons"><option value="">— escolher ou preencher abaixo —</option>${CO.map((c, i) => `<option value="${i}">${esc(c.nome)}</option>`).join("")}</select></label>
+        <label>Nome<input id="rtn-kn"></label><label>E-mail<input id="rtn-ke" type="email"></label><label>WhatsApp<input id="rtn-kt" inputmode="tel"></label></div>
+      <p id="rtn-info" class="sub" style="margin:0;font-size:12px"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="rtn-ok">Cadastrar e ir para documentos e perguntas</button></div></div>`);
+    let rf = null; const v = id => ($("#" + id)?.value || "").trim();
+    const mostraSegs = () => { const L = B.segsDe({cnae:v("rtn-cnae"), cnaesSec:v("rtn-sec").split(/\n/).filter(Boolean), rf:rf ? {...rf, cnaesSec:v("rtn-sec").split(/\n/).filter(Boolean)} : null});
+      $("#rtn-segs").innerHTML = L.length ? `Segmento pelo CNAE: ${L.map(x => `<b>${esc(x.seg.n)}</b> (${x.tipo} ${esc(x.cnae)}${x.desc ? " · " + esc(x.desc) : ""})`).join(" · ")}` : "Informe o CNAE para identificar o segmento.";
+      if (L[0]) $("#rtn-seg").value = L[0].seg.id; };
+    $("#rtn-cnae").onchange = mostraSegs; $("#rtn-sec").onchange = mostraSegs;
+    $("#rtn-cons").onchange = () => { const c = CO[+$("#rtn-cons").value]; if (!c) return; $("#rtn-kn").value = c.nome || ""; $("#rtn-ke").value = c.email || ""; $("#rtn-kt").value = c.tel || ""; };
     $("#rtn-rf").onclick = async () => { const d = v("rtn-doc").replace(/\D/g, ""); if (d.length !== 14) return toast("CNPJ com 14 dígitos"); const inf = $("#rtn-info"); inf.textContent = "Consultando a Receita Federal…";
-      try{ rf = await ORG.receita(d); $("#rtn-nome").value = rf.razao || ""; $("#rtn-uf").value = rf.uf || ""; $("#rtn-cnae").value = rf.cnae || ""; if (rf.simples) $("#rtn-reg").value = "Simples Nacional";
-        const sg = B.segDe({cnae:rf.cnae}); if (sg) $("#rtn-seg").value = sg.id;
-        inf.innerHTML = `${esc(rf.situacao || "")} · ${esc(rf.cnaeDesc || "")} · porte ${esc(rf.porte || "—")} · capital ${KT_DD.mi(rf.capital || 0)}${rf.simples ? " · <b>optante do Simples</b>" : ""}${/micro|pequeno|\bme\b|epp/i.test(rf.porte || "") ? ` · <b style="color:var(--warn)">porte abaixo do público-alvo (R$ ${PORTE} mi)</b>` : ""} · ${esc(rf.fonte || "")}`; }
+      try{ rf = await ORG.receita(d); $("#rtn-nome").value = rf.razao || ""; $("#rtn-fant").value = rf.fantasia || ""; $("#rtn-uf").value = rf.uf || ""; $("#rtn-mun").value = rf.municipio || ""; $("#rtn-cnae").value = rf.cnae || ""; $("#rtn-sec").value = (rf.cnaesSec || []).join("\n"); if (rf.simples) $("#rtn-reg").value = "Simples Nacional";
+        mostraSegs(); inf.innerHTML = `${esc(rf.situacao || "")} · porte ${esc(rf.porte || "—")} · capital ${KT_DD.mi(rf.capital || 0)}${rf.simples ? " · <b>optante do Simples</b>" : ""} · ${(rf.socios || []).length} sócio(s)${/micro|pequeno|\bme\b|epp/i.test(rf.porte || "") ? ` · <b style="color:var(--warn)">porte abaixo do público-alvo (R$ ${PORTE} mi)</b>` : ""} · ${esc(rf.fonte || "")}`; }
       catch(e){ inf.textContent = "Consulta indisponível agora: preencha à mão."; } };
-    $("#rtn-ok").onclick = () => { if (!v("rtn-nome")) return toast("Informe o nome"); const id = uid();
-      const o = {nome:v("rtn-nome"), doc:v("rtn-doc"), uf:v("rtn-uf").toUpperCase(), cnae:v("rtn-cnae"), regime:v("rtn-reg"), receita:v("rtn-rb"), ebitda:v("rtn-eb"), p:{seg:v("rtn-seg")}, com:{etapa:"selecao", decisor:v("rtn-dec"), criado:hoje()}, ...(rf ? {rf:{...rf, socios:(rf.socios || []).slice(0, 10), em:hoje()}} : {})};
-      save(Store.set("rtemp", id, o)).then(() => { closeLayer(); toast("Empresa incluída"); renderView(); setTimeout(() => { S.rtFT = "docs"; abrir(id); }, 300); }); }; }
+    mostraSegs();
+    $("#rtn-ok").onclick = () => { if (!v("rtn-nome")) return toast("Informe a razão social"); const id = uid(), sec = v("rtn-sec").split(/\n/).map(x => x.trim()).filter(Boolean);
+      const o = {nome:v("rtn-nome"), fantasia:v("rtn-fant"), doc:v("rtn-doc"), uf:v("rtn-uf").toUpperCase(), municipio:v("rtn-mun"), cnae:v("rtn-cnae"), cnaesSec:sec, regime:v("rtn-reg"), receita:v("rtn-rb"), ebitda:v("rtn-eb"), funcionarios:v("rtn-func"),
+        p:{seg:v("rtn-seg"), ...(v("rtn-segn") ? {segNome:v("rtn-segn")} : {})}, cliente:{nome:v("rtn-cn"), cargo:v("rtn-cc"), email:v("rtn-ce"), tel:v("rtn-ct")},
+        com:{etapa:"selecao", decisor:[v("rtn-cn"), v("rtn-cc")].filter(Boolean).join(" · "), criado:hoje(), criadoPor:Store.me?.email || "", consultor:{nome:v("rtn-kn"), email:v("rtn-ke").toLowerCase(), tel:v("rtn-kt")}}, ...(rf ? {rf:{...rf, socios:(rf.socios || []).slice(0, 10), em:hoje()}} : {})};
+      save(Store.set("rtemp", id, o)).then(() => { closeLayer(); toast("Empresa cadastrada: agora importe os documentos e responda as perguntas"); renderView(); setTimeout(() => { S.rtFT = "docs"; abrir(id); }, 300); }); }; }
   function incluirRef(){ const tem = new Set(PROS().map(o => nrmz(o.nome))); let n = 0; const P = [];
     B.SEG.forEach(sg => sg.emp.forEach(([nome, uf]) => { if (tem.has(nrmz(nome))) return; P.push(Store.set("rtemp", uid() + n, {nome, uf, ref:true, p:{seg:sg.id}, regime:"Lucro real", com:{etapa:"selecao", criado:hoje()}})); n++; }));
     return save(Promise.all(P)).then(() => { toast(`${n} empresas de referência incluídas`); renderView(); }); }
@@ -144,6 +165,11 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
             <label style="font-size:12px">Etapa do funil<select data-rtc="etapa" ${ed}>${B.FUNIL.map(([k, l]) => `<option value="${k}" ${(c.etapa || "selecao") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
             <label style="font-size:12px">Decisor<input data-rtc="decisor" value="${esc(c.decisor || "")}" ${ed}></label><label style="font-size:12px">Frente de maior dor<select data-rtc="frente" ${ed}><option value="">—</option>${["Custo e preço", "Caixa", "Contratos", "Benefícios e créditos", "Sistemas", "Estrutura societária"].map(f => `<option ${c.frente === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>
             <label style="font-size:12px">Próxima ação<input data-rtc="proximo" value="${esc(c.proximo || "")}" placeholder="${esc(ACAO[c.etapa || "selecao"])}" ${ed}></label><label style="font-size:12px">Retomar em<input type="date" data-rtc="retomar" value="${esc(c.retomar || "")}" ${ed}></label></div>
+          <div style="border-top:1px solid var(--line);padding-top:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px"><b style="grid-column:1/-1;font-size:13px">Consultor responsável</b>
+            <label style="font-size:12px">Da equipe<select id="rt-csel" ${ed}><option value="">—</option>${(doc().consultores || []).map((k, i) => `<option value="${i}" ${k.email && k.email === c.consultor?.email ? "selected" : ""}>${esc(k.nome)}</option>`).join("")}</select></label>
+            <label style="font-size:12px">Nome<input data-rtk="nome" data-rtc="kn" value="${esc(c.consultor?.nome || "")}" ${ed}></label><label style="font-size:12px">E-mail<input data-rtk="email" data-rtc="ke" value="${esc(c.consultor?.email || "")}" ${ed}></label><label style="font-size:12px">WhatsApp<input data-rtk="tel" data-rtc="kt" value="${esc(c.consultor?.tel || "")}" ${ed}></label>
+            <div style="display:flex;align-items:flex-end"><button type="button" class="btn sm primary" id="rt-cenv">Enviar acesso ao consultor</button></div><div id="rt-cbox" style="grid-column:1/-1"></div></div>
+          ${x.e.cliente?.nome ? `<p class="sub" style="margin:0;font-size:12px"><b>Cliente:</b> ${esc(x.e.cliente.nome)}${x.e.cliente.cargo ? " · " + esc(x.e.cliente.cargo) : ""}${x.e.cliente.email ? " · " + esc(x.e.cliente.email) : ""}${x.e.cliente.tel ? " · " + esc(x.e.cliente.tel) : ""}</p>` : ""}
           <label style="font-size:12px">Dor identificada e perguntas do cliente (com as palavras dele)<textarea data-rtc="dor" rows="3" ${ed}>${esc(c.dor || "")}</textarea></label>
           <details><summary style="cursor:pointer;font-weight:700;font-size:13px">Sinais de prospect qualificado</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 12px;margin-top:6px">${B.SINAIS.map(([k, t, p]) => `<label style="display:flex;gap:6px;align-items:flex-start;font-size:12.5px"><input type="checkbox" data-rts="${k}" ${sg[k] ? "checked" : ""} ${ed}><span>${esc(t)} <span class="sub" style="font-size:11px">(${p > 0 ? "+" : ""}${p})</span></span></label>`).join("")}</div></details></div>
         <div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Roteiro · ${esc(sc.pf)} · exposição ${esc(pf.exp || "—")}</div><p style="margin:0;font-size:13px">${esc(pf.txt || "")}</p>
@@ -153,13 +179,13 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     const temF = !!(x.e.fiscal || x.e.rt?.fiscal);
     sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária · ${x.k === "t" ? "target da base" : "prospecção"} · ${esc(seg.n)}</div><h2>${esc(x.nome)}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
       <div class="sheet-b" id="rt-ficha" data-sem-termos style="display:flex;flex-direction:column;gap:12px">
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-dossie">Dossiê completo (PDF)</button><button type="button" class="btn sm" id="rt-prop">Proposta de trabalho (PDF)</button><button type="button" class="btn sm" id="rt-diag">Diagnóstico preliminar (PDF)</button>${x.k === "t" ? `<button type="button" class="btn sm" id="rt-dos">Abrir dossiê do target</button>` : `<button type="button" class="btn sm" id="rt-del" ${ed}>Remover</button>`}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-dossie">Dossiê completo (PDF)</button><button type="button" class="btn sm primary" id="rt-xlsx">Memória de cálculo (Excel)</button><button type="button" class="btn sm" id="rt-prop">Proposta de trabalho (PDF)</button><button type="button" class="btn sm" id="rt-diag">Diagnóstico preliminar (PDF)</button>${x.k === "t" ? `<button type="button" class="btn sm" id="rt-dos">Abrir dossiê do target</button>` : `<button type="button" class="btn sm" id="rt-del" ${ed}>${x.e.exemplo ? "Excluir exemplo" : "Excluir (só sócio)"}</button>`}</div>
         <p class="sub" style="margin:0;font-size:12px">${temF ? "Diagnóstico com os documentos fiscais da empresa." : "Sem documentos fiscais ainda: os números usam o cadastro e as médias do segmento. Importe XML e SPED em <b>Dados fiscais</b> para o diagnóstico completo."}</p>
         <div class="dd-tabs">${FT.map(([k, l]) => `<button type="button" class="fbtn" data-rtft="${k}" aria-pressed="${ft === k}">${l}</button>`).join("")}</div>${corpo}</div>`);
     const f = $("#rt-ficha");
     $$("[data-rtft]", f).forEach(b => b.onclick = () => { S.rtFT = b.dataset.rtft; abrir(id); });
     const sim = $("#rt-sim", f); if (sim){ sim.innerHTML = R_.cartao(x.e, {id:"rt-emp", titulo:"Simulação da reforma", semPdf:true}); R_.bind(sim, x.e, patch => salvarEmp(x, patch)); }
-    $$("[data-rtc]", f).forEach(i => i.onchange = () => salvarEmp(x, {com:{[i.dataset.rtc]:i.value}}).then(() => { if (S.view === "reforma") renderView(); }));
+    $$("[data-rtc]:not([data-rtk])", f).forEach(i => i.onchange = () => salvarEmp(x, {com:{[i.dataset.rtc]:i.value}}).then(() => { if (S.view === "reforma") renderView(); }));
     $$("[data-rts]", f).forEach(i => i.onchange = () => salvarEmp(x, {com:{sinais:{[i.dataset.rts]:i.checked}}}).then(() => { if (S.view === "reforma") renderView(); }));
     /* dados fiscais */
     const fi = $("#rtf-file", f), pg = $("#rtf-prog", f);
@@ -175,7 +201,11 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     $("#rt-dossie", f).onclick = () => RD.pdf(x).catch(e => { console.error(e); toast("Não foi possível gerar o dossiê"); });
     $("#rt-prop", f).onclick = () => proposta(x);
     const dos = $("#rt-dos", f); if (dos) dos.onclick = () => openSupplier(x.id, "risco");
-    const del = $("#rt-del", f); if (del) del.onclick = () => { if (!confirm(`Remover ${x.nome} da prospecção?`)) return; save(Store.del("rtemp", x.id)).then(() => { closeLayer(); renderView(); }); }; }
+    const del = $("#rt-del", f); if (del) del.onclick = () => KT_RTCAD.excluir(x).then(ok => { if (ok){ closeLayer(); renderView(); } });
+    const xl = $("#rt-xlsx", f); if (xl) xl.onclick = () => KT_RTCAD.xlsx(x).catch(e => { console.error(e); toast("Não foi possível gerar a planilha"); });
+    const ce = $("#rt-cenv", f); if (ce) ce.onclick = async () => { const c = {nome:$("[data-rtc=kn]", f)?.value, email:$("[data-rtc=ke]", f)?.value, tel:$("[data-rtc=kt]", f)?.value}; const r = await KT_RTCAD.enviarAcesso(c, x, a => { if (a) toast(a, 6000); }); if (r){ const b = $("#rt-cbox", f); b.innerHTML = KT_RTCAD.caixaEnvio(r); $("[data-rt-copia]", b).onclick = () => navigator.clipboard?.writeText(r.msg).then(() => toast("Mensagem copiada")); } };
+    $$("[data-rtk]", f).forEach(i => i.onchange = () => salvarEmp(x, {com:{consultor:{[i.dataset.rtk]:i.value.trim()}}}));
+    const cs = $("#rt-csel", f); if (cs) cs.onchange = () => { const c = (doc().consultores || [])[+cs.value]; if (c) salvarEmp(x, {com:{consultor:{nome:c.nome || "", email:c.email || "", tel:c.tel || ""}}}); }; }
 
   /* ---------- proposta de trabalho (PDF, no formato das propostas Kinsey BR) ---------- */
   function proposta(x){ const c = x.com, h = c.honor || {};
@@ -272,7 +302,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
 
   /* ---------- render ---------- */
   EXT_VIEWS.reforma = function(){ const h = $("#rtab"); if (!h) return; const t = S.rtTab || "painel";
-    const corpo = {painel:vPainel, empresas:vEmpresas, segmentos:vSegmentos, leis:vLeis, comercial:vComercial, controles:vControles}[t] || vPainel;
+    const corpo = {equipe:KT_RTCAD.vEquipe, painel:vPainel, empresas:vEmpresas, segmentos:vSegmentos, leis:vLeis, comercial:vComercial, controles:vControles}[t] || vPainel;
     h.innerHTML = `<div class="head"><div><div class="eyebrow">Kinsey BR · Tax</div><h2>Reforma tributária</h2><p class="sub">EC 132/2023, LC 214/2025 (alterada pela LC 227/2026) e regulamentos da CBS e do IBS. Impactos por segmento, empresas priorizadas, simulação 2026–2033, controles e roteiro comercial.</p></div></div>
       <div class="dd-tabs">${TABS.map(([k, l]) => `<button type="button" class="fbtn" data-rt-tab="${k}" aria-pressed="${t === k}">${l}</button>`).join("")}</div><div style="margin-top:14px">${corpo()}</div>`;
     $$("[data-rt-tab]", h).forEach(b => b.onclick = () => { S.rtTab = b.dataset.rtTab; renderView(); });
@@ -280,6 +310,8 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     $$("[data-rt-seg]", h).forEach(b => b.onclick = () => { S.rtF = {seg:b.dataset.rtSeg}; S.rtTab = "empresas"; renderView(); });
     $$("[data-rtf]", h).forEach(s => s.onchange = () => { S.rtF = {...(S.rtF || {}), [s.dataset.rtf]:s.value}; renderView(); });
     const q = $("#rt-q", h); if (q) q.onchange = () => { S.rtF = {...(S.rtF || {}), q:q.value}; renderView(); };
+    const exb = $("#rt-ex", h); if (exb) exb.onclick = () => KT_RTCAD.incluirExemplos().then(renderView);
+    if (t === "equipe") KT_RTCAD.bindEquipe(h);
     const nv = $("#rt-nova", h); if (nv) nv.onclick = novaEmpresa; const rf = $("#rt-ref", h); if (rf) rf.onclick = () => incluirRef().catch(e => { console.error(e); toast("Não foi possível incluir"); });
     const nn = $("#rt-nnorma", h); if (nn) nn.onclick = novaNorma;
     $$("[data-rt-conf]", h).forEach(b => b.onclick = () => { const C = {...(doc().normas || {})}, id = b.dataset.rtConf; C[id] = {...(C[id] || {}), conferido:hoje(), conferidoPor:Store.me?.email || "", ...(B.NORMAS.find(n => n.id === id)?.status === "a conferir" && !C[id]?.status ? {status:"conferido"} : {})}; salvarCfg({normas:C}).then(() => { toast("Conferência registrada"); renderView(); }); });

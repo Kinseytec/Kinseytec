@@ -165,6 +165,18 @@ if (window.RT_BASE && window.KT_DD) (() => {
       if (+cf >= 5000){ const nat = natSaida(cf); if (nat !== "venda" && nat !== "exportacao") return; A.vend.rb += v; A.vend.icms += ic; A.vend.ipi += ipi; A.vend.pis += pis; A.vend.cof += cof; if (nat === "exportacao") A.vend.exp += v; else { ncmAdd(A, ncm || "planilha", "", {v, base, icms:ic, ipi, pc:pis + cof}); if (cUf >= 0) add(A.uf, String(r[cUf]).toUpperCase(), v); } }
       else { const tipo = tipoCompra(cf), sn = cSn >= 0 && /sim|simples|^1$|^4$/i.test(String(r[cSn])); compAdd(A, tipo, {v, base, icms:ic, ipi, pc:pis + cof, simples:sn, ncm, ufForn:cUf >= 0 ? String(r[cUf]).toUpperCase() : ""}); if (COMPRA.includes(tipo)) fornAdd(A, cDoc >= 0 ? r[cDoc] : "", cNome >= 0 ? r[cNome] : "", cUf >= 0 ? r[cUf] : "", v, sn); } });
     if (!n) return null; A.docs += n; A.arquivos = [...A.arquivos, {nome, tipo:`Planilha (${n} linhas)`, em:new Date().toISOString().slice(0, 10)}].slice(-60); compactar(A); return {A, n}; }
+  /* dados fiscais de exemplo (empresas-modelo): monta os agregados como se viessem dos documentos
+     spec = {meses, regime, vendas:[{ncm, d, v, icms, ipi, iss, uf, exp}], compras:[{tipo, ncm, v, icms, simples, uf}], apur:{...}, chk:{id:[n, v, ex]}} */
+  function montar(spec){ const A = vazio(), real = spec.regime !== "Lucro presumido", pcV = real ? .0925 : .0365;
+    for (let m = 1; m <= (spec.meses || 12); m++) A.meses[`2026-${String(m).padStart(2, "0")}`] = 1;
+    (spec.vendas || []).forEach(x => { const v = x.v, ic = v * (x.icms || 0), ipi = v * (x.ipi || 0), iss = v * (x.iss || 0), pc = x.exp ? 0 : v * pcV, V = A.vend;
+      V.rb += v; V.icms += ic; V.ipi += ipi; V.iss += iss; V.pis += pc * .178; V.cof += pc * .822; V.bcPis += x.exp ? 0 : v;
+      if (x.exp) V.exp += v; else { ncmAdd(A, x.ncm, x.d, {v, base:Math.max(0, v - ic - pc - iss), icms:ic, ipi, pc}); add(A.uf, x.uf || "SP", v);
+        if (x.zfmFora){ V.zfmFora += v - ic - pc; if ((x.pIPI || 0) >= 6.5) V.zfmCbs2 += v - ic - pc; else V.zfmCbs6 += v - ic - pc; } } });
+    (spec.compras || []).forEach(x => { const v = x.v, ic = v * (x.icms || 0), pc = v * (x.pc ?? .0925); compAdd(A, x.tipo, {v, base:Math.max(0, v - ic - pc), icms:ic, ipi:0, pc, simples:!!x.simples, ncm:x.ncm, ufForn:x.uf || "SP"});
+      if (COMPRA.includes(x.tipo)) fornAdd(A, x.cnpj || "", x.forn || TIPOS[x.tipo], x.uf || "SP", v, !!x.simples); });
+    A.apur = {...(spec.apur || {})}; Object.entries(spec.chk || {}).forEach(([id, [n, v, ex]]) => { A.chk[id] = {n, v, ex:ex || []}; });
+    A.docs = spec.docs || 0; A.arquivos = [{nome:"Dados de exemplo (fictícios)", tipo:"Exemplo", periodo:"2026"}]; return A; }
   /* limita o tamanho guardado (registro do Firestore até 1 MiB) */
   function compactar(A){ const top = (o, k) => Object.fromEntries(Object.entries(o).sort((a, b) => (b[1].v ?? b[1]) - (a[1].v ?? a[1])).slice(0, k));
     A.ncm = top(A.ncm, 250); A.forn = top(A.forn, 150); A.cfop = top(A.cfop, 120); A.uf = top(A.uf, 30); return A; }
@@ -187,7 +199,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     const atual = {icms:icmsAt, pc:pcAt, ipi:ipiAt, iss:issAt, st:V.st, total:icmsAt + pcAt + ipiAt + issAt};
     /* novo: débitos por tratamento do NCM */
     const deb = {}, porT = {}; let debCbs = 0, debTot = 0, isBase = 0;
-    Object.entries(F.ncm || {}).forEach(([k, x]) => { const t = /^\d/.test(k) ? tratNcm(k, ov) : {trat:P.trat || "geral", is:false}, r = rT(t.trat); const d = x.base * r; debTot += d; debCbs += x.base * rC(t.trat); deb[k] = d; porT[t.trat] = (porT[t.trat] || 0) + x.base; if (t.is) isBase += x.base; });
+    Object.entries(F.ncm || {}).forEach(([k, x]) => { const t = /^\d/.test(k) ? tratNcm(k, ov) : {trat:P.trat || (B.SEG.find(x => x.id === P.seg) || B.segDe(e)).trat || "geral", is:false}, r = rT(t.trat); const d = x.base * r; debTot += d; debCbs += x.base * rC(t.trat); deb[k] = d; porT[t.trat] = (porT[t.trat] || 0) + x.base; if (t.is) isBase += x.base; });
     /* créditos por tipo de compra */
     const cred = {}; let credTot = 0;
     COMPRA.forEach(k => { const x = cc(k); if (!x.v) return; const fs = x.v ? x.simplesV / x.v : 0, baseR = x.base * (1 - fs), mix = x.ncm && Object.keys(x.ncm).length ? Object.entries(x.ncm).reduce((a, [t, b]) => a + b * rT(t), 0) / Object.values(x.ncm).reduce((a, b) => a + b, 0) : rT("geral");
@@ -234,5 +246,5 @@ if (window.RT_BASE && window.KT_DD) (() => {
     for (const [k, x] of L){ onProg && onProg(`Receita Federal: ${++n}/${L.length} · ${x.nome}`); try{ const r = await ORG.receita(k); x.rf = {simples:!!r.simples, mei:!!r.mei, situacao:r.situacao, uf:r.uf, em:new Date().toISOString().slice(0, 10)}; if (r.simples) x.simples = true; if (r.uf) x.uf = r.uf; }catch(err){ x.rf = {erro:true}; } await new Promise(ok => setTimeout(ok, 700)); }
     await salvar({fiscal:F}); return n; }
 
-  window.KT_RTF = {importar, planilha, apuracao, componentes, temDados, tratNcm, tipoCompra, natSaida, TIPOS, COMPRA, vazio, conferirFornecedores, compactar};
+  window.KT_RTF = {importar, planilha, montar, apuracao, componentes, temDados, tratNcm, tipoCompra, natSaida, TIPOS, COMPRA, vazio, conferirFornecedores, compactar};
 })();
