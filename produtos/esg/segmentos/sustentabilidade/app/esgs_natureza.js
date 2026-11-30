@@ -37,7 +37,7 @@
     .orb-busca{top:auto!important;bottom:66px!important;left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important;transform:none!important;width:auto!important;min-width:0!important;display:flex;align-items:flex-end;gap:6px}
     .orb-busca .orb-tit{display:none}.orb-busca>div[style]{display:none;width:min(330px,calc(100vw - 150px))}.orb-busca.aberta>div[style]{display:block}
     .orb-busca .orb-res{position:absolute;left:0;bottom:100%;margin:0 0 6px;width:min(380px,calc(100vw - 24px))}
-    .orb-lupa{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 12px;border-radius:99px;border:1px solid var(--line-2);background:rgba(255,255,255,.95);color:var(--fog);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(1,31,75,.12)}
+    .orb-lupa{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 12px;border-radius:99px;border:1px solid var(--line-2);background:rgba(10,51,40,.85);color:var(--fog);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25)}
     .orb-lupa svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2}.orb-busca.aberta .orb-lupa span{display:none}.orb-busca.aberta .orb-lupa{padding:0 11px}
     @media (max-width:760px){
       .brand b .sys{display:none}.brand small{max-width:44vw}.modechip{display:none!important}.topbar{gap:8px}

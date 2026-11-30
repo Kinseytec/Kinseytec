@@ -1,5 +1,14 @@
 # Registro de versões
 
+## v3.52 — 2026-11-30 · ESG e Sustentabilidade volta ao tema escuro, agora verde e com as cores KinseyTec
+
+- Sai o tema claro (branco e verde) da v3.50. Volta o visual escuro de antes, com letras claras (Fog KinseyTec #E6E8EC),
+  mas sem preto: fundos em verde-floresta profundo (#0C3A2E, #114536, #175443).
+- Barra superior em navy KinseyTec (#011F4B) em degradê para o verde; menu e faixa de cotação em verde escuro.
+- Globo: céu verde-noite, oceano em azul KinseyTec e azul oceano (#0A5CA8), continentes verdes, Brasil verde com borda ouro,
+  atmosfera menta e ciano, rotas em menta e mira em Ciano Tec (#38B6FF).
+- Destaques e botões principais em verde (#2E9E5B a #1B5E20, menta #3DDC97); ouro (#D4A72C) nos detalhes; links em Ciano Tec.
+
 ## v3.51 — 2026-11-30 · Globo do ESG e Sustentabilidade mais claro de entender
 
 - Legenda com nomes diretos: "Boa" (75 a 100, árvores), "Atenção" (50 a 74), "Crítica" (abaixo de 50, área degradada)
