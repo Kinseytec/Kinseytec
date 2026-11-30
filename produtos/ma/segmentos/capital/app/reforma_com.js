@@ -1,0 +1,253 @@
+/* ================= REFORMA TRIBUTÁRIA · ABA DO MENU (LEGISLAÇÃO, SEGMENTOS, EMPRESAS E COMERCIAL) =================
+   Aba "Reforma tributária" no menu, depois do ESG:
+   1. Painel: contagem regressiva até a virada de 2027, próximos passos priorizados (quem abordar primeiro e o que fazer),
+      cronologia 2026–2033 e normas que precisam de nova conferência.
+   2. Legislação e alíquotas: base normativa em camadas com status e data da última conferência, registro de norma nova ou
+      alteração, alíquotas de referência editáveis (valem para todas as simulações), regras da Zona Franca de Manaus e
+      fontes oficiais. Norma sem conferência há mais de 30 dias aparece como alerta ("reconfirmada antes de cada execução").
+   3. Segmentos: os 10 principais segmentos do Brasil com tendência (aumento, redução ou misto), impactos de redução e de
+      aumento de carga, controles, perguntas do roteiro e empresas de referência de cada segmento.
+   4. Empresas e prospecção: targets da base e empresas de prospecção da reforma, simulados automaticamente, com pontuação
+      pelos sinais de prospect qualificado do treinamento comercial, prioridade, etapa do funil (seleção → abordagem →
+      descoberta → encaminhamento → proposta), produto indicado e próxima ação. Cada empresa abre o simulador, o roteiro do
+      perfil, o registro da descoberta e gera o diagnóstico preliminar e a proposta de trabalho em PDF.
+   5. Roteiro comercial: fluxo da prospecção, 7 perguntas de descoberta, roteiros por perfil, escada de produtos,
+      fala do cliente → produto, objeções, o que o comercial não responde e mensagens que funcionam.
+   6. Controles: o que toda empresa precisa ter e os controles próprios de cada segmento.
+   Dados guardados na configuração "reforma_tributaria" do cliente (empresas, alíquotas, normas) e, para os targets, no próprio
+   registro (rt). */
+if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
+  const B = RT_BASE, R_ = KT_RT, D = KT_DD, CF = "reforma_tributaria";
+  const doc = () => S.config[CF] || {};
+  const salvarCfg = patch => { const o = {...doc(), ...patch}; delete o.id; S.config[CF] = o; return save(Store.set("config", CF, o)); };
+  const hoje = () => new Date().toISOString().slice(0, 10), br = d => d ? d.slice(0, 10).split("-").reverse().join("/") : "—";
+  const dias = d => d ? Math.floor((Date.now() - new Date(d).getTime()) / 864e5) : null;
+  const uid = () => "rt" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const PRI = {alta:"var(--bad)", media:"var(--warn)", triagem:"var(--glow)"}, PRIn = {alta:"alta", media:"média", triagem:"triagem"};
+
+  /* ---------- normas: base + registradas + conferências ---------- */
+  function normas(){ const C = doc().normas || {}; const L = B.NORMAS.map(n => ({...n, ...(C[n.id] || {}), base:true}));
+    Object.entries(C).filter(([id]) => !B.NORMAS.some(n => n.id === id)).forEach(([id, n]) => L.push({id, ...n}));
+    return L.map(n => ({...n, idade:dias(n.conferido), alerta:n.status === "pendente" || n.status === "a conferir" || dias(n.conferido) == null || dias(n.conferido) > 30})); }
+
+  /* ---------- empresas: targets da base + prospecção da reforma ---------- */
+  function empresas(){ const E = doc().empresas || {};
+    const tg = S.suppliers.filter(s => s.nivel === "N3" && s.etapa !== "descartada").map(s => ({k:"t", e:s, id:s.id, nome:s.mandato?.codinome ? `${s.mandato.codinome} · ${s.nome}` : s.nome, com:s.rt?.com || {}}));
+    const pr = Object.entries(E).map(([id, o]) => ({k:"p", e:{...o, id}, id, nome:o.nome, com:o.com || {}}));
+    return [...tg, ...pr].map(x => { let R = null; try{ R = R_.simular(x.e); }catch(err){ console.warn(err); }
+      /* empresa de referência sem dados próprios: vale a tendência do segmento, não um número simulado */
+      const media = x.k === "p" && R && R.p.b.rb == null && !Object.keys(x.e.p || {}).some(k => k !== "seg" && x.e.p[k] !== "");
+      return {...x, R, media, tend:media ? R.p.seg.tend : R?.tend, sc:pontua(x, R)}; }); }
+  function perfilDe(x, R){ if (R?.simples) return "Simples Nacional"; const sg = x.com.sinais || {}; if (sg.multi && R?.p.seg.perfil !== "Indústria") return "Grupo com múltiplos CNPJ"; return R?.p.seg.perfil || "Indústria"; }
+  function pontua(x, R){ const sg = x.com.sinais || {}, seg = R?.p.seg, pf = perfilDe(x, R); let s = {alta:3, media:2, triagem:1}[B.PERFIS[pf]?.prio || "media"]; const por = [`perfil ${pf} (${B.PERFIS[pf]?.exp || "—"})`];
+    B.SINAIS.forEach(([k, t, pts]) => { if (sg[k]){ s += pts; por.push((pts > 0 ? "+" : "") + pts + " " + t.toLowerCase()); } });
+    if (R){ if (Math.abs(R.dc2033) > .03 && R.p.b.rb != null){ s += 2; por.push(`+2 variação de carga de ${R_.pp(R.dc2033)}`); } if (!sg.saldo && R.hIcms + R.hPc > 0){ s += 2; por.push("+2 saldo credor informado"); } if (!sg.benef && R.p.benef > 0){ s += 2; por.push("+2 benefício de ICMS informado"); } if (!sg.zfm && R.p.zfm){ s += 1; por.push("+1 Zona Franca de Manaus"); } }
+    if (seg && seg.prio === "alta"){ s += 1; por.push(`+1 segmento ${seg.n} de prioridade alta`); }
+    const prio = s >= 8 ? "alta" : s >= 5 ? "media" : "triagem"; return {s, prio, por, pf}; }
+  const ACAO = {selecao:"Abordar o decisor (não o fiscal) com o gancho do calendário de 2027", abordagem:"Agendar a descoberta de 30 minutos com o roteiro do perfil", descoberta:"Registrar as respostas com as palavras do cliente e encaminhar à equipe técnica", encaminhamento:"Equipe técnica monta a proposta sobre a dor registrada", proposta:"Acompanhar a apresentação e conduzir o fechamento", fechado:"Abrir o projeto e o próximo degrau da escada", retomar:"Retomar na data registrada"};
+  const closeLayer = () => { $("#layer").innerHTML = ""; S.rtAberta = null; };
+  const reabrir = id => setTimeout(() => { if ($("#layer").innerHTML && S.rtAberta === id){ const sc = $("#layer .sheet-b")?.scrollTop || 0; abrir(id); const b = $("#layer .sheet-b"); if (b) b.scrollTop = sc; } }, 60);
+  function salvarEmp(x, patch){ if (x.k === "t") return Promise.resolve(D.up(x.e, {rt:patch})).then(() => reabrir(x.id));
+    const E = {...(doc().empresas || {})}, o = JSON.parse(JSON.stringify(E[x.id] || {})); const merge = (a, b) => { for (const k in b){ if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])){ a[k] = a[k] && typeof a[k] === "object" ? a[k] : {}; merge(a[k], b[k]); } else a[k] = b[k]; } return a; };
+    E[x.id] = merge(o, patch); return salvarCfg({empresas:E}).then(() => reabrir(x.id)); }
+
+  /* ---------- estilo ---------- */
+  const st = document.createElement("style");
+  st.textContent = `#rtab .rt-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
+    #rtab .rt-l{margin:4px 0 0;padding-left:18px;font-size:12.5px;display:flex;flex-direction:column;gap:3px}
+    #rtab .rt-chip{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:700;border:1px solid currentColor}
+    #rtab .rt-crono{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+    #rtab .rt-crono>div{border:1px solid var(--line-2);border-radius:10px;padding:10px;font-size:12px}
+    #rtab .rt-crono>div.on{border-color:var(--glow);background:rgba(56,182,255,.08)}
+    #rtab .rt-crono b{display:block;font-size:13px;margin-bottom:2px}
+    #rtab .tbl td{vertical-align:top} #rtab .rt-big{font-family:var(--f-mono);font-size:30px;font-weight:700;color:var(--glow)}
+    nav.tabs [data-go="reforma"] svg{stroke:#38B6FF;fill:none}`;
+  document.head.appendChild(st);
+  /* ---------- aba no menu ---------- */
+  (() => { const nav = $("nav.tabs"); if (!nav || $("[data-go=reforma]", nav)) return; const ref = $("[data-go=esg]", nav) || $("[data-go=impairment]", nav);
+    const bt = `<button type="button" data-go="reforma" title="Reforma tributária: legislação, segmentos, empresas e comercial"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 20V10l6-5 6 5v10"/><path d="M10 20v-5h4v5"/><path d="M9 11h6"/></svg>Reforma tributária</button>`;
+    if (ref) ref.insertAdjacentHTML("afterend", bt); else nav.insertAdjacentHTML("beforeend", bt);
+    const v = document.querySelector("main .view:last-of-type") || document.querySelector("main"); if (!$("#v-reforma")) v.insertAdjacentHTML("afterend", `<section class="view" id="v-reforma" data-view="reforma" hidden data-sem-termos><div class="pad"><div id="rtab"></div></div></section>`);
+    $("[data-go=reforma]", nav).onclick = () => go("reforma"); })();
+
+  const TABS = [["painel", "Painel"], ["empresas", "Empresas e prospecção"], ["segmentos", "10 segmentos"], ["leis", "Legislação e alíquotas"], ["comercial", "Roteiro comercial"], ["controles", "Controles"]];
+  const chip = (t, c) => `<span class="rt-chip" style="color:${c}">${esc(t)}</span>`;
+  const tendChip = t => chip(R_.tendTxt(t).replace("tende a ", ""), R_.tendCor(t));
+
+  /* ---------- 1. painel ---------- */
+  function vPainel(){ const L = empresas(), N = normas(), d27 = Math.ceil((new Date("2027-01-01") - Date.now()) / 864e5), ano = new Date().getFullYear();
+    const fila = L.filter(x => !["fechado"].includes(x.com.etapa)).sort((a, b) => b.sc.s - a.sc.s).slice(0, 10), al = N.filter(n => n.alerta);
+    const cnt = p => L.filter(x => x.sc.prio === p).length;
+    return `<div class="dd-kpis">${R_.kpis ? "" : ""}<div class="dd-k"><span>Até a virada de 2027</span><b class="rt-big">${d27 > 0 ? d27 + " dias" : "em vigor"}</b><small>CBS cheia, PIS e Cofins extintos, split payment</small></div>
+      <div class="dd-k"><span>Empresas avaliadas</span><b>${L.length}</b><small>${cnt("alta")} prioridade alta · ${cnt("media")} média · ${cnt("triagem")} triagem</small></div>
+      <div class="dd-k"><span>Tendência na carteira</span><b>${L.filter(x => x.tend === "aumento").length} ↑ · ${L.filter(x => x.tend === "reducao").length} ↓ · ${L.filter(x => x.tend === "misto").length} ±</b><small>aumento · redução · misto (sistema pleno)</small></div>
+      <div class="dd-k"><span>Normas a reconferir</span><b style="color:${al.length ? "var(--warn)" : "var(--ok)"}">${al.length}</b><small>pendentes, a conferir ou sem conferência há 30 dias</small></div></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><h3 style="margin:0">Próximos passos priorizados</h3><p class="sub" style="margin:0;font-size:12px">Ordem de abordagem pela pontuação: perfil de exposição, sinais de prospect qualificado, variação de carga, benefícios, saldos credores e segmento. Volume qualificado, não volume bruto.</p>
+      ${fila.length ? `<div class="tbl"><table><thead><tr><th>#</th><th>Empresa</th><th>Prioridade</th><th>Etapa</th><th>Próxima ação</th><th>Produto</th><th></th></tr></thead><tbody>${fila.map((x, i) => `<tr><td>${i + 1}</td><td><b>${esc(x.nome)}</b><div class="sub" style="margin:0;font-size:11px">${esc(x.R?.p.seg.n || "")} · ${esc(x.sc.pf)}</div></td><td>${chip(PRIn[x.sc.prio] + " · " + x.sc.s, PRI[x.sc.prio])}</td><td style="font-size:12px">${esc((B.FUNIL.find(f => f[0] === (x.com.etapa || "selecao")) || [])[1] || "Seleção")}</td>
+        <td style="font-size:12px;min-width:200px">${esc(x.com.etapa === "retomar" && x.com.retomar ? `Retomar em ${br(x.com.retomar)}` : ACAO[x.com.etapa || "selecao"])}${x.com.proximo ? `<div class="sub" style="margin:0;font-size:11px">${esc(x.com.proximo)}</div>` : ""}</td><td style="font-size:12px">${esc(B.PRODUTOS[x.R ? R_.produto(x.e, x.R) : "diag"].n)}</td><td><button type="button" class="btn sm" data-rt-abrir="${x.id}">Abrir</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Nenhuma empresa ainda. Em <b>Empresas e prospecção</b>, inclua as empresas de referência dos 10 segmentos ou cadastre uma nova.</div>`}</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><h3 style="margin:0">Cronologia da transição</h3><div class="rt-crono">${B.MARCOS.filter(m => !/-0[48]-/.test(m[0])).map(([d, t, x]) => `<div class="${+d.slice(0, 4) === ano ? "on" : ""}"><span class="sub" style="margin:0">${d.slice(0, 4)}</span><b>${esc(t)}</b>${esc(x)}</div>`).join("")}</div>
+      <p class="sub" style="margin:0;font-size:12px">As decisões de preço, contrato, sistema e estrutura societária precisam estar tomadas antes de 2027. Depois disso a empresa não decide mais: ela reage.</p></div>
+    ${al.length ? `<div class="card" style="display:flex;flex-direction:column;gap:6px;margin-top:14px"><h3 style="margin:0">Normas para reconferir antes de usar</h3><ul class="rt-l">${al.map(n => `<li><b>${esc(n.norma)}</b> · ${esc(n.status)}${n.conferido ? ` · conferida em ${br(n.conferido)}` : " · sem conferência registrada"}</li>`).join("")}</ul><button type="button" class="btn sm" data-rt-tab="leis" style="align-self:flex-start">Ir para Legislação e alíquotas</button></div>` : ""}`; }
+
+  /* ---------- 2. empresas ---------- */
+  function vEmpresas(){ const f = S.rtF || {}, L = empresas().filter(x => (!f.seg || x.R?.p.seg.id === f.seg) && (!f.tend || x.tend === f.tend) && (!f.prio || x.sc.prio === f.prio) && (!f.q || nrmz(x.nome).includes(nrmz(f.q)))).sort((a, b) => b.sc.s - a.sc.s);
+    const ref = B.SEG.reduce((a, s) => a + s.emp.length, 0), ja = Object.values(doc().empresas || {}).filter(o => o.ref).length;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Empresas e prospecção</h3><p class="sub" style="margin:2px 0 0;font-size:12px">Targets da base e empresas em prospecção para os trabalhos de reforma tributária, simulados e priorizados automaticamente.</p></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-nova">Nova empresa</button><button type="button" class="btn sm" id="rt-ref" ${ja >= ref ? "disabled" : ""}>Incluir empresas de referência (${ref})</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="rt-q" placeholder="Buscar empresa" value="${esc(f.q || "")}" style="max-width:200px">
+        <select data-rtf="seg"><option value="">Todos os segmentos</option>${B.SEG.map(s => `<option value="${s.id}" ${f.seg === s.id ? "selected" : ""}>${esc(s.n)}</option>`).join("")}</select>
+        <select data-rtf="tend"><option value="">Aumento e redução</option><option value="aumento" ${f.tend === "aumento" ? "selected" : ""}>Aumento de carga</option><option value="reducao" ${f.tend === "reducao" ? "selected" : ""}>Redução de carga</option><option value="misto" ${f.tend === "misto" ? "selected" : ""}>Efeito misto</option><option value="neutro" ${f.tend === "neutro" ? "selected" : ""}>Neutro</option></select>
+        <select data-rtf="prio"><option value="">Todas as prioridades</option>${["alta", "media", "triagem"].map(p => `<option value="${p}" ${f.prio === p ? "selected" : ""}>Prioridade ${PRIn[p]}</option>`).join("")}</select></div>
+      ${L.length ? `<div class="tbl"><table><thead><tr><th>Empresa</th><th>Segmento</th><th>Tendência</th><th class="dd-num">Carga atual → 2033</th><th class="dd-num">EBITDA 2033</th><th>Prioridade</th><th>Etapa</th><th></th></tr></thead><tbody>${L.map(x => `<tr><td><b>${esc(x.nome)}</b><div class="sub" style="margin:0;font-size:11px">${x.k === "t" ? "target da base" : x.e.ref ? "empresa de referência do mercado" : "prospecção"}${x.e.uf ? " · " + esc(x.e.uf) : ""} · ${esc(x.R?.p.reg || "")}</div></td>
+        <td style="font-size:12px">${esc(x.R?.p.seg.n || "—")}</td><td>${x.tend ? tendChip(x.tend) : "—"}${x.media ? `<div class="sub" style="margin:2px 0 0;font-size:11px">do segmento</div>` : ""}</td><td class="dd-num" style="white-space:nowrap">${x.R ? `${R_.pcs(x.R.atual)} → ${R_.pcs(x.R.fim.c)}<div class="sub" style="margin:0;font-size:11px">${R_.pp(x.R.dc2033)}${x.media ? " · médio" : ""}</div>` : "—"}</td><td class="dd-num">${x.R && x.R.p.rb ? D.mi(x.R.de2033) : "—"}</td>
+        <td>${chip(PRIn[x.sc.prio] + " · " + x.sc.s, PRI[x.sc.prio])}</td><td style="font-size:12px">${esc((B.FUNIL.find(f2 => f2[0] === (x.com.etapa || "selecao")) || [])[1])}</td><td><button type="button" class="btn sm" data-rt-abrir="${x.id}">Abrir</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Nenhuma empresa no filtro.</div>`}
+      <p class="sub" style="margin:0;font-size:11.5px">Empresas de referência: grandes empresas brasileiras de cada segmento, para prospecção. A tendência delas é a do segmento (parâmetros médios), não estimativa da empresa: o número só sai do diagnóstico com os dados dela.</p></div>`; }
+  const nrmz = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  function novaEmpresa(){ sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária</div><h2>Nova empresa para prospecção</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+    <div class="sheet-b" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      <label>Nome<input id="rtn-nome"></label><label>CNPJ<input id="rtn-doc"></label><label>UF<input id="rtn-uf" maxlength="2"></label><label>CNAE principal<input id="rtn-cnae" placeholder="ex.: 10.51-1-00"></label>
+      <label>Segmento<select id="rtn-seg">${B.SEG.map(s => `<option value="${s.id}">${esc(s.n)}</option>`).join("")}</select></label><label>Regime<select id="rtn-reg"><option>Lucro real</option><option>Lucro presumido</option><option>Simples Nacional</option></select></label>
+      <label>Receita bruta anual (R$ mi)<input id="rtn-rb" type="number" step="any"></label><label>EBITDA (R$ mi)<input id="rtn-eb" type="number" step="any"></label><label>Decisor (nome e cargo)<input id="rtn-dec"></label>
+      <div style="grid-column:1/-1;display:flex;gap:8px"><button type="button" class="btn primary" id="rtn-ok">Incluir</button></div></div>`);
+    $("#rtn-ok").onclick = () => { const v = id => $("#" + id).value.trim(); if (!v("rtn-nome")) return toast("Informe o nome"); const id = uid();
+      const E = {...(doc().empresas || {}), [id]:{nome:v("rtn-nome"), doc:v("rtn-doc"), uf:v("rtn-uf").toUpperCase(), cnae:v("rtn-cnae"), regime:v("rtn-reg"), receita:v("rtn-rb"), ebitda:v("rtn-eb"), p:{seg:v("rtn-seg")}, com:{etapa:"selecao", decisor:v("rtn-dec"), criado:hoje()}}};
+      salvarCfg({empresas:E}).then(() => { closeLayer(); toast("Empresa incluída"); renderView(); }); }; }
+  function incluirRef(){ const E = {...(doc().empresas || {})}, tem = new Set(Object.values(E).map(o => nrmz(o.nome))); let n = 0;
+    B.SEG.forEach(sg => sg.emp.forEach(([nome, uf]) => { if (tem.has(nrmz(nome))) return; E[uid() + n] = {nome, uf, ref:true, p:{seg:sg.id}, regime:"Lucro real", com:{etapa:"selecao", criado:hoje()}}; n++; }));
+    return salvarCfg({empresas:E}).then(() => { toast(`${n} empresas de referência incluídas`); renderView(); }); }
+
+  /* ficha da empresa: simulador, sinais, funil, roteiro e documentos */
+  function abrir(id){ const x = empresas().find(y => y.id === id); if (!x) return; S.rtAberta = id; const R = x.R, sc = x.sc, pf = B.PERFIS[sc.pf] || {}, seg = R.p.seg, c = x.com, sg = c.sinais || {}, ed = D.ed() ? "" : "disabled";
+    const pd = B.PRODUTOS[R_.produto(x.e, R)];
+    sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária · ${x.k === "t" ? "target da base" : "prospecção"}</div><h2>${esc(x.nome)}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+      <div class="sheet-b" id="rt-ficha" data-sem-termos style="display:flex;flex-direction:column;gap:14px">
+        <div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div><div class="eyebrow">Prospecção</div><h3 style="margin:2px 0 0">Prioridade ${chip(PRIn[sc.prio] + " · " + sc.s + " pontos", PRI[sc.prio])}</h3><p class="sub" style="margin:2px 0 0;font-size:12px">${esc(sc.por.join(" · "))}</p></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-prop">Proposta de trabalho (PDF)</button><button type="button" class="btn sm" id="rt-diag">Diagnóstico preliminar (PDF)</button>${x.k === "t" ? `<button type="button" class="btn sm" id="rt-dos">Abrir dossiê</button>` : `<button type="button" class="btn sm" id="rt-del" ${ed}>Remover</button>`}</div></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">
+            <label style="font-size:12px">Etapa do funil<select data-rtc="etapa" ${ed}>${B.FUNIL.map(([k, l]) => `<option value="${k}" ${(c.etapa || "selecao") === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+            <label style="font-size:12px">Decisor<input data-rtc="decisor" value="${esc(c.decisor || "")}" ${ed}></label><label style="font-size:12px">Frente de maior dor<select data-rtc="frente" ${ed}><option value="">—</option>${["Custo e preço", "Caixa", "Contratos", "Benefícios e créditos", "Sistemas", "Estrutura societária"].map(f => `<option ${c.frente === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>
+            <label style="font-size:12px">Próxima ação<input data-rtc="proximo" value="${esc(c.proximo || "")}" placeholder="${esc(ACAO[c.etapa || "selecao"])}" ${ed}></label><label style="font-size:12px">Retomar em<input type="date" data-rtc="retomar" value="${esc(c.retomar || "")}" ${ed}></label></div>
+          <label style="font-size:12px">Dor identificada e perguntas do cliente (com as palavras dele)<textarea data-rtc="dor" rows="3" ${ed}>${esc(c.dor || "")}</textarea></label>
+          <details><summary style="cursor:pointer;font-weight:700;font-size:13px">Sinais de prospect qualificado</summary><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 12px;margin-top:6px">${B.SINAIS.map(([k, t, p]) => `<label style="display:flex;gap:6px;align-items:flex-start;font-size:12.5px"><input type="checkbox" data-rts="${k}" ${sg[k] ? "checked" : ""} ${ed}><span>${esc(t)} <span class="sub" style="font-size:11px">(${p > 0 ? "+" : ""}${p})</span></span></label>`).join("")}</div></details></div>
+        <div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Roteiro · ${esc(sc.pf)} · exposição ${esc(pf.exp || "—")}</div><p style="margin:0;font-size:13px">${esc(pf.txt || "")}</p>
+          <b style="font-size:13px">Perguntas que abrem o caso</b><ol class="rt-l">${seg.perg.map(q => `<li>${esc(q)}</li>`).join("")}</ol>
+          <p style="margin:0;font-size:12.5px"><b>Gancho de fechamento:</b> “${esc(seg.gancho)}”</p><p style="margin:0;font-size:12.5px"><b>Produto indicado:</b> ${esc(pd.n)}. ${esc(pd.txt)}</p><p class="sub" style="margin:0;font-size:12px;color:var(--warn)">${esc(pf.nunca || "")}</p></div>
+        <div id="rt-sim"></div></div>`);
+    const f = $("#rt-ficha"), sim = $("#rt-sim", f); sim.innerHTML = R_.cartao(x.e, {id:"rt-emp", titulo:"Simulação da reforma", semPdf:true}); R_.bind(sim, x.e, patch => salvarEmp(x, x.k === "t" ? patch : patch));
+    $$("[data-rtc]", f).forEach(i => i.onchange = () => salvarEmp(x, {com:{[i.dataset.rtc]:i.value}}).then(() => { if (S.view === "reforma") renderView(); }));
+    $$("[data-rts]", f).forEach(i => i.onchange = () => salvarEmp(x, {com:{sinais:{[i.dataset.rts]:i.checked}}}).then(() => { if (S.view === "reforma") renderView(); }));
+    $("#rt-diag", f).onclick = () => R_.pdf(x.e).catch(e => { console.error(e); toast("Não foi possível gerar"); });
+    $("#rt-prop", f).onclick = () => proposta(x);
+    const dos = $("#rt-dos", f); if (dos) dos.onclick = () => openSupplier(x.id, "risco");
+    const del = $("#rt-del", f); if (del) del.onclick = () => { if (!confirm(`Remover ${x.nome} da prospecção?`)) return; const E = {...(doc().empresas || {})}; delete E[x.id]; salvarCfg({empresas:E}).then(() => { closeLayer(); renderView(); }); }; }
+
+  /* ---------- proposta de trabalho (PDF, no formato das propostas Kinsey BR) ---------- */
+  function proposta(x){ const c = x.com, h = c.honor || {};
+    sheet(`<div class="sheet-h"><div><div class="eyebrow">Proposta de trabalho · reforma tributária</div><h2>${esc(x.nome)}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+      <div class="sheet-b" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">
+        <label>Número da proposta<input id="rtp-num" value="${esc(h.num || `CP RT ${String(Date.now()).slice(-4)}-${new Date().getFullYear()}`)}"></label><label>Cidade<input id="rtp-cid" value="${esc(h.cid || "Blumenau")}"></label>
+        <label>Aos cuidados de<input id="rtp-dest" value="${esc(h.dest || c.decisor || "")}"></label><label>Prazo para aceite<input type="date" id="rtp-aceite" value="${esc(h.aceite || "")}"></label>
+        <label>Fase 1 · pré-modelagem quantitativa (honorários)<input id="rtp-f1" value="${esc(h.f1 || "")}" placeholder="a definir pela equipe técnica"></label><label>Fase 2 · imersão executiva<input id="rtp-f2" value="${esc(h.f2 || "")}" placeholder="a definir pela equipe técnica"></label>
+        <label>Fase 3 · governança de implementação<input id="rtp-f3" value="${esc(h.f3 || "")}" placeholder="a definir pela equipe técnica"></label><label>Prazo da Fase 1 (semanas)<input id="rtp-sem" type="number" value="${esc(h.sem || "6")}"></label>
+        <p class="sub" style="grid-column:1/-1;margin:0;font-size:12px">Escopo e honorários são definidos pela equipe técnica. Sem valor informado, a proposta sai com "a definir" (rascunho para a mesa técnica).</p>
+        <div style="grid-column:1/-1"><button type="button" class="btn primary" id="rtp-ok">Gerar proposta (PDF)</button></div></div>`);
+    $("#rtp-ok").onclick = async () => { const v = id => $("#" + id).value.trim(), H = {num:v("rtp-num"), cid:v("rtp-cid"), dest:v("rtp-dest"), aceite:v("rtp-aceite"), f1:v("rtp-f1"), f2:v("rtp-f2"), f3:v("rtp-f3"), sem:v("rtp-sem")};
+      try{ await salvarEmp(x, {com:{honor:H}}); await propostaPdf(x, H); }catch(e){ console.error(e); toast("Não foi possível gerar a proposta"); } }; }
+  async function propostaPdf(x, H){ const rr = window.KT_REL, P = KTPdf(), R = R_.simular(x.e), seg = R.p.seg, pd = B.PRODUTOS[R_.produto(x.e, R)], c = x.com, N = normas().filter(n => n.status !== "pendente"), nome = x.e.nome || x.nome;
+    const ref = `${H.num} | ${nome} | Reforma tributária`, sem = +H.sem || 6, a = v => v || "a definir";
+    P.semTermos = true;
+    rr.capa(P, "Proposta de trabalho", nome, [["Objeto", "Reforma tributária: impacto, preparação e decisão (2026–2033)"], ["Fases", "(i) pré-modelagem quantitativa · (ii) imersão executiva · (iii) governança"], ["Proposta", H.num], ["Emitida em", `${H.cid}, ${new Date().toLocaleDateString("pt-BR")}`]]);
+    rr.sec(P, 1, "Carta de apresentação");
+    rr.par(P, `${H.cid}, ${new Date().toLocaleDateString("pt-BR", {day:"numeric", month:"long", year:"numeric"})}.`, {size:10});
+    rr.par(P, `À ${nome}${H.dest ? `, aos cuidados de ${H.dest}` : ""}.`, {size:10});
+    rr.par(P, `A reforma tributária do consumo (EC 132/2023 e LC 214/2025, alterada pela LC 227/2026) substitui PIS, Cofins, ICMS, ISS e IPI pela CBS, pelo IBS e pelo Imposto Seletivo. Em 2027 a CBS entra cheia e PIS e Cofins deixam de existir; entre 2029 e 2032 o ICMS e o ISS caem enquanto o IBS sobe; em 2033 o sistema está pleno. Não é um assunto de departamento fiscal: é uma decisão de diretoria que altera preço, custo, caixa, contrato e estrutura societária ao mesmo tempo.`, {size:10});
+    rr.par(P, `Apresentamos nossa proposta para medir com número o efeito da transição na ${nome}, por produto, operação e período, e transformar esse número em decisões antes da virada de 2027${c.frente ? `, começando pela frente que a empresa sente primeiro: ${c.frente.toLowerCase()}` : ""}.${H.aceite ? ` Para preservar o calendário, o aceite da Fase 1 deve ocorrer até ${br(H.aceite)}.` : ""}`, {size:10});
+    rr.par(P, `Atenciosamente,\n${B.RESP.nome}\n${B.RESP.cargo}`, {size:10});
+    rr.sec(P, 2, "Contexto e objetivo");
+    rr.par(P, `Perfil: ${R_.regimeDe(x.e)} · segmento ${seg.n} (${(B.PERFIS[seg.perfil] || {}).exp || ""} exposição) · ${R_.tendTxt(seg.tend)} no segmento.${c.dor ? ` Dor registrada: ${c.dor}` : ""}`, {size:10});
+    P.h2("O que tende a reduzir a carga no segmento"); seg.reduz.forEach(t => rr.par(P, "+ " + t, {size:9}));
+    P.h2("O que tende a aumentar a carga ou exigir recalcular"); seg.aumenta.forEach(t => rr.par(P, "- " + t, {size:9}));
+    rr.par(P, `Pré-modelagem com parâmetros ${R.p.b.rb != null ? "da empresa" : "médios do segmento"}: carga sobre consumo de ${R_.pcs(R.atual)} hoje para ${R_.pcs(R.fim.c)} da receita em 2033 (${R_.ppP(R.dc2033)}). Número ilustrativo, não estimativa do caso: o valor efetivo sai da Fase 1, com memória de cálculo.`, {size:9, color:[90,101,120]});
+    rr.sec(P, 3, "Escopo de trabalho");
+    rr.tab(P, ["Fase", "Abrangência", "Entregas"], [["Fase 1 · contratação inicial · pré-modelagem quantitativa", `Faturamento, custo, compras e classificação de bens e serviços; ${pd.n.toLowerCase()}`, "Apuração comparada modelo atual × novo modelo, por produto, operação e período, de 2026 a 2033, com memória de cálculo auditável"],
+      ["Fase 2 · imersão executiva de decisão (2 dias)", "Lideranças de finanças, fiscal, comercial, compras, TI e jurídico", "Mapa de impactos por área, matriz de prioridades, roadmap até 2033 e planos de ação (preço, contratos, compras, sistemas, estrutura societária)"],
+      ["Fase 3 · governança de implementação (opcional)", "Execução até a transição estadual", "Pontos de revisão, ajuste de sistemas e documento fiscal, monitoramento da regulamentação e do contencioso"]], [.28, .32, .4]);
+    rr.par(P, "Natureza do trabalho: consultoria tributária de preparação para a reforma; não constitui auditoria das demonstrações contábeis e não resulta em opinião de asseguração. As decisões de preço, contrato, regime e estrutura são da diretoria, a partir do diagnóstico.", {size:9});
+    P.h2("Controles que o trabalho deixa implantados"); [...seg.controles, ...B.CONTROLES.slice(0, 6).map(k => `${k[0]}: ${k[1]}`)].forEach(t => rr.par(P, "• " + t, {size:9}));
+    rr.sec(P, 4, "Base normativa");
+    rr.tab(P, ["Camada", "Norma", "Situação"], N.map(n => [n.camada, n.norma, `${n.vig}${n.status === "a conferir" ? " (a reconfirmar)" : ""}`]), [.2, .5, .3]);
+    rr.par(P, "Base normativa reconfirmada antes de cada execução. Alíquotas de referência seguem como projeção até a resolução do Senado; regulamentos da CBS e do IBS publicados em 30/04/2026, com revisão em curso.", {size:8.5});
+    rr.sec(P, 5, "Cronograma e honorários");
+    rr.tab(P, ["Etapa", "Prazo"], [["Levantamento de dados e pré-modelagem (Fase 1)", `${sem} semanas após o aceite`], ["Apresentação do diagnóstico à diretoria", `semana ${sem}`], ["Imersão executiva (Fase 2)", `2 dias, até a semana ${sem + 3}`], ["Governança (Fase 3)", "pontos de revisão trimestrais até 2029"]], [.62, .38]);
+    rr.tab(P, ["Fase", "Honorários"], [["Fase 1 · pré-modelagem quantitativa (contratação inicial)", a(H.f1)], ["Fase 2 · imersão executiva", a(H.f2)], ["Fase 3 · governança de implementação (opcional)", a(H.f3)]], [.62, .38]);
+    rr.par(P, "Os tributos incidentes sobre a prestação dos serviços não estão incluídos nos honorários e serão acrescidos conforme a legislação. A Fase 1 é a contratação inicial; as Fases 2 e 3 dependem de aceite específico. Esta proposta torna-se contrato após assinatura ou aprovação da diretoria.", {size:9});
+    rr.par(P, `Responsabilidade técnica: ${B.RESP.nome}, ${B.RESP.cargo}. Kinsey Allen Brasil Auditoria e Consultoria · Audit | Consulting | M&A | BPO | ESG.`, {size:9});
+    P.semTermos = false;
+    await rptSave(P.out(`Proposta · ${nome}`, ref), `Kinsey_proposta_reforma_${nrmz(nome).replace(/[^a-z0-9]+/g, "_").slice(0, 40)}.pdf`, "application/pdf"); }
+
+  /* ---------- 3. segmentos ---------- */
+  function vSegmentos(){ const L = empresas();
+    return `<p class="sub" style="margin:0 0 10px">Os 10 principais segmentos da economia brasileira e como a reforma tende a afetar cada um. Tendência do segmento, não do caso concreto: direção e tamanho dependem do custo, do mix e da localização de cada empresa.</p><div class="rt-g">${B.SEG.map(s => { const n = L.filter(x => x.R?.p.seg.id === s.id).length;
+      return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start"><h3 style="margin:0;font-size:15px">${esc(s.n)}</h3>${tendChip(s.tend)}</div>
+        <p class="sub" style="margin:0;font-size:12px">Perfil ${esc(s.perfil)} · prioridade comercial ${PRIn[s.prio]} · ${esc(B.TRAT[s.trat].n)} · ${n} empresa(s) na base</p>
+        <div><b style="font-size:12.5px;color:var(--ok)">Reduz a carga</b><ul class="rt-l">${s.reduz.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+        <div><b style="font-size:12.5px;color:var(--bad)">Aumenta a carga ou exige recalcular</b><ul class="rt-l">${s.aumenta.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>
+        <details><summary style="cursor:pointer;font-weight:700;font-size:12.5px">Controles e roteiro</summary><ul class="rt-l">${s.controles.map(t => `<li>${esc(t)}</li>`).join("")}</ul><ol class="rt-l">${s.perg.map(t => `<li>${esc(t)}</li>`).join("")}</ol><p style="font-size:12px;margin:6px 0 0"><b>Produto:</b> ${esc(B.PRODUTOS[s.produto].n)}</p></details>
+        <p class="sub" style="margin:0;font-size:11.5px"><b>Empresas de referência:</b> ${s.emp.map(e => esc(e[0])).join(", ")}</p>
+        <button type="button" class="btn sm" data-rt-seg="${s.id}" style="align-self:flex-start">Ver empresas do segmento</button></div>`; }).join("")}</div>`; }
+
+  /* ---------- 4. legislação ---------- */
+  function vLeis(){ const N = normas(), A = R_.aliq(), ed = D.ed() ? "" : "disabled";
+    return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><h3 style="margin:0">Base normativa em camadas</h3><p class="sub" style="margin:2px 0 0;font-size:12px">Toda decisão é checada nas camadas constitucional, complementar, regulamentar e operacional. Reconfirme antes de cada execução: norma sem conferência há mais de 30 dias fica em alerta.</p></div><button type="button" class="btn sm primary" id="rt-nnorma" ${ed}>Registrar norma nova ou alteração</button></div>
+      <div class="tbl"><table><thead><tr><th>Camada</th><th>Norma</th><th>O que trata</th><th>Situação</th><th>Conferida</th><th></th></tr></thead><tbody>${N.map(n => `<tr><td style="font-size:12px">${esc(n.camada)}</td><td><b>${esc(n.norma)}</b>${n.data ? `<div class="sub" style="margin:0;font-size:11px">${br(n.data)}</div>` : ""}</td><td style="font-size:12px;min-width:260px">${esc(n.txt)}</td>
+        <td style="font-size:12px">${chip(n.status, n.status === "conferido" ? "var(--ok)" : n.status === "pendente" ? "var(--muted)" : "var(--warn)")}<div class="sub" style="margin:2px 0 0;font-size:11px">${esc(n.vig || "")}</div></td><td style="font-size:12px;${n.alerta ? "color:var(--warn)" : ""}">${n.conferido ? br(n.conferido) + (n.conferidoPor ? `<div class="sub" style="margin:0;font-size:11px">${esc(n.conferidoPor)}</div>` : "") : "—"}</td>
+        <td><button type="button" class="btn sm" data-rt-conf="${n.id}" ${ed}>Conferi hoje</button></td></tr>`).join("")}</tbody></table></div></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><h3 style="margin:0">Alíquotas usadas nas simulações</h3><p class="sub" style="margin:0;font-size:12px">Projeção até a resolução do Senado. Ao mudar, todas as simulações, diagnósticos e propostas passam a usar o novo valor.${(doc().aliqHist || []).length ? ` Última alteração: ${br(doc().aliqHist.slice(-1)[0].em)} por ${esc(doc().aliqHist.slice(-1)[0].por || "—")}.` : ""}</p>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px">${[["cbsRef", "CBS de referência (%)"], ["ibsRef", "IBS de referência (%)"], ["trava", "Teto de referência (%)"], ["pisCofinsReal", "PIS/Cofins não cumulativo atual (%)"], ["pisCofinsPres", "PIS/Cofins cumulativo atual (%)"]].map(([k, l]) => `<label style="font-size:12px">${l}<input type="number" step="0.01" data-rta="${k}" value="${A[k]}" ${ed}></label>`).join("")}</div>
+      <p class="sub" style="margin:0;font-size:12px">Referência somada: <b>${fmt(A.cbsRef + A.ibsRef, 1)}%</b>${A.cbsRef + A.ibsRef > A.trava ? ` · acima do teto de ${fmt(A.trava, 1)}%: revisão prevista em lei` : ""}. Teste em 2026: CBS ${fmt(A.cbsTeste, 1)}% e IBS ${fmt(A.ibsTeste, 1)}%, compensáveis. Reduções: 30% (profissões regulamentadas), 60% (saúde, educação, alimentos, insumos agropecuários) e alíquota zero (cesta básica nacional, medicamentos listados).</p></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><h3 style="margin:0">Zona Franca de Manaus e Áreas de Livre Comércio</h3><p class="sub" style="margin:0;font-size:12px">Benefícios assegurados até 2073 (art. 92-A do ADCT). O incentivo deixa de ser isenção de IPI e crédito estímulo de ICMS e passa a ser suspensão, alíquota zero e crédito presumido dentro da apuração, condicionado à habilitação na Suframa.</p>
+      <div class="tbl"><table><thead><tr><th>Operação</th><th>Tratamento</th><th>LC 214/2025</th></tr></thead><tbody>${B.ZFM.map(z => `<tr><td style="font-size:12.5px">${esc(z[0])}</td><td style="font-size:12.5px;min-width:240px">${esc(z[1])}</td><td style="font-size:12px;white-space:nowrap">${esc(z[2])}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:6px;margin-top:14px"><h3 style="margin:0">Fontes oficiais para acompanhar</h3><ul class="rt-l">${B.FONTES.map(([n, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join("")}</ul>
+      <p class="sub" style="margin:0;font-size:12px">Ao publicar norma nova (resolução do Senado, lei do Seletivo, revisão dos regulamentos, nota técnica), registre aqui: ela entra na base normativa das propostas e, se mudar alíquota, atualize o quadro acima.</p></div>`; }
+  function novaNorma(){ sheet(`<div class="sheet-h"><div><div class="eyebrow">Legislação</div><h2>Registrar norma nova ou alteração</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+    <div class="sheet-b" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+      <label>Camada<select id="rnn-cam">${["Constitucional", "Complementar", "Regulamentar", "Operacional e técnica", "Renda", "Estadual ou municipal"].map(c => `<option>${c}</option>`).join("")}</select></label><label>Norma (tipo, número e ano)<input id="rnn-norma"></label>
+      <label>Data de publicação<input type="date" id="rnn-data"></label><label>Situação<select id="rnn-st"><option value="conferido">conferido</option><option value="a conferir">a conferir</option><option value="pendente">pendente</option></select></label><label>Vigência<input id="rnn-vig" placeholder="ex.: vigente a partir de 01/01/2027"></label>
+      <label style="grid-column:1/-1">O que muda (resumo e efeito nas empresas)<textarea id="rnn-txt" rows="4"></textarea></label>
+      <div style="grid-column:1/-1"><button type="button" class="btn primary" id="rnn-ok">Registrar</button></div></div>`);
+    $("#rnn-ok").onclick = () => { const v = id => $("#" + id).value.trim(); if (!v("rnn-norma")) return toast("Informe a norma");
+      const C = {...(doc().normas || {})}; C[uid()] = {camada:v("rnn-cam"), norma:v("rnn-norma"), data:v("rnn-data"), status:v("rnn-st"), vig:v("rnn-vig"), txt:v("rnn-txt"), conferido:v("rnn-st") === "conferido" ? hoje() : "", conferidoPor:Store.me?.email || "", registrado:hoje()};
+      salvarCfg({normas:C}).then(() => { closeLayer(); toast("Norma registrada"); renderView(); }); }; }
+
+  /* ---------- 5. comercial ---------- */
+  function vComercial(){ return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0">Fluxo da prospecção</h3><div class="rt-crono">${[["1. Seleção", "Filtrar a base por perfil de exposição: indústria, atacado, exportador e grupos com vários CNPJ entram primeiro."], ["2. Abordagem", "Contato com o decisor, não com o fiscal. Gancho: o calendário de 2027 e a janela que encolhe."], ["3. Descoberta", "Reunião de 30 minutos com o roteiro do perfil. Objetivo: a frente de maior dor e o decisor real."], ["4. Encaminhamento", "Registrar as respostas e acionar a equipe técnica, sem prometer escopo nem preço."], ["5. Proposta", "Construída pela equipe técnica sobre a dor registrada; o comercial conduz o fechamento."]].map(([t, x]) => `<div><b>${t}</b>${x}</div>`).join("")}</div>
+      <p class="sub" style="margin:0;font-size:12px">A reforma não é um assunto para o contador da empresa: é decisão de diretoria que altera preço, custo, caixa, contrato e estrutura societária. Reconhecer · dimensionar · qualificar · encaminhar.</p></div>
+    <div class="rt-g" style="margin-top:14px"><div class="card"><h3 style="margin:0 0 6px">Roteiro de descoberta (qualquer perfil)</h3><ol class="rt-l">${B.DESCOBERTA.map(([t, q, r]) => `<li><b>${t}:</b> “${esc(q)}” <span class="sub" style="font-size:11.5px">Revela: ${esc(r)}.</span></li>`).join("")}</ol></div>
+      <div class="card"><h3 style="margin:0 0 6px">Exposição por perfil</h3><div class="tbl"><table><tbody>${Object.entries(B.PERFIS).map(([k, p]) => `<tr><td><b>${esc(k)}</b><div>${chip(PRIn[p.prio] || p.prio, PRI[p.prio])}</div></td><td style="font-size:12px">${esc(p.txt)}<div class="sub" style="margin:2px 0 0;font-size:11.5px;color:var(--warn)">${esc(p.nunca)}</div></td></tr>`).join("")}</tbody></table></div></div></div>
+    <div class="rt-g" style="margin-top:14px"><div class="card"><h3 style="margin:0 0 6px">Escada de produtos Kinsey</h3><ol class="rt-l">${B.ESCADA.map(k => `<li><b>${esc(B.PRODUTOS[k].n)}:</b> ${esc(B.PRODUTOS[k].txt)}</li>`).join("")}</ol><p class="sub" style="margin:6px 0 0;font-size:12px">Treinamento e imersão geram demanda para o diagnóstico (produto âncora); do diagnóstico nascem as linhas especializadas. Cliente que sai sem próximo passo é venda incompleta.</p></div>
+      <div class="card"><h3 style="margin:0 0 6px">Da fala do cliente ao produto</h3><div class="tbl"><table><tbody>${B.FALAS.map(([f, p, r]) => `<tr><td style="font-size:12.5px">“${esc(f)}”</td><td style="font-size:12px"><b>${esc(B.PRODUTOS[p].n)}</b><div class="sub" style="margin:0;font-size:11.5px">${esc(r)}</div></td></tr>`).join("")}</tbody></table></div></div></div>
+    <div class="rt-g" style="margin-top:14px"><div class="card"><h3 style="margin:0 0 6px">Objeções e como responder</h3>${B.OBJECOES.map(([o, r]) => `<p style="margin:0 0 8px;font-size:12.5px"><b>“${esc(o)}”</b><br>${esc(r)}</p>`).join("")}</div>
+      <div class="card"><h3 style="margin:0 0 6px">O que o comercial não responde em reunião</h3><ul class="rt-l">${B.NUNCA.map(t => `<li>${esc(t)}</li>`).join("")}</ul><p style="font-size:12.5px;margin:8px 0 0">Resposta correta: “Essa é exatamente a pergunta que o diagnóstico responde com número e memória de cálculo. Deixe eu levar para a equipe técnica e volto com a resposta fundamentada.” Registre a pergunta literalmente.</p>
+        <h3 style="margin:12px 0 6px">Mensagens que funcionam</h3><ul class="rt-l">${B.MENSAGENS.map(t => `<li>“${esc(t)}”</li>`).join("")}</ul><p class="sub" style="margin:4px 0 0;font-size:11.5px">Use como abertura ou fechamento, nunca três em sequência.</p></div></div>
+    <p class="sub" style="margin:14px 0 0;font-size:12px">Encaminhamento técnico: ${esc(B.RESP.nome)}, ${esc(B.RESP.cargo)}. Encaminhe com perfil da empresa, frente de atuação, dor identificada e nome do decisor. Material de uso interno; nenhum número deve ser apresentado ao cliente como estimativa do caso dele.</p>`; }
+  /* ---------- 6. controles ---------- */
+  function vControles(){ return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0">Controles que toda empresa precisa ter</h3><div class="tbl"><table><tbody>${B.CONTROLES.map(([a, t]) => `<tr><td style="white-space:nowrap"><b>${esc(a)}</b></td><td style="font-size:12.5px">${esc(t)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="rt-g" style="margin-top:14px">${B.SEG.map(s => `<div class="card"><h3 style="margin:0 0 4px;font-size:14px">${esc(s.n)}</h3><ul class="rt-l">${s.controles.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")}</div>`; }
+
+  /* ---------- render ---------- */
+  EXT_VIEWS.reforma = function(){ const h = $("#rtab"); if (!h) return; const t = S.rtTab || "painel";
+    const corpo = {painel:vPainel, empresas:vEmpresas, segmentos:vSegmentos, leis:vLeis, comercial:vComercial, controles:vControles}[t] || vPainel;
+    h.innerHTML = `<div class="head"><div><div class="eyebrow">Kinsey BR · Tax</div><h2>Reforma tributária</h2><p class="sub">EC 132/2023, LC 214/2025 (alterada pela LC 227/2026) e regulamentos da CBS e do IBS. Impactos por segmento, empresas priorizadas, simulação 2026–2033, controles e roteiro comercial.</p></div></div>
+      <div class="dd-tabs">${TABS.map(([k, l]) => `<button type="button" class="fbtn" data-rt-tab="${k}" aria-pressed="${t === k}">${l}</button>`).join("")}</div><div style="margin-top:14px">${corpo()}</div>`;
+    $$("[data-rt-tab]", h).forEach(b => b.onclick = () => { S.rtTab = b.dataset.rtTab; renderView(); });
+    $$("[data-rt-abrir]", h).forEach(b => b.onclick = () => abrir(b.dataset.rtAbrir));
+    $$("[data-rt-seg]", h).forEach(b => b.onclick = () => { S.rtF = {seg:b.dataset.rtSeg}; S.rtTab = "empresas"; renderView(); });
+    $$("[data-rtf]", h).forEach(s => s.onchange = () => { S.rtF = {...(S.rtF || {}), [s.dataset.rtf]:s.value}; renderView(); });
+    const q = $("#rt-q", h); if (q) q.onchange = () => { S.rtF = {...(S.rtF || {}), q:q.value}; renderView(); };
+    const nv = $("#rt-nova", h); if (nv) nv.onclick = novaEmpresa; const rf = $("#rt-ref", h); if (rf) rf.onclick = () => incluirRef().catch(e => { console.error(e); toast("Não foi possível incluir"); });
+    const nn = $("#rt-nnorma", h); if (nn) nn.onclick = novaNorma;
+    $$("[data-rt-conf]", h).forEach(b => b.onclick = () => { const C = {...(doc().normas || {})}, id = b.dataset.rtConf; C[id] = {...(C[id] || {}), conferido:hoje(), conferidoPor:Store.me?.email || "", ...(B.NORMAS.find(n => n.id === id)?.status === "a conferir" && !C[id]?.status ? {status:"conferido"} : {})}; salvarCfg({normas:C}).then(() => { toast("Conferência registrada"); renderView(); }); });
+    $$("[data-rta]", h).forEach(i => i.onchange = () => { const v = +i.value; if (!isFinite(v) || v < 0) return toast("Valor inválido"); const A = {...(doc().aliq || {}), [i.dataset.rta]:v}, Hh = [...(doc().aliqHist || []), {k:i.dataset.rta, v, em:hoje(), por:Store.me?.email || ""}].slice(-30); salvarCfg({aliq:A, aliqHist:Hh}).then(() => { toast("Alíquota atualizada em todas as simulações"); renderView(); }); }); };
+  /* reforma no relatório de Due Diligence e na central de relatórios */
+  window.KT_RTC = {empresas, normas, abrir, proposta, propostaPdf, pontua};
+})();
