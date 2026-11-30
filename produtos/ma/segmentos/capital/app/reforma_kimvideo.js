@@ -1,7 +1,7 @@
 /* ================= REFORMA TRIBUTÁRIA · VÍDEO DA KIM: COMO O SISTEMA FUNCIONA (ATÉ 6 MINUTOS) =================
    No fim da aba "Curso e vídeo": a Kim apresenta o sistema na ordem do passo a passo, com voz feminina suave
-   (a melhor voz pt-BR disponível no navegador, mais lenta e um pouco mais aguda) e trilha de fundo em estilo
-   ópera composta no próprio navegador (cordas, coro em "ah" e soprano com vibrato). A trilha cresce a cada
+   (a melhor voz pt-BR disponível no navegador, mais lenta e um pouco mais aguda) e trilha orquestral
+   animada composta no próprio navegador (cordas, pizzicato, metais, tímpanos e pratos). A trilha cresce a cada
    capítulo, acompanhando a evolução do sistema, e abaixa de volume sempre que a Kim fala (volta nas pausas).
    - Assistir: slides + foto da Kim com anel animado enquanto fala + legenda + voz + trilha.
    - Vídeo (só no sistema publicado): grava slides, legendas e trilha (já com o volume baixando nas falas).
@@ -40,11 +40,13 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   const total = () => tempos().slice(-1)[0].fim + 2.5;
   const hms = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const { publicado } = KT_RTCURSO;
-  /* ---------- trilha em estilo ópera, composta no navegador ---------- */
+  /* ---------- trilha orquestral, composta no navegador ---------- */
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
-  const ACORDES = [[62, 0], [59, 1], [55, 0], [57, 0], [62, 0], [54, 1], [55, 0], [57, 0]]; /* Ré: I vi IV V I iii IV V */
-  const MEL = [[74, 76, 78, 76], [74, 73, 71, 74], [71, 74, 79, 78], [76, 73, 76, 0], [78, 76, 74, 78], [81, 78, 76, 73], [74, 71, 74, 79], [78, 76, 73, 76]];
-  const BAR = 4; /* 60 bpm, compasso de 4 s */
+  /* trilha orquestral animada: cordas em ostinato, pizzicato, metais na melodia, tímpanos e pratos; 116 bpm em Ré maior */
+  const ACORDES = [[62, 0], [57, 0], [59, 1], [55, 0], [62, 0], [57, 0], [55, 0], [57, 0]]; /* I V vi IV I V IV V */
+  const MEL = [[[74, 1], [78, 1], [81, 2]], [[76, 1], [73, 1], [76, 2]], [[78, 1.5], [76, .5], [74, 2]], [[71, 1], [74, 1], [79, 2]],
+    [[78, 1], [81, 1], [86, 2]], [[85, 1], [81, 1], [76, 2]], [[83, 1], [79, 1], [74, 2]], [[73, 1], [76, 1], [81, 2]]];
+  const BT = 60 / 116, BAR = 4 * BT;
   function Trilha(dado){
     let ac = null, mus, master, rev, seco, timer = null, prox = 0, comp = 0, inten = 0, vol = .55, baixo = false, ext = null, extSrc = null;
     const dests = [];
@@ -57,26 +59,29 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
       seco = ac.createGain(); seco.gain.value = .45; seco.connect(mus); return ac; }
     const env = (g, t, a, s, r, pk) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + a); g.gain.setValueAtTime(pk, t + s - r); g.gain.linearRampToValueAtTime(0, t + s); };
     const saida = no => { no.connect(rev); no.connect(seco); };
-    function formante(src, t, fim, pk){ /* vogal "ah": três filtros em paralelo */
-      const g = ac.createGain(); env(g, t, 1.1, fim - t, 1.3, pk); saida(g);
-      [[800, 7, 1], [1150, 9, .5], [2900, 12, .25]].forEach(([f, q, a]) => { const bp = ac.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q; const ga = ac.createGain(); ga.gain.value = a; src.connect(bp); bp.connect(ga); ga.connect(g); }); }
-    function compasso(t, k){ const [r, mn] = ACORDES[k % 8], tri = [0, mn ? 3 : 4, 7].map(x => r + x), fim = t + BAR + .6;
-      /* cordas */
-      const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900 + 900 * inten; const gp = ac.createGain(); env(gp, t, 1.4, BAR + .6, 1.6, .05); lp.connect(gp); saida(gp);
-      tri.forEach(m => [-6, 6].forEach(dt => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = mf(m - 12); o.detune.value = dt; o.connect(lp); o.start(t); o.stop(fim); }));
-      /* baixo */
-      if (inten > .35){ const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = mf(r - 24); env(g, t, .8, BAR + .4, 1, .09 * inten); o.connect(g); saida(g); o.start(t); o.stop(fim); }
-      /* coro em "ah" */
-      tri.forEach(m => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = mf(m); o.detune.value = (Math.random() - .5) * 10; formante(o, t, fim, .018 + .03 * inten); o.start(t); o.stop(fim); });
-      /* soprano com vibrato */
-      if (inten > .12){ const mel = MEL[k % 8], q = BAR / 4; let i = 0;
-        while (i < 4){ const m = mel[i]; let n = 1; while (i + n < 4 && !mel[i + n]) n++; const ti = t + i * q, tf = ti + n * q + .25;
-          const o = ac.createOscillator(), o2 = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
-          o.type = "triangle"; o2.type = "sine"; o.frequency.value = o2.frequency.value = mf(m); o2.detune.value = 1200;
-          lfo.frequency.value = 5.4; lg.gain.value = mf(m) * .007; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
-          const g2 = ac.createGain(); g2.gain.value = .12; o2.connect(g2); g2.connect(g); o.connect(g);
-          const pk = .05 + .07 * inten; g.gain.setValueAtTime(0, ti); g.gain.linearRampToValueAtTime(pk, ti + .35); g.gain.setValueAtTime(pk, tf - .35); g.gain.linearRampToValueAtTime(0, tf); saida(g);
-          [o, o2, lfo].forEach(x => { x.start(ti); x.stop(tf + .05); }); i += n; } } }
+    let ruido = null; const nz = () => { if (!ruido){ ruido = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return ruido; };
+    const nota = (tipo, f, t, a, dec, pk, fc, alvo) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = tipo; o.frequency.value = f; let n = o;
+      if (fc){ const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(fc[0], t); lp.frequency.linearRampToValueAtTime(fc[1], t + (fc[2] || .08)); o.connect(lp); n = lp; }
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + a); g.gain.setTargetAtTime(0, t + a, dec / 3); n.connect(g); (alvo || saida)(g); o.start(t); o.stop(t + a + dec * 1.5 + .05); return o; };
+    const batida = (t, tipo, pk, dec, f) => { const sN = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); sN.buffer = nz(); fl.type = tipo; fl.frequency.value = f; g.gain.setValueAtTime(pk, t); g.gain.setTargetAtTime(0, t, dec / 3); sN.connect(fl); fl.connect(g); saida(g); sN.start(t); sN.stop(t + dec * 1.6); };
+    const tambor = (t, f, pk) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.setValueAtTime(f * 1.15, t); o.frequency.exponentialRampToValueAtTime(f, t + .25); g.gain.setValueAtTime(pk, t); g.gain.setTargetAtTime(0, t, .22); o.connect(g); saida(g); o.start(t); o.stop(t + 1); batida(t, "lowpass", pk * .35, .14, 380); };
+    function compasso(t, k){ const [r, mn] = ACORDES[k % 8], tri = [0, mn ? 3 : 4, 7].map(x => r + x), fim = t + BAR, I = inten;
+      /* cordas sustentadas */
+      const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1300 + 1500 * I; const gp = ac.createGain(); env(gp, t, .25, BAR + .15, .35, .028 + .012 * I); lp.connect(gp); saida(gp);
+      tri.forEach(m => [-7, 7].forEach(dt => { const o = ac.createOscillator(); o.type = "sawtooth"; o.frequency.value = mf(m - 12); o.detune.value = dt; o.connect(lp); o.start(t); o.stop(fim + .2); }));
+      /* violinos em ostinato (colcheias) */
+      [0, 2, 1, 2, 0, 2, 1, 2].forEach((ix, q) => nota("sawtooth", mf(tri[ix] + 12), t + q * BT / 2, .012, .2, .016 + .02 * I, [2600, 2000, .1]));
+      /* pizzicato no baixo */
+      [0, 2, ...(I > .45 ? [1, 3] : [])].forEach(bq => nota("triangle", mf(r - 24 + (bq % 2 ? 7 : 0)), t + bq * BT, .006, .32, .09 + .05 * I));
+      /* metais na melodia */
+      if (I > .12){ let b0 = 0; MEL[k % 8].forEach(([m, nb]) => { const ti = t + b0 * BT, d = nb * BT * .92; [[m, 0], [m - 12, 0]].forEach(([mm], j) => { const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
+          o.type = "sawtooth"; o2.type = "square"; o.frequency.value = o2.frequency.value = mf(mm); o2.detune.value = 5; f.type = "lowpass"; f.frequency.setValueAtTime(500, ti); f.frequency.linearRampToValueAtTime(2200 + 1200 * I, ti + .09); f.frequency.linearRampToValueAtTime(1500, ti + d);
+          const pk = (j ? .018 : .03) + .03 * I; g.gain.setValueAtTime(0, ti); g.gain.linearRampToValueAtTime(pk, ti + .05); g.gain.setValueAtTime(pk * .85, ti + d - .06); g.gain.linearRampToValueAtTime(0, ti + d);
+          o.connect(f); o2.connect(f); f.connect(g); saida(g); [o, o2].forEach(x => { x.start(ti); x.stop(ti + d + .05); }); }); b0 += nb; }); }
+      /* percussão: tímpanos, caixa e prato */
+      tambor(t, k % 2 ? 55 : 73.42, .16 + .12 * I); if (I > .55) tambor(t + 2 * BT, 55, .1 + .08 * I);
+      if (I > .35) [1, 3].forEach(bq => batida(t + bq * BT, "highpass", .02 + .025 * I, .11, 1800));
+      if (k % 8 === 0 && I > .25) batida(t, "highpass", .02 + .02 * I, 1.8, 6500); }
     function agendar(){ while (prox < ac.currentTime + 1.5){ compasso(prox, comp++); prox += BAR; } }
     const alvo = () => vol * (baixo ? .22 : 1);
     return {
@@ -118,20 +123,22 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   /* ---------- quadro ---------- */
   let FOTO = null; const foto = () => { if (!FOTO && window.KT_KIMR && KT_KIMR.foto){ FOTO = new Image(); FOTO.src = KT_KIMR.foto; } return FOTO && FOTO.complete && FOTO.naturalWidth ? FOTO : null; };
   function wrap(ctx, t, mw){ const L = []; let l = ""; t.split(" ").forEach(w => { const x = l ? l + " " + w : w; if (ctx.measureText(x).width > mw && l){ L.push(l); l = w; } else l = x; }); if (l) L.push(l); return L; }
+  /* quadro quadrado da Kim (meio corpo): moldura azul, brilho quando fala e foto recortada pelo topo */
+  function moldura(ctx, x, y, s, fala, t){ const f = foto(), rr = 18;
+    const caixa = (p, q) => { ctx.beginPath(); ctx.moveTo(x - p + rr, y - p); ctx.arcTo(x + s + p, y - p, x + s + p, y + s + p, rr + p); ctx.arcTo(x + s + p, y + s + p, x - p, y + s + p, rr + p); ctx.arcTo(x - p, y + s + p, x - p, y - p, rr + p); ctx.arcTo(x - p, y - p, x + s + p, y - p, rr + p); ctx.closePath(); };
+    for (let k = 3; k >= 1; k--){ const pp = fala ? (Math.sin(t * 5 + k) * .5 + .5) : .15; caixa(6 + k * 7 * (.5 + pp * .8)); ctx.fillStyle = `rgba(56,182,255,${(fala ? .10 : .04) / k * 2})`; ctx.fill(); }
+    caixa(5); ctx.fillStyle = "#38B6FF"; ctx.fill(); ctx.save(); caixa(0); ctx.clip();
+    if (f){ const sc = Math.max(s / f.naturalWidth, s / f.naturalHeight), w = f.naturalWidth * sc, h = f.naturalHeight * sc; ctx.drawImage(f, x + (s - w) / 2, y - (h - s) * .08, w, h); } else { ctx.fillStyle = "#0b3a7a"; ctx.fillRect(x, y, s, s); }
+    ctx.restore(); }
   function quadro(ctx, i, leg, prog, fala, tt){ const c = CAP[i], t = tt != null ? tt : performance.now() / 1000;
     const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#011F4B"); g.addColorStop(1, "#06306b"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = "#38B6FF"; ctx.fillRect(0, 0, W, 6);
     /* Kim */
-    const cx = W - 250, cy = 300, r = 150, f = foto();
-    for (let k = 3; k >= 1; k--){ const p = fala ? (Math.sin(t * 5 + k) * .5 + .5) : .15; ctx.beginPath(); ctx.arc(cx, cy, r + 8 + k * 9 * (.5 + p * .8), 0, Math.PI * 2); ctx.fillStyle = `rgba(56,182,255,${(fala ? .10 : .04) / k * 2})`; ctx.fill(); }
-    ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2); ctx.fillStyle = "#38B6FF"; ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-    if (f){ const s = Math.max(2 * r / f.naturalWidth, 2 * r / f.naturalHeight), w = f.naturalWidth * s, h = f.naturalHeight * s; ctx.drawImage(f, cx - w / 2, cy - r - (h - 2 * r) * .15, w, h); } else { ctx.fillStyle = "#0b3a7a"; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
-    ctx.restore();
-    ctx.textAlign = "center"; ctx.font = "700 30px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.fillText("Kim", cx, cy + r + 52);
-    ctx.font = "500 18px Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText("assistente Kinsey · reforma tributária", cx, cy + r + 80);
+    const QS = 330, QX = W - QS - 90, QY = 70, cx = QX + QS / 2; moldura(ctx, QX, QY, QS, fala, t); const r = 0, cy = QY + QS + 2;
+    ctx.textAlign = "center"; ctx.font = "700 30px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.fillText("Kim", cx, cy + 44);
+    ctx.font = "500 18px Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText("assistente Kinsey · reforma tributária", cx, cy + 72);
     /* ondas de voz */
-    for (let k = 0; k < 9; k++){ const a = fala ? (Math.abs(Math.sin(t * (6 + k * .7) + k * 1.3)) * .8 + .2) : .12, hh = 6 + a * 30; ctx.fillStyle = "rgba(124,203,255,.85)"; ctx.fillRect(cx - 72 + k * 17, cy + r + 112 - hh / 2, 8, hh); }
+    for (let k = 0; k < 9; k++){ const a = fala ? (Math.abs(Math.sin(t * (6 + k * .7) + k * 1.3)) * .8 + .2) : .12, hh = 6 + a * 30; ctx.fillStyle = "rgba(124,203,255,.85)"; ctx.fillRect(cx - 72 + k * 17, cy + 108 - hh / 2, 8, hh); }
     ctx.textAlign = "left";
     /* conteúdo */
     const X = 70, MW = W - 500 - X;
@@ -146,18 +153,14 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   function painel(ctx, i, leg, prog, fala, tt){ const c = CAP[i], t = tt != null ? tt : performance.now() / 1000, W2 = 1920, H2 = 1080, SX = 1440, SY = 810;
     const g = ctx.createLinearGradient(0, 0, W2, H2); g.addColorStop(0, "#011F4B"); g.addColorStop(1, "#06306b"); ctx.fillStyle = g; ctx.fillRect(0, 0, W2, H2);
     ctx.fillStyle = "#000"; ctx.fillRect(0, 0, SX, SY); ctx.fillStyle = "#38B6FF"; ctx.fillRect(SX, 0, 4, SY);
-    const cx = SX + 240, cy = 210, r = 128, f = foto();
-    for (let k = 3; k >= 1; k--){ const p = fala ? (Math.sin(t * 5 + k) * .5 + .5) : .15; ctx.beginPath(); ctx.arc(cx, cy, r + 8 + k * 9 * (.5 + p * .8), 0, Math.PI * 2); ctx.fillStyle = `rgba(56,182,255,${(fala ? .10 : .04) / k * 2})`; ctx.fill(); }
-    ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2); ctx.fillStyle = "#38B6FF"; ctx.fill();
-    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
-    if (f){ const s = Math.max(2 * r / f.naturalWidth, 2 * r / f.naturalHeight), w = f.naturalWidth * s, h = f.naturalHeight * s; ctx.drawImage(f, cx - w / 2, cy - r - (h - 2 * r) * .15, w, h); } else { ctx.fillStyle = "#0b3a7a"; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
-    ctx.restore(); ctx.textAlign = "center"; ctx.font = "700 30px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.fillText("Kim", cx, cy + r + 48);
-    ctx.font = "500 17px Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText("assistente Kinsey · reforma tributária", cx, cy + r + 74);
-    for (let k = 0; k < 9; k++){ const a = fala ? (Math.abs(Math.sin(t * (6 + k * .7) + k * 1.3)) * .8 + .2) : .12, hh = 6 + a * 26; ctx.fillStyle = "rgba(124,203,255,.85)"; ctx.fillRect(cx - 72 + k * 17, cy + r + 104 - hh / 2, 8, hh); }
+    const QS = 380, QX = SX + 50, QY = 36, cx = QX + QS / 2; moldura(ctx, QX, QY, QS, fala, t); const cy = QY + QS;
+    ctx.textAlign = "center"; ctx.font = "700 28px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.fillText("Kim", cx, cy + 42);
+    ctx.font = "500 16px Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText("assistente Kinsey · reforma tributária", cx, cy + 66);
+    for (let k = 0; k < 9; k++){ const a = fala ? (Math.abs(Math.sin(t * (6 + k * .7) + k * 1.3)) * .8 + .2) : .12, hh = 5 + a * 20; ctx.fillStyle = "rgba(124,203,255,.85)"; ctx.fillRect(cx - 72 + k * 17, cy + 92 - hh / 2, 8, hh); }
     ctx.textAlign = "left"; const X = SX + 36, MW = 480 - 64;
-    ctx.font = "700 15px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText(`TREINAMENTO · ${i + 1}/${CAP.length}`, X, 500);
-    ctx.font = "700 25px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; const tl = wrap(ctx, c[0], MW); tl.forEach((l, k) => ctx.fillText(l, X, 536 + k * 31));
-    let y = 536 + tl.length * 31 + 18; ctx.font = "500 17px Montserrat, Arial, sans-serif"; c[1].forEach(b => { const ls = wrap(ctx, b, MW - 26); ctx.fillStyle = "#38B6FF"; ctx.beginPath(); ctx.arc(X + 6, y - 6, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#E6E8EC"; ls.forEach((l, k) => ctx.fillText(l, X + 22, y + k * 22)); y += ls.length * 22 + 10; });
+    ctx.font = "700 15px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText(`TREINAMENTO · ${i + 1}/${CAP.length}`, X, 552);
+    ctx.font = "700 25px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; const tl = wrap(ctx, c[0], MW); tl.forEach((l, k) => ctx.fillText(l, X, 586 + k * 30));
+    let y = 586 + tl.length * 30 + 16; ctx.font = "500 16px Montserrat, Arial, sans-serif"; c[1].forEach(b => { const ls = wrap(ctx, b, MW - 26); ctx.fillStyle = "#38B6FF"; ctx.beginPath(); ctx.arc(X + 6, y - 6, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#E6E8EC"; ls.forEach((l, k) => ctx.fillText(l, X + 22, y + k * 22)); y += ls.length * 22 + 10; });
     ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(0, SY, W2, H2 - SY);
     if (leg){ ctx.font = "500 34px Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; wrap(ctx, leg, W2 - 160).slice(0, 3).forEach((l, k) => ctx.fillText(l, 80, SY + 70 + k * 46)); }
     ctx.font = "600 16px Arial, sans-serif"; ctx.fillStyle = "rgba(230,232,236,.65)"; ctx.fillText("Kinsey Allen Brasil · KinseyTec – Reforma Tributária", 80, H2 - 26);
@@ -202,12 +205,12 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   const baixar = (blob, nome) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); };
   function srt(){ let n = 0; const ts = s => { const ms = Math.round(s * 1000); return `${String(Math.floor(ms / 3.6e6)).padStart(2, "0")}:${String(Math.floor(ms / 6e4) % 60).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`; };
     return tempos().flatMap(t => t.fs).map(f => `${++n}\n${ts(f.i)} --> ${ts(f.i + f.d)}\n${f.f}\n`).join("\n"); }
-  const roteiro = () => { const T = tempos(); return `Kim: como o sistema KinseyTec Reforma Tributária funciona (${hms(total())})\n\nTom: voz feminina, doce e suave, sem pressa. A trilha em estilo ópera abaixa enquanto a Kim fala e sobe nas pausas.\n\n${CAP.map((c, i) => `[${hms(T[i].ini)}] ${c[0]}\n${c[2]}\n`).join("\n")}`; };
+  const roteiro = () => { const T = tempos(); return `Kim: como o sistema KinseyTec Reforma Tributária funciona (${hms(total())})\n\nTom: voz feminina, doce e suave, sem pressa. A trilha orquestral abaixa enquanto a Kim fala e sobe nas pausas.\n\n${CAP.map((c, i) => `[${hms(T[i].ini)}] ${c[0]}\n${c[2]}\n`).join("\n")}`; };
   /* tutorial para gravar a voz original da Kim em outro sistema e montar o vídeo único */
   function tutorial(){ const F = CAP.flatMap(c => frases(c[2])), T = tempos();
     return `TUTORIAL · VOZ ORIGINAL DA KIM NO VÍDEO "COMO O SISTEMA FUNCIONA"
 
-O vídeo já sai num arquivo único (MP4) com a Kim à direita, os slides, a legenda e a trilha em estilo ópera que abaixa quando ela fala. Falta só a voz original. Siga os passos:
+O vídeo já sai num arquivo único (MP4) com a Kim à direita, os slides, a legenda e a trilha orquestral que abaixa quando ela fala. Falta só a voz original. Siga os passos:
 
 1. TOM DA VOZ
    Voz feminina, doce e suave, em português do Brasil, sem pressa (cerca de 150 palavras por minuto), sorriso na voz, sem música ou ruído de fundo.
@@ -239,7 +242,7 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
 `; }
   /* ---------- tela ---------- */
   function view(){ const T = tempos(), tot = total(), ok = publicado(), V = vozesPt(), mv = melhorVoz();
-    return `<div class="card" id="kimv" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Vídeo da Kim: como o sistema funciona</h3><p class="sub" style="margin:2px 0 0;font-size:12px">${CAP.length} capítulos · ${hms(tot)} · voz suave da Kim com trilha em estilo ópera que cresce a cada etapa e abaixa quando ela fala.</p><p class="sub" style="margin:2px 0 0;font-size:12px"><b>Treinamento com a tela real:</b> a versão para a equipe e o YouTube mostra o próprio sistema sendo usado (indicador apontando e clicando cada passo), com a Kim ao lado; é gerada pela equipe técnica com as empresas-modelo e a voz original.</p></div>
+    return `<div class="card" id="kimv" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Vídeo da Kim: como o sistema funciona</h3><p class="sub" style="margin:2px 0 0;font-size:12px">${CAP.length} capítulos · ${hms(tot)} · voz suave da Kim com trilha orquestral animada que cresce a cada etapa e abaixa quando ela fala.</p><p class="sub" style="margin:2px 0 0;font-size:12px"><b>Treinamento com a tela real:</b> a versão para a equipe e o YouTube mostra o próprio sistema sendo usado (indicador apontando e clicando cada passo), com a Kim ao lado; é gerada pela equipe técnica com as empresas-modelo e a voz original.</p></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="kimv-play">Assistir</button><button type="button" class="btn sm" id="kimv-stop">Parar</button></div></div>
       <div id="kimv-slot"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px">
@@ -248,7 +251,7 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
         <button type="button" class="btn sm" id="kimv-ouvir">Ouvir a voz</button></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${CAP.map((c, i) => `<button type="button" class="fbtn" data-kimv="${i}">${hms(T[i].ini)} · ${esc(c[0])}</button>`).join("")}</div>
       <h4 style="margin:6px 0 0">Gerar o vídeo</h4>
-      ${ok ? `<p class="sub" style="margin:0;font-size:12.5px">Grava em tempo real (${hms(tot)}) slides, legendas e trilha, com o volume da música baixando em cada fala. A voz do navegador não entra no arquivo: anexe a voz original da Kim, de preferência um arquivo por fala (001, 002…, ver o tutorial), e o vídeo sai num arquivo só, com slides, legenda, trilha e voz. Para usar uma gravação de ópera licenciada no lugar da trilha composta, anexe o arquivo de música.</p>` : `<p style="margin:0;font-size:12.5px;color:var(--warn)">O vídeo só é gerado depois da publicação, no endereço publicado do sistema. Aqui você assiste, escolhe a voz e revisa o roteiro.</p>`}
+      ${ok ? `<p class="sub" style="margin:0;font-size:12.5px">Grava em tempo real (${hms(tot)}) slides, legendas e trilha, com o volume da música baixando em cada fala. A voz do navegador não entra no arquivo: anexe a voz original da Kim, de preferência um arquivo por fala (001, 002…, ver o tutorial), e o vídeo sai num arquivo só, com slides, legenda, trilha e voz. Para usar uma gravação orquestral licenciada no lugar da trilha composta, anexe o arquivo de música.</p>` : `<p style="margin:0;font-size:12.5px;color:var(--warn)">O vídeo só é gerado depois da publicação, no endereço publicado do sistema. Aqui você assiste, escolhe a voz e revisa o roteiro.</p>`}
       <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px"><label>Voz da Kim: um arquivo por fala (001, 002…) ou uma narração única <input type="file" id="kimv-narr" accept="audio/*" multiple></label><label>Música própria (opcional) <input type="file" id="kimv-mus" accept="audio/*"></label></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="kimv-gerar" ${ok ? "" : "disabled"}>Gerar vídeo da Kim</button><button type="button" class="btn sm" id="kimv-srt">Legenda (.srt)</button><button type="button" class="btn sm" id="kimv-txt">Roteiro da Kim (.txt)</button><button type="button" class="btn sm" id="kimv-wav">Trilha com as pausas (.wav)</button><button type="button" class="btn sm" id="kimv-tut">Tutorial da voz original (.txt)</button></div><span id="kimv-prog" class="sub" style="margin:0;font-size:12px"></span>
       <details><summary style="cursor:pointer;font-weight:700;font-size:13px">Roteiro da Kim</summary>${CAP.map((c, i) => `<p style="font-size:12.5px;margin:8px 0 0"><b>${hms(T[i].ini)} · ${esc(c[0])}</b><br>${esc(c[2])}</p>`).join("")}</details></div>`; }
@@ -267,7 +270,7 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
     $("#kimv-srt", h).onclick = () => baixar(new Blob([srt()], {type:"text/plain"}), "Kinsey_Kim_como_funciona.srt");
     $("#kimv-txt", h).onclick = () => baixar(new Blob([roteiro()], {type:"text/plain"}), "Kinsey_Kim_como_funciona_roteiro.txt");
     $("#kimv-tut", h).onclick = () => baixar(new Blob([tutorial()], {type:"text/plain"}), "Kinsey_Kim_tutorial_voz_original.txt");
-    $("#kimv-wav", h).onclick = async e => { const b = e.target, pg = $("#kimv-prog", h); b.disabled = true; pg.textContent = "Compondo a trilha completa…"; try{ const r = await trilhaWav(); baixar(r.blob, "Kinsey_Kim_trilha_opera.wav"); pg.textContent = "Trilha pronta: a música abaixa nos mesmos tempos da legenda .srt."; }catch(er){ console.error(er); toast("Não foi possível gerar a trilha", 5000); pg.textContent = ""; } b.disabled = false; };
+    $("#kimv-wav", h).onclick = async e => { const b = e.target, pg = $("#kimv-prog", h); b.disabled = true; pg.textContent = "Compondo a trilha completa…"; try{ const r = await trilhaWav(); baixar(r.blob, "Kinsey_Kim_trilha_orquestra.wav"); pg.textContent = "Trilha pronta: a música abaixa nos mesmos tempos da legenda .srt."; }catch(er){ console.error(er); toast("Não foi possível gerar a trilha", 5000); pg.textContent = ""; } b.disabled = false; };
     const g = $("#kimv-gerar", h), pg = $("#kimv-prog", h); if (g) g.onclick = async () => { if (!publicado()) return; g.disabled = true; try{ const v = await gravar(CV, narr, t => { pg.textContent = t; }); baixar(v, "Kinsey_Kim_como_funciona.webm"); pg.textContent = "Vídeo gerado. Envie o .webm ao YouTube com a legenda .srt."; }catch(e){ console.error(e); toast(e.message || "Não foi possível gerar o vídeo", 6000); pg.textContent = ""; } g.disabled = false; animar(CV); }; }
   try{ speechSynthesis.onvoiceschanged = () => { const s = $("#kimv-voz"); if (s && vozesPt().length && s.options.length < 2){ const mv = melhorVoz(); s.innerHTML = vozesPt().map(v => `<option value="${esc(v.name)}" ${mv && v.name === mv.name ? "selected" : ""}>${esc(v.name)}</option>`).join(""); } }; }catch(e){}
   /* no fim da aba "Curso e vídeo" */

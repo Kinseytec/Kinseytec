@@ -1,6 +1,6 @@
 /* ================= VÍDEO DA KIM: ARQUIVO ÚNICO (MP4) =================
    Gera o vídeo "Kim: como o sistema funciona" num só arquivo MP4 (1280×720, H.264 + AAC):
-   quadros do sistema com a Kim à direita, legenda na tela e em faixa .srt, trilha em estilo ópera que abaixa
+   quadros do sistema com a Kim à direita, legenda na tela e em faixa .srt, trilha orquestral que abaixa
    nas falas e, quando houver, a voz da Kim.
 
    Uso (depois de "python3 ferramentas/construir.py reforma tributario"):
@@ -35,7 +35,7 @@ const run = (bin, args) => new Promise((ok, er) => { const p = spawn(bin, args, 
   /* trilha (abaixa nas falas) */
   console.log("Compondo a trilha…");
   const wav = await pg.evaluate(async () => { const r = await KT_KIMV.trilhaWav(44100), u = new Uint8Array(await r.blob.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
-  const trilha = path.join(OUT, "Kim_trilha_opera.wav"); fs.writeFileSync(trilha, Buffer.from(wav, "base64"));
+  const trilha = path.join(OUT, "Kim_trilha_orquestra.wav"); fs.writeFileSync(trilha, Buffer.from(wav, "base64"));
   /* voz montada na linha do tempo */
   let vozWav = null;
   if (vozes){ vozWav = path.join(OUT, "Kim_voz.wav"); const args = ["-y"]; vozes.forEach(v => args.push("-i", v));

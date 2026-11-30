@@ -1,7 +1,7 @@
 /* ================= TREINAMENTO DA KIM COM A TELA REAL DO SISTEMA (MP4 ÚNICO) =================
    Grava o próprio sistema (KinseyTec – Reforma Tributária, com as empresas-modelo) sendo usado passo a passo:
    um indicador (cursor com destaque e balão) aponta e clica cada tela enquanto a Kim explica. O vídeo final
-   (1920×1080, H.264 + AAC) tem o sistema à esquerda, a Kim à direita, a legenda embaixo, a trilha em estilo ópera
+   (1920×1080, H.264 + AAC) tem o sistema à esquerda, a Kim à direita, a legenda embaixo, a trilha orquestral
    que abaixa nas falas e, quando houver, a voz da Kim; a legenda também vai em faixa .srt.
 
    Uso (depois de "python3 ferramentas/construir.py reforma tributario"):
