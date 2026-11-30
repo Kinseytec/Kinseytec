@@ -30,6 +30,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     try{ if (ehSup(e) && D.temBal(e)){ const per = D.periodos(e).slice(-1)[0], K = D.calc(e.dd.bal[per]), f = K.f || 1, G = K.G;
         o.rb = K.recBruta; o.eb = K.ebitda; o.ded = K.recBruta ? K.deducoes / K.recBruta : null; o.folha = K.recBruta ? ((G.pessoal + G.prolabore) * f) / K.recBruta : null;
         o.cCalc = K.recBruta ? cl((K.cpv * .7 + (G.aluguel + .5 * (G.adm + G.vendas + G.outrasOp)) * f) / K.recBruta, .03, .92) : null; o.fonte = `balancete ${per.split("-").reverse().join("/")}`; return o; } }catch(x){}
+    const ct = ehSup(e) ? e.rt?.contabil : e.contabil; if (ct && ct.recBruta > 0){ o.rb = ct.recBruta; o.eb = ct.ebitda; o.fonte = `${ct.fonte} ${String(ct.fim || "").slice(0, 4)}`.trim(); return o; } /* ECD/ECF importada no cadastro */
     const fin = ehSup(e) ? e.fin || {} : e; const rb = num(fin.receita ?? fin.rb, null), eb = num(fin.ebitda, null);
     if (rb != null){ o.rb = rb * 1e6; o.eb = eb != null ? eb * 1e6 : null; o.fonte = ehSup(e) ? `cadastro (receita ${fin.ano || ""})`.replace(" )", ")") : "informado"; }
     return o; }
@@ -50,15 +51,17 @@ if (window.RT_BASE && window.KT_DD) (() => {
   function simular(e){ const p = params(e), A = aliq(), red = (B.TRAT[p.trat]?.red || 0) / 100, simples = p.reg === "Simples Nacional", Ps = parP(e);
     const fica = simples && Ps.simplesOpcao !== "regular";
     const rc = A.cbsRef / 100 * (1 - red), ri = A.ibsRef / 100 * (1 - red), r = rc + ri, vaf = 1 - p.c;
-    const pcAt = simples ? 0 : p.reg === "Lucro presumido" ? A.pisCofinsPres / 100 : A.pisCofinsReal / 100 * (1 - .85 * p.c);
-    const icms = p.tipo === "icms" ? p.icms * (1 - .9 * p.c) * (1 - p.benef) : 0, iss = p.iss, ipi = p.ipi * (1 - .6 * p.c);
+    /* com documentos fiscais importados, os componentes vêm da apuração comparada real (KT_RTF), não das médias */
+    const FX = window.KT_RTF && KT_RTF.temDados(e) && !simples ? KT_RTF.componentes(e, Ps) : null; if (FX){ p.rb = FX.rbAno; p.b = {...p.b, fonte:FX.fonte}; p.cFonte = "documentos fiscais"; }
+    const pcAt = FX ? FX.pc : simples ? 0 : p.reg === "Lucro presumido" ? A.pisCofinsPres / 100 : A.pisCofinsReal / 100 * (1 - .85 * p.c);
+    const icms = FX ? FX.icms : p.tipo === "icms" ? p.icms * (1 - .9 * p.c) * (1 - p.benef) : 0, iss = FX ? FX.iss : p.iss, ipi = FX ? FX.ipi : p.ipi * (1 - .6 * p.c);
     const atual = simples ? p.das : pcAt + icms + iss + ipi;
-    const cbsP = rc / (1 + r) * vaf, ibsP = ri / (1 + r) * vaf, nova = cbsP + ibsP + p.is;
+    const cbsP = FX ? FX.cbs : rc / (1 + r) * vaf, ibsP = FX ? FX.ibs : ri / (1 + r) * vaf, isP = FX ? FX.is : p.is, nova = cbsP + ibsP + isP;
     const rep = p.b2b * p.repB2B + (1 - p.b2b) * p.repB2C;
     const anos = B.ANOS.map(y => { const T = B.TRANS[y]; let c;
       if (fica) c = atual + (y >= 2027 ? p.is : 0);
       else if (simples) c = y < 2027 ? atual : (y >= 2033 ? nova : p.das * (T.ii) * .5 + cbsP * T.cbs + ibsP * T.ibs + p.is); /* regime regular por fora: estimativa simplificada da parcela estadual ainda no DAS */
-      else c = pcAt * T.pc + ipi * T.ipi + (icms + iss) * T.ii + cbsP * T.cbs + ibsP * T.ibs + (y >= 2027 ? p.is : 0);
+      else c = pcAt * T.pc + ipi * T.ipi + (icms + iss) * T.ii + cbsP * T.cbs + ibsP * T.ibs + (y >= 2027 ? isP : 0);
       const dc = c - atual, de = -dc * p.rb * (1 - rep); return {y, c, dc, de, T}; });
     const x = taxas(e), fim = anos[anos.length - 1];
     let vp = 0; anos.filter(a => a.y > ANO0).forEach(a => { vp += a.de * (1 - x.t) / Math.pow(1 + x.wr, a.y - ANO0); });
@@ -69,7 +72,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     const hIcms = p.saldoIcms * (1 - fIcms), hPc = p.saldoPc * (1 - fPc);
     const benefAno = p.benef > 0 && p.benef < 1 ? icms * p.benef / (1 - p.benef) * p.rb : 0;
     const ipiEf = ipi;
-    return {p, A, red, rc, ri, r, atual, nova, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
+    return {p, A, FX, red, rc, ri, r, atual, nova, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
       tend:Math.abs(fim.dc) < .005 ? "neutro" : fim.dc > 0 ? "aumento" : "reducao", ebMg:p.eb && p.rb ? fim.de / p.eb : null}; }
 
   /* ---------- questionário de preparação (dossiê e prospecção) ---------- */
@@ -117,7 +120,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
         <text x="${i * bw + bw / 2}" y="${y(a.c) - 4}" font-size="10" text-anchor="middle" fill="var(--fog)">${fmt(a.c * 100, 1)}</text><text x="${i * bw + bw / 2}" y="${H - 4}" font-size="10" text-anchor="middle" fill="var(--muted)">${a.y}</text>`).join("")}</svg>`; }
   function tabelaAnos(R){ return `<div class="tbl"><table><thead><tr><th>Ano</th><th class="dd-num">PIS/Cofins</th><th class="dd-num">ICMS/ISS</th><th class="dd-num">CBS/IBS</th><th class="dd-num">Carga</th><th class="dd-num">Variação</th><th class="dd-num">Efeito no EBITDA</th></tr></thead><tbody>${R.anos.map(a => `<tr><td>${a.y}</td><td class="dd-num">${a.T.pc ? "100%" : "extinto"}</td><td class="dd-num">${fmt(a.T.ii * 100, 0)}%</td><td class="dd-num">${a.y === 2026 ? "teste" : fmt(a.T.ibs * 100, 0) + "% IBS"}</td><td class="dd-num"><b>${pcs(a.c)}</b></td><td class="dd-num" style="color:${a.dc > .002 ? "var(--bad)" : a.dc < -.002 ? "var(--ok)" : "inherit"}">${pp(a.dc)}</td><td class="dd-num">${miU(a.de)}</td></tr>`).join("")}</tbody></table></div>`; }
   const kpi = (l, v, sm, c) => `<div class="dd-k"><span>${l}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b>${sm ? `<small>${sm}</small>` : ""}</div>`;
-  function kpis(R){ return `<div class="dd-kpis">${kpi("Carga atual sobre consumo", pcs(R.atual), R.simples ? "dentro do DAS (estimada)" : `PIS/Cofins ${pcs(R.pcAt)} + ICMS ${pcs(R.icms)} + ISS ${pcs(R.iss)} + IPI ${pcs(R.ipi)}`)}${kpi("Carga no sistema pleno (2033)", pcs(R.fim.c), `alíquota ${pcs(R.r)}${R.red ? ` com redução de ${fmt(R.red * 100, 0)}%` : ""} sobre o valor adicionado`)}
+  function kpis(R){ return `<div class="dd-kpis">${kpi("Carga atual sobre consumo", pcs(R.atual), R.simples ? "dentro do DAS (estimada)" : `PIS/Cofins ${pcs(R.pcAt)} + ICMS ${pcs(R.icms)} + ISS ${pcs(R.iss)} + IPI ${pcs(R.ipi)}`)}${kpi("Carga no sistema pleno (2033)", pcs(R.fim.c), R.FX ? `apurada nos ${R.FX.fonte}` : `alíquota ${pcs(R.r)}${R.red ? ` com redução de ${fmt(R.red * 100, 0)}%` : ""} sobre o valor adicionado`)}
     ${kpi("Variação da carga", pp(R.dc2033), tendTxt(R.tend), tendCor(R.tend))}${kpi("Efeito no EBITDA em 2033", miU(R.de2033), `repasse ao preço de ${pcs(R.rep, 0)}${R.ebMg != null ? ` · ${pcs(R.ebMg)} do EBITDA` : ""}`, R.de2033 < 0 ? "var(--bad)" : "var(--ok)")}
     ${kpi("Efeito no enterprise value", miU(R.dEV), R.x.fonte)}${R.hIcms + R.hPc > 0 ? kpi("Deságio dos saldos credores", miU(-(R.hIcms + R.hPc)), "a valor presente") : ""}</div>`; }
   const campo = (k, l, v, ph, ed, tipo = "number") => `<label style="display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0"><span class="sub" style="margin:0">${l}</span><input type="${tipo}" step="any" data-rtp="${k}" value="${v ?? ""}" placeholder="${ph ?? ""}" ${ed}></label>`;
@@ -145,7 +148,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start"><div style="min-width:0"><div class="eyebrow">Reforma tributária · EC 132/2023 e LC 214/2025</div>
         <h3 style="margin:2px 0 0">${esc(o.titulo || "Impacto da reforma no target")} <span style="color:${tendCor(R.tend)}">${pp(R.dc2033)}</span></h3>
         <p class="sub" style="margin:2px 0 0;font-size:12px">${esc(R.p.seg.n)} · ${esc(R.p.reg)} · ${esc(B.TRAT[R.p.trat].n)}${R.p.zfm ? " · Zona Franca de Manaus" : ""}</p></div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">${o.semPdf ? "" : `<button type="button" class="btn sm primary" data-rt-pdf="${e.id}">Diagnóstico preliminar (PDF)</button>`}</div></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${o.semPdf ? "" : `${ehSup(e) && window.KT_RTC ? `<button type="button" class="btn sm primary" data-rt-full="${e.id}">Diagnóstico completo (dados fiscais, créditos, contratos)</button>` : ""}<button type="button" class="btn sm" data-rt-pdf="${e.id}">Diagnóstico preliminar (PDF)</button>`}</div></div>
       ${kpis(R)}${grafico(R)}
       <details><summary style="cursor:pointer;font-weight:700;font-size:13px">Curva da transição ano a ano</summary><div style="margin-top:8px">${tabelaAnos(R)}</div></details>
       <details ${S.rtP ? "open" : ""} data-rtp-box><summary style="cursor:pointer;font-weight:700;font-size:13px">Premissas da simulação</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${formParams(e, ed)}</div></details>
@@ -158,6 +161,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     $$("[data-rtq]", host).forEach(x => x.onchange = () => { S.rtQ = true; sv({q:{[x.dataset.rtq]:{v:x.value, em:nowISO(), por:Store.me?.email || ""}}}); });
     const pb = $("[data-rtp-box]", host); if (pb) pb.ontoggle = () => { S.rtP = pb.open; };
     const qb = $("[data-rtq-box]", host); if (qb) qb.ontoggle = () => { S.rtQ = qb.open; };
+    $$("[data-rt-full]", host).forEach(b => b.onclick = () => { S.rtFT = "fiscal"; KT_RTC.abrir(b.dataset.rtFull); });
     $$("[data-rt-pdf]", host).forEach(b => b.onclick = () => pdf(e).catch(x => { console.error(x); toast("Não foi possível gerar o relatório"); })); }
 
   /* ---------- PDF ---------- */

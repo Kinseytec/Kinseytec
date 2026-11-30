@@ -1,6 +1,6 @@
 /* ================= REFORMA TRIBUTÁRIA · BASE DE CONHECIMENTO =================
    Base normativa em camadas (constitucional, complementar, regulamentar, operacional e técnica), alíquotas e cronologia
-   2026–2033, os 10 principais segmentos da economia brasileira com os impactos de aumento e de redução de carga,
+   2026–2033, os 20 principais segmentos da economia brasileira (e "Outros setores") com os impactos de aumento e de redução de carga,
    o regime da Zona Franca de Manaus, os controles que a empresa precisa ter, os roteiros comerciais por perfil
    (treinamento comercial Kinsey BR, base normativa consolidada até set/2026) e empresas de referência por segmento.
    Tudo o que tem número é projeção até a fixação definitiva (resolução do Senado e regulamentos em revisão):
@@ -65,7 +65,7 @@ window.RT_BASE = (() => {
     fin:{n:"Regime específico · serviços financeiros e planos de saúde (base e alíquota próprias)", red:0},
     comb:{n:"Regime específico · combustíveis (monofásico, alíquota por unidade)", red:0}};
 
-  /* ---------- 10 principais segmentos ----------
+  /* ---------- 20 principais segmentos (os 10 primeiros com prioridade de prospecção) ----------
      d = parâmetros sugeridos para a simulação: c = insumos creditáveis no novo modelo (% da receita bruta), icms/ipi = alíquota média
      nas vendas, já com reduções de base usuais (%), iss = ISS sobre a receita (%), b2b = clientes contribuintes do regime regular (%), tipo = "icms" (bens) ou "iss" (serviços).
      Valores médios de referência do segmento: substituir pelos dados da empresa no diagnóstico. */
@@ -93,7 +93,7 @@ window.RT_BASE = (() => {
       controles:["Custo industrial por produto com crédito do novo modelo", "Mapa de benefícios de ICMS e saldo credor", "Importação de insumo: crédito e efeito no capital de giro", "Cadastro de fornecedores com situação de regularidade (crédito condicionado ao pagamento)"],
       perg:["Qual a participação de insumo tributado no custo de vocês?", "Quem recalcula o preço de venda quando o custo muda?", "Existe saldo credor acumulado? De que origem?"],
       gancho:"A conversa deixa de ser sobre legislação e passa a ser sobre a margem de vocês, produto a produto.",
-      produto:"diag", emp:[["WEG","SC"],["Gerdau","RS"],["Braskem","BA"],["Suzano","BA"],["Embraer","SP"],["Randoncorp","RS"]]},
+      produto:"diag", emp:[["WEG","SC"],["Gerdau","RS"],["Embraer","SP"],["Usiminas","MG"],["Romi","SP"]]},
     {id:"atac", n:"Atacado e distribuição", cn:[[45,46]], perfil:"Atacado e distribuição", tend:"aumento", prio:"alta", trat:"geral",
       d:{c:78, icms:12, iss:0, ipi:0, b2b:85, tipo:"icms"},
       reduz:["Crédito amplo sobre frete, armazenagem e estrutura logística", "Fim da substituição tributária e do diferencial de alíquota simplifica o preço", "Transparência do tributo na nota abre renegociação com fornecedores"],
@@ -110,22 +110,22 @@ window.RT_BASE = (() => {
       perg:["Qual a parcela das vendas no cartão e no Pix, e vocês antecipam recebíveis?", "Os produtos estão classificados para o novo modelo?", "Quem define o preço de prateleira por estado?"],
       gancho:"O split payment mexe no caixa antes de mexer no imposto: vale simular o recebimento de um mês real no novo modelo.",
       produto:"imersao", emp:[["Magazine Luiza","SP"],["Lojas Renner","RS"],["RD Saúde (Raia Drogasil)","SP"],["Grupo Boticário","PR"],["Casas Bahia","SP"]]},
-    {id:"ener", n:"Energia, combustíveis e mineração", cn:[[5,9],[19,19],[35,35]], perfil:"Indústria", tend:"misto", prio:"alta", trat:"comb",
+    {id:"ener", n:"Energia e combustíveis", cn:[[19,19],[35,35]], perfil:"Indústria", tend:"misto", prio:"alta", trat:"comb",
       d:{c:50, icms:20, iss:0, ipi:0, b2b:70, tipo:"icms"},
       reduz:["Crédito amplo para quem compra energia e combustível como insumo (efeito em toda a economia)", "Exportação de minério e petróleo desonerada com manutenção de créditos", "Crédito sobre ativo imobilizado em projetos intensivos em capital"],
       aumenta:["Imposto Seletivo sobre extração de bens minerais (até 0,25%)", "Combustíveis em regime específico monofásico, com alíquota por unidade", "Saldo credor de exportadores exige caminho próprio de ressarcimento", "Fim de benefícios estaduais em geração e distribuição"],
       controles:["Apuração do Imposto Seletivo na extração", "Regime monofásico de combustíveis: alíquotas por unidade e créditos do adquirente", "Inventário de saldo credor de exportação", "Contratos de longo prazo (PPA de energia, fornecimento) com cláusula tributária"],
       perg:["Os contratos de fornecimento de longo prazo têm cláusula de revisão por mudança tributária?", "Qual o saldo credor acumulado e de que origem?", "Há produto sujeito ao Imposto Seletivo?"],
       gancho:"Contrato de longo prazo sem cláusula tributária é onde a reforma decide quem perde: vale mapear os cinco maiores contratos.",
-      produto:"diag", emp:[["Petrobras","RJ"],["Vale","RJ"],["Vibra Energia","RJ"],["Raízen","SP"],["CPFL Energia","SP"],["Cemig","MG"]]},
-    {id:"saude", n:"Saúde", cn:[[21,21],[86,88]], perfil:"Serviços intensivos em folha", tend:"misto", prio:"media", trat:"r60",
+      produto:"diag", emp:[["Petrobras","RJ"],["Vibra Energia","RJ"],["Raízen","SP"],["CPFL Energia","SP"],["Cemig","MG"]]},
+    {id:"saude", n:"Saúde", cn:[[86,88]], perfil:"Serviços intensivos em folha", tend:"misto", prio:"media", trat:"r60",
       d:{c:30, icms:0, iss:3, ipi:0, b2b:40, tipo:"iss"},
       reduz:["Redução de 60% para serviços de saúde, dispositivos médicos e medicamentos; alíquota zero para medicamentos e itens listados", "Crédito sobre equipamentos, insumos e energia", "Hospitais: crédito sobre o ativo imobilizado"],
       aumenta:["Custo concentrado em folha gera pouco crédito: carga pode subir mesmo com a redução", "Planos de saúde em regime específico, com base e alíquota próprias", "Itens fora das listas de redução passam à alíquota cheia", "ISS fixo de sociedades uniprofissionais deixa de existir"],
       controles:["Classificação de procedimentos, medicamentos e dispositivos nas listas de redução", "Participação da folha no custo e crédito possível", "Contratos com operadoras e convênios com cláusula tributária", "Notas fiscais de serviço com código e cClassTrib coerentes"],
       perg:["Qual a participação da folha no custo total?", "Seus clientes são operadoras, empresas ou pacientes pessoas físicas?", "Os contratos com convênios permitem repasse de variação tributária?"],
       gancho:"Em saúde a redução de 60% não garante ganho: o que decide é a folha. Vale uma conversa técnica de uma hora com os números.",
-      produto:"diag_menor", emp:[["Rede D'Or","SP"],["Hapvida","CE"],["Dasa","SP"],["Fleury","SP"],["Hypera Pharma","SP"],["Eurofarma","SP"]]},
+      produto:"diag_menor", emp:[["Rede D'Or","SP"],["Hapvida","CE"],["Dasa","SP"],["Fleury","SP"],["Mater Dei","MG"]]},
     {id:"constr", n:"Construção e imobiliário", cn:[[41,43],[68,68]], perfil:"Grupo com múltiplos CNPJ", tend:"misto", prio:"media", trat:"r50",
       d:{c:40, icms:0, iss:3, ipi:0, b2b:30, tipo:"iss"},
       reduz:["Redutores de alíquota em operações com imóveis (venda e locação) e redutor social na venda de imóvel residencial", "Crédito sobre materiais, máquinas e serviços de terceiros", "Fim do ISS cumulativo sobre empreitada"],
@@ -134,14 +134,14 @@ window.RT_BASE = (() => {
       perg:["Quantas SPEs o grupo tem e em que regime?", "Os contratos de venda na planta preveem revisão por mudança tributária?", "Quanto da obra é mão de obra própria?"],
       gancho:"A estrutura de SPEs foi montada para um regime que está sendo extinto: vale levar o organograma para a equipe técnica.",
       produto:"imersao", emp:[["MRV","MG"],["Cyrela","SP"],["Direcional","MG"],["Cury","SP"],["Eztec","SP"]]},
-    {id:"serv", n:"Serviços e tecnologia", cn:[[58,63],[69,75],[77,82],[85,85]], perfil:"Serviços intensivos em folha", tend:"aumento", prio:"media", trat:"geral",
+    {id:"serv", n:"Serviços e tecnologia", cn:[[58,60],[62,63],[69,75],[77,78],[80,82]], perfil:"Serviços intensivos em folha", tend:"aumento", prio:"media", trat:"geral",
       d:{c:18, icms:0, iss:3.5, ipi:0, b2b:80, tipo:"iss"},
       reduz:["Redução de 30% para profissões intelectuais regulamentadas e de 60% para educação", "Cliente do regime regular passa a se creditar do tributo destacado", "Crédito sobre software, nuvem, aluguel e energia"],
       aumenta:["Custo concentrado em folha gera pouco crédito: carga nominal tende a subir", "ISS municipal baixo (2% a 3%) substituído por alíquota cheia de IBS", "Sociedades uniprofissionais perdem o ISS fixo", "Clientes pessoas físicas e do Simples não tomam crédito integral"],
       controles:["Participação da folha no custo e enquadramento em redução", "Estrutura societária e forma de contratação (CLT, PJ, cooperativa)", "Contratos com cláusula de repasse tributário", "Código de serviço, alíquota e descrição das NFS-e coerentes"],
       perg:["Qual a participação da folha no custo total de vocês?", "Seus clientes são empresas do regime regular ou consumidor final?", "A atividade se enquadra em alguma redução prevista para profissões regulamentadas?"],
       gancho:"O valor aqui não está em pagar menos, está em não ser pego de surpresa e em organizar o que ainda dá para organizar.",
-      produto:"diag_menor", emp:[["TOTVS","SP"],["Stefanini","SP"],["GPS Participações","SP"],["Telefônica Brasil (Vivo)","SP"],["TIM Brasil","RJ"]]},
+      produto:"diag_menor", emp:[["TOTVS","SP"],["Stefanini","SP"],["GPS Participações","SP"],["Locaweb","SP"],["CI&T","SP"]]},
     {id:"log", n:"Transporte e logística", cn:[[49,53]], perfil:"Grupo com múltiplos CNPJ", tend:"misto", prio:"media", trat:"geral",
       d:{c:45, icms:12, iss:0, ipi:0, b2b:85, tipo:"icms"},
       reduz:["Crédito amplo sobre combustível, pneus, manutenção e frota", "Embarcador do regime regular toma crédito do frete", "Redução de 60% no transporte coletivo de passageiros (rodoviário e metroviário)"],
@@ -149,7 +149,97 @@ window.RT_BASE = (() => {
       controles:["Crédito sobre combustível no regime monofásico", "Comparação frota própria × terceirizada no novo modelo", "CT-e com os campos de CBS e IBS", "Contratos de frete com revisão tributária"],
       perg:["Frete próprio ou contratado? Já compararam os dois no novo modelo?", "Os contratos de frete têm cláusula de revisão tributária?", "Quanto do custo é combustível e quanto é pessoal?"],
       gancho:"A pergunta que quase ninguém fez: a transportadora do grupo continua fazendo sentido quando o frete contratado gera crédito igual?",
-      produto:"imersao", emp:[["Rumo","PR"],["JSL","SP"],["Simpar","SP"],["Localiza","MG"],["Azul Linhas Aéreas","SP"]]}];
+      produto:"imersao", emp:[["Rumo","PR"],["JSL","SP"],["Simpar","SP"],["Localiza","MG"],["Azul Linhas Aéreas","SP"]]},
+    /* ---------- segmentos 11 a 20 (acompanhamento e prospecção) ---------- */
+    {id:"miner", n:"Mineração", cn:[[5,9]], perfil:"Exportador", tend:"misto", prio:"alta", trat:"geral",
+      d:{c:45, icms:7, iss:0, ipi:0, b2b:95, tipo:"icms"},
+      reduz:["Exportação desonerada com manutenção dos créditos", "Crédito amplo sobre diesel, energia, explosivos, manutenção e equipamentos", "Ressarcimento de saldo credor pela Apuração Assistida"],
+      aumenta:["Imposto Seletivo sobre a extração de bens minerais (até 0,25% do valor de mercado), inclusive na exportação", "Saldo credor de ICMS de exportador sem caminho rápido de caixa", "Fim de benefícios estaduais de ICMS"],
+      controles:["Apuração do Imposto Seletivo na extração", "Inventário de saldo credor de exportação", "Contratos de longo prazo com cláusula tributária"],
+      perg:["Qual o saldo credor acumulado e de que origem?", "Quanto da produção é exportada?", "Já mediram o Imposto Seletivo sobre a extração?"],
+      gancho:"Mineração tem dois números para medir agora: o Imposto Seletivo na extração e o tempo de conversão do crédito em caixa.",
+      produto:"diag_cred", emp:[["Vale","RJ"],["CSN Mineração","MG"],["CBMM","MG"]]},
+    {id:"fin", n:"Serviços financeiros e seguros", cn:[[64,66]], perfil:"Serviços intensivos em folha", tend:"misto", prio:"media", trat:"fin",
+      d:{c:20, icms:0, iss:3, ipi:0, b2b:50, tipo:"iss"},
+      reduz:["Regime específico com base e alíquotas próprias, calibrado para manter a carga atual", "Crédito ao tomador pessoa jurídica do regime regular sobre parte das operações"],
+      aumenta:["Fim do PIS/Cofins cumulativo próprio e do ISS sobre tarifas, com regras novas de base", "Folha e tecnologia concentram o custo", "Split payment muda a liquidação de pagamentos e a operação de adquirência"],
+      controles:["Segregação das receitas por tipo de operação financeira no regime específico", "Sistemas de pagamento preparados para o split payment", "Tarifas e comissões com cClassTrib correta"],
+      perg:["Quais receitas são tarifas, spread e comissões?", "A operação de pagamentos já testou o split payment?", "Os clientes PJ tomarão crédito das tarifas?"],
+      gancho:"No financeiro a reforma é menos sobre alíquota e mais sobre sistemas e liquidação: vale começar pelo split payment.",
+      produto:"imersao", emp:[["Itaú Unibanco","SP"],["Bradesco","SP"],["BTG Pactual","RJ"],["Porto Seguro","SP"],["B3","SP"]]},
+    {id:"edu", n:"Educação", cn:[[85,85]], perfil:"Serviços intensivos em folha", tend:"misto", prio:"media", trat:"r60",
+      d:{c:20, icms:0, iss:3, ipi:0, b2b:5, tipo:"iss"},
+      reduz:["Redução de 60% para serviços de educação", "Crédito sobre aluguel, tecnologia, energia e material didático"],
+      aumenta:["Folha de professores não gera crédito", "Aluno pessoa física não toma crédito: repasse limitado", "Programas de incentivo atuais (ISS reduzido, Prouni) com regras novas"],
+      controles:["Enquadramento dos cursos na redução de 60%", "Peso da folha no custo", "Contratos de prestação com cláusula de reajuste tributário"],
+      perg:["Qual a participação da folha no custo?", "Os cursos estão todos enquadrados na redução?", "A mensalidade dos contratos vigentes permite repasse?"],
+      gancho:"Na educação a redução de 60% ajuda, mas a folha decide: vale medir curso a curso.",
+      produto:"diag_menor", emp:[["Cogna","MG"],["YDUQS","RJ"],["Ânima Educação","SP"],["Cruzeiro do Sul Educacional","SP"],["Vitru","SC"]]},
+    {id:"tel", n:"Telecomunicações", cn:[[61,61]], perfil:"Grupo com múltiplos CNPJ", tend:"reducao", prio:"media", trat:"geral",
+      d:{c:45, icms:20, iss:0, ipi:0, b2b:40, tipo:"icms"},
+      reduz:["ICMS alto sobre comunicação substituído pelo IBS com crédito amplo", "Crédito sobre rede, energia, equipamentos e serviços de terceiros", "Cliente PJ do regime regular toma crédito"],
+      aumenta:["Consumidor pessoa física sem crédito", "Fim de benefícios estaduais sobre serviços de comunicação", "Contratos corporativos longos sem cláusula tributária"],
+      controles:["Tributação no destino por assinante", "Crédito sobre infraestrutura de rede", "Faturamento com os campos de CBS/IBS"],
+      perg:["Quanto da receita é corporativa e quanto é varejo?", "Os contratos corporativos têm cláusula tributária?", "O faturamento já destaca CBS e IBS?"],
+      gancho:"Telecom costuma ganhar na carga, mas perde margem se repassar tudo: vale simular por plano.",
+      produto:"diag", emp:[["Telefônica Brasil (Vivo)","SP"],["TIM Brasil","RJ"],["Claro Brasil","RJ"],["Algar Telecom","MG"]]},
+    {id:"farma", n:"Farmacêutico e cosméticos", cn:[[21,21]], perfil:"Indústria", tend:"misto", prio:"alta", trat:"r60",
+      d:{c:50, icms:15, iss:0, ipi:2, b2b:85, tipo:"icms"},
+      reduz:["Medicamentos com redução de 60% e alíquota zero para os listados", "Crédito amplo sobre insumos, embalagem e marketing", "Fim do regime monofásico e da lista positiva/negativa de PIS/Cofins"],
+      aumenta:["Cosméticos e perfumaria na alíquota cheia", "Fim de benefícios estaduais (crédito presumido) da indústria farmacêutica", "Preço de medicamentos regulado (CMED): repasse depende de regra própria"],
+      controles:["Matriz produto × lista (zero, 60%, cheia)", "Preço máximo ao consumidor com tributo por fora", "Mapa de benefícios estaduais"],
+      perg:["Quanto do portfólio é medicamento listado e quanto é cosmético?", "Há benefício estadual de ICMS?", "Como o preço CMED será convertido?"],
+      gancho:"No farmacêutico o portfólio se divide em três alíquotas: o número aparece quando se classifica produto a produto.",
+      produto:"diag", emp:[["Hypera Pharma","SP"],["Eurofarma","SP"],["EMS","SP"],["Aché","SP"],["Natura","SP"]]},
+    {id:"quim", n:"Química, petroquímica e plásticos", cn:[[20,20],[22,22]], perfil:"Indústria", tend:"reducao", prio:"alta", trat:"geral",
+      d:{c:60, icms:14, iss:0, ipi:5, b2b:95, tipo:"icms"},
+      reduz:["Crédito amplo sobre insumos, energia e utilidades em cadeia longa", "IPI a zero a partir de 2027", "Fim do resíduo de cumulatividade"],
+      aumenta:["Fim do Reiq e de benefícios estaduais", "Saldo credor acumulado de ICMS", "Imposto Seletivo em itens específicos"],
+      controles:["Custo industrial por produto com o crédito novo", "Inventário de saldo credor", "Mapa de benefícios com prazo"],
+      perg:["Existe saldo credor de ICMS acumulado?", "Há regime especial estadual?", "Quem recalcula o preço por produto?"],
+      gancho:"Cadeia longa é onde o crédito amplo mais aparece: vale medir duas linhas de produto com a ficha de custo.",
+      produto:"diag", emp:[["Braskem","BA"],["Unipar","SP"],["Tigre","SC"]]},
+    {id:"text", n:"Têxtil, vestuário e calçados", cn:[[13,15]], perfil:"Indústria", tend:"misto", prio:"media", trat:"geral",
+      d:{c:50, icms:12, iss:0, ipi:2, b2b:70, tipo:"icms"},
+      reduz:["Crédito amplo sobre insumos, energia e serviços de facção", "IPI a zero a partir de 2027"],
+      aumenta:["Mão de obra intensiva sem crédito", "Fornecedores e facções do Simples com crédito limitado", "Fim de benefícios estaduais (polos têxteis)"],
+      controles:["Peso das facções do Simples nas compras", "Custo por coleção com o crédito novo", "Mapa de benefícios estaduais"],
+      perg:["Quanto da produção é feita por facções do Simples?", "Há incentivo estadual?", "A venda é para varejo grande ou para lojistas pequenos?"],
+      gancho:"No têxtil a pergunta é a cadeia: quanto vem de facções do Simples e quanto disso vira crédito.",
+      produto:"diag", emp:[["Grendene","CE"],["Alpargatas","SP"],["Vulcabras","SP"],["Coteminas","MG"]]},
+    {id:"auto", n:"Automotivo e autopeças", cn:[[29,30]], perfil:"Indústria", tend:"misto", prio:"alta", trat:"geral",
+      d:{c:60, icms:14, iss:0, ipi:8, b2b:85, tipo:"icms"},
+      reduz:["IPI a zero para a maior parte das autopeças a partir de 2027", "Crédito amplo em cadeia longa de fornecedores", "Fim da substituição tributária de autopeças"],
+      aumenta:["Imposto Seletivo sobre veículos (com alíquotas por eficiência e emissões)", "Fim de regimes automotivos estaduais", "Contratos de fornecimento longos com montadoras"],
+      controles:["Classificação de veículos e peças para o Imposto Seletivo", "Contratos com montadoras com cláusula tributária", "Custo por peça com o crédito novo"],
+      perg:["A empresa vende para montadoras com contratos longos?", "Algum produto entra no Imposto Seletivo?", "Há regime automotivo estadual?"],
+      gancho:"Na cadeia automotiva o contrato com a montadora decide quem absorve a mudança: vale começar por ele.",
+      produto:"diag", emp:[["Marcopolo","RS"],["Randoncorp","RS"],["Tupy","SC"],["Iochpe-Maxion","SP"],["Mahle Metal Leve","SP"]]},
+    {id:"papel", n:"Papel, celulose e madeira", cn:[[16,17]], perfil:"Exportador", tend:"reducao", prio:"media", trat:"geral",
+      d:{c:55, icms:12, iss:0, ipi:3, b2b:95, tipo:"icms"},
+      reduz:["Exportação desonerada com créditos mantidos", "Crédito amplo sobre energia, químicos e florestas", "IPI a zero"],
+      aumenta:["Saldo credor de exportação sem caixa rápido", "Fim de benefícios estaduais", "Produtores rurais de madeira não contribuintes"],
+      controles:["Inventário de saldo credor", "Crédito presumido na compra de produtor rural", "Ressarcimento pela Apuração Assistida"],
+      perg:["Qual o saldo credor e há quanto tempo?", "Quanto da madeira vem de produtor rural pessoa física?", "Quanto da receita é exportação?"],
+      gancho:"Exportador de base florestal costuma ter crédito parado: é o número que paga o projeto.",
+      produto:"diag_cred", emp:[["Suzano","BA"],["Klabin","SP"],["Irani Papel e Embalagem","SC"],["Dexco","SP"]]},
+    {id:"hosp", n:"Bares, restaurantes, hotelaria e turismo", cn:[[55,56],[79,79]], perfil:"Serviços intensivos em folha", tend:"misto", prio:"media", trat:"r40",
+      d:{c:40, icms:4, iss:3, ipi:0, b2b:15, tipo:"iss"},
+      reduz:["Regime específico com redução de 40% para bares, restaurantes, hotelaria, parques e agências de turismo", "Crédito sobre alimentos, energia, aluguel e tecnologia"],
+      aumenta:["Folha intensiva sem crédito", "Cliente consumidor final sem crédito", "Fim de regimes estaduais de ICMS sobre refeições"],
+      controles:["Enquadramento no regime específico", "Split payment no cartão e no Pix", "Cardápio e tarifas com tributo por fora"],
+      perg:["Quanto do custo é folha?", "Quanto das vendas é cartão e Pix?", "Há regime estadual de ICMS sobre refeições?"],
+      gancho:"Para restaurante e hotel o regime específico ajuda, mas o split payment mexe no caixa já em 2027.",
+      produto:"diag_menor", emp:[["CVC Corp","SP"],["Zamp","SP"],["Grupo Madero","PR"],["Atlantica Hospitality","SP"]]},
+    /* fora dos 20: reconhecido para acompanhamento, com parâmetros neutros */
+    {id:"outros", n:"Outros setores", cn:[], perfil:"Indústria", tend:"misto", prio:"media", trat:"geral",
+      d:{c:40, icms:8, iss:2, ipi:0, b2b:60, tipo:"icms"},
+      reduz:["Crédito amplo sobre tudo o que é adquirido para a atividade", "IPI a zero a partir de 2027"],
+      aumenta:["Peso da folha sem crédito", "Fim de benefícios estaduais", "Contratos longos sem cláusula tributária"],
+      controles:["Classificação dos produtos e serviços no novo modelo", "Custo e preço recalculados", "Contratos revisados"],
+      perg:["Vocês já chegaram a algum número sobre o efeito da reforma?", "Há benefício fiscal?", "Os contratos têm cláusula tributária?"],
+      gancho:"A pergunta não é se muda. É quanto muda, no seu produto, no seu estado, no seu contrato.",
+      produto:"diag", emp:[]}];
 
   /* ---------- Zona Franca de Manaus (LC 214/2025, arts. 439 a 470) ---------- */
   const ZFM = [
@@ -245,9 +335,10 @@ window.RT_BASE = (() => {
   const RESP = {nome:"Pricila Cunhago", cargo:"Sócia de Tax · Responsável técnica tributária"};
 
   /* segmento pela divisão do CNAE (2 dígitos) ou pelo segmento do cadastro */
-  const SEG_CAD = {Agro:"agro", Alimentos:"alim", Industrial:"ind", Varejo:"var", Energia:"ener", Saúde:"saude", Construção:"constr", Tecnologia:"serv", Serviços:"serv", Educação:"serv", Logística:"log"};
+  const SEG_CAD = {Agro:"agro", Alimentos:"alim", Industrial:"ind", Varejo:"var", Energia:"ener", Saúde:"saude", Construção:"constr", Tecnologia:"serv", Serviços:"serv", Educação:"edu", Logística:"log"};
   function segDe(s){ const cn = +(String(s?.receita?.cnae || s?.cnae || "").replace(/\D/g, "").padStart(7, "0").slice(0, 2)) || 0;
-    if (cn){ const g = SEG.find(x => x.cn.some(([a, b]) => cn >= a && cn <= b)); if (g) return g; }
-    const k = SEG_CAD[s?.perfil?.segmento || s?.segmento]; return SEG.find(x => x.id === k) || SEG.find(x => x.id === "serv"); }
+    /* faixa mais específica do CNAE (ex.: 29 automotivo antes de 12–33 indústria); fora dos 20, "Outros setores" */
+    if (cn){ let m = null, w = 99; SEG.forEach(x => x.cn.forEach(([a, b]) => { if (cn >= a && cn <= b && b - a < w){ w = b - a; m = x; } })); return m || SEG.find(x => x.id === "outros"); }
+    const k = SEG_CAD[s?.perfil?.segmento || s?.segmento]; return SEG.find(x => x.id === k) || SEG.find(x => x.id === "outros"); }
   return {NORMAS, ALIQ, TRANS, ANOS, MARCOS, TRAT, SEG, ZFM, CONTROLES, PERFIS, PRODUTOS, ESCADA, FALAS, OBJECOES, NUNCA, DESCOBERTA, FUNIL, SINAIS, MENSAGENS, FONTES, RESP, segDe};
 })();

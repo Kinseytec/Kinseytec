@@ -1,0 +1,125 @@
+/* ================= REFORMA TRIBUTÁRIA · CADASTRO INICIAL E DOCUMENTOS DA EMPRESA =================
+   No cadastro da empresa, o sistema mostra a lista de documentos-base do diagnóstico (o "dossiê de documentos"), com a
+   relevância de cada um (essencial, importante, complementar), recebe vários arquivos de uma vez, reconhece cada um e
+   manda para a análise certa:
+   - XML de NF-e, CT-e e NFS-e e SPED EFD ICMS/IPI e EFD Contribuições → apuração comparada (créditos, erros, curva 2026–2033);
+   - ECD e ECF → receita, EBITDA e lucro do último exercício e o regime de tributação (ECF, registro 0010);
+   - planilhas de compras ou de vendas (Excel/CSV do ERP, livro de entradas/saídas) → apuração comparada;
+   - contrato social e cartão CNPJ → CNPJ, capital, sócios e atividade (com a consulta à Receita Federal);
+   - contratos comerciais → análise de contratos (vigência, reequilíbrio tributário, preço com tributos inclusos);
+   - termos de acordo e regimes especiais de ICMS → benefício fiscal; certidões → situação fiscal; demais → organizados.
+   Os arquivos são lidos no navegador; ficam guardados o resultado e o resumo de cada documento, não o arquivo. */
+if (window.KT_RT && window.KT_RTF) (() => {
+  const B = RT_BASE, dg = v => String(v || "").replace(/\D/g, ""), nrm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const REL = {essencial:3, importante:2, complementar:1}, RELC = {essencial:"var(--bad)", importante:"var(--warn)", complementar:"var(--glow)"};
+  /* lista de documentos-base do diagnóstico */
+  const LISTA = [
+    ["xml_vendas", "XML das notas de venda (NF-e, NFC-e, NFS-e, CT-e emitidos)", "essencial", "12 meses", "débitos de hoje e do modelo novo por NCM, CFOP e UF de destino; erros de cálculo"],
+    ["xml_compras", "XML das notas de compra (NF-e, CT-e, NFS-e tomadas)", "essencial", "12 meses", "créditos de hoje e do novo modelo por tipo de compra; fornecedores do Simples"],
+    ["efd_icms", "SPED EFD ICMS/IPI", "essencial", "12 meses", "apuração do ICMS (E110), benefícios (E111), CIAP (G110), compras item a item"],
+    ["efd_contrib", "SPED EFD Contribuições", "essencial", "12 meses (5 anos para recuperação)", "PIS/Cofins apurados, créditos, saldos de crédito e CST das compras"],
+    ["ecf", "ECF (Escrituração Contábil Fiscal)", "essencial", "último exercício", "regime de tributação, receita, resultado"],
+    ["cartao", "Cartão CNPJ / cadastro na Receita Federal", "essencial", "atual", "CNAE, porte, Simples, situação (consulta automática pelo CNPJ)"],
+    ["ecd", "ECD (SPED Contábil)", "importante", "último exercício", "balanço e DRE: receita, EBITDA, margem e base do valuation"],
+    ["rel_compras", "Relatório de compras ou livro de entradas (Excel/CSV)", "importante", "12 meses", "alternativa aos XML de compra; fornecedor, NCM, CFOP e tributos"],
+    ["contrato_social", "Contrato social e última alteração", "importante", "vigente", "sócios, capital, objeto social e estrutura do grupo"],
+    ["contratos", "Contratos de fornecimento, clientes, serviços e locação", "importante", "vigentes", "vigência após 2027, reequilíbrio tributário, preço com tributos inclusos"],
+    ["beneficios", "Termos de acordo e regimes especiais de ICMS", "importante", "vigentes", "benefício que acaba entre 2029 e 2032 e efeito na margem"],
+    ["saldos", "Controle de saldos credores e PER/DCOMP", "importante", "atual", "créditos a recuperar e a habilitar antes de 2027 e 2033"],
+    ["demonstracoes", "Balanço e DRE (PDF ou Excel)", "complementar", "3 exercícios", "quando não há ECD"],
+    ["certidoes", "Certidões negativas (federal, estadual, municipal)", "complementar", "atuais", "regularidade fiscal (crédito condicionado ao pagamento)"],
+    ["cadastro_itens", "Cadastro de produtos com NCM (exportação do ERP)", "complementar", "atual", "classificação tributária (cClassTrib) e reduções"],
+    ["suframa", "Habilitação Suframa, projeto técnico-econômico e PPB (se na ZFM)", "complementar", "vigentes", "créditos presumidos e alíquota zero da ZFM"],
+    ["grupo", "Organograma do grupo econômico", "complementar", "atual", "operações entre empresas do grupo e estrutura"]];
+  const NOME = Object.fromEntries(LISTA.map(l => [l[0], l[1]]));
+  /* ---------- reconhecimento ---------- */
+  function porTexto(t){ const x = nrm(t).slice(0, 20000);
+    if (/comprovante de inscricao e de situacao cadastral/.test(x)) return "cartao";
+    if (/contrato social|alteracao contratual|consolidacao do contrato|estatuto social/.test(x)) return "contrato_social";
+    if (/certidao (negativa|positiva)|certidao de debitos|regularidade fiscal/.test(x)) return "certidoes";
+    if (/termo de acordo|regime especial|tratamento tributario diferenciado|ttd\b|credito presumido|concessao de beneficio/.test(x)) return "beneficios";
+    if (/per\/?dcomp|pedido de restituicao|pedido de ressarcimento|saldo credor/.test(x)) return "saldos";
+    if (/balanco patrimonial|demonstracao do resultado|demonstracoes contabeis/.test(x)) return "demonstracoes";
+    if (/suframa|processo produtivo basico|projeto tecnico-economico/.test(x)) return "suframa";
+    if (/contrato de|instrumento particular|contratante|contratada|locador|locatario/.test(x)) return "contratos";
+    return "outro"; }
+  async function texto(f, buf){ if (/\.pdf$/i.test(f.name)) return (await IMP.lerPDF(buf)).map(r => Array.isArray(r) ? r.join(" ") : r).join("\n");
+    if (/\.docx$/i.test(f.name)){ const d = await IMP.lerDOCX(buf); return [...(d.linhas || []), ...(d.tabela || [])].map(r => Array.isArray(r) ? r.join(" ") : r).join("\n"); }
+    try{ return new TextDecoder("utf-8", {fatal:true}).decode(buf); }catch(e){ return new TextDecoder("windows-1252").decode(buf); } }
+  const csv = t => { const L = t.split(/\r?\n/).filter(l => l.trim()), sep = [";", "\t", ","].sort((a, b) => (L[0].split(b).length) - (L[0].split(a).length))[0]; return L.map(l => l.split(sep).map(c => c.replace(/^"|"$/g, "").trim())); };
+  const FORMA = {1:"Lucro real", 2:"Lucro real", 3:"Lucro presumido", 4:"Lucro presumido", 5:"Lucro presumido", 6:"Lucro arbitrado", 7:"Lucro presumido", 8:"Imune", 9:"Isenta"};
+  /* resumo contábil da ECD/ECF pelo leitor de SPED do M&A (balancete → receita, EBITDA, lucro) */
+  function contabil(o, t){ try{ const m = (o.multi || []).slice(-1)[0]; if (!m) return null; const ini = m.periodo?.ini || o.ini, fim = m.periodo?.fim || o.fim;
+      const meses = ini && fim ? Math.max(1, (new Date(fim) - new Date(ini)) / 2.6e9 | 0) : 12, K = KT_DD.calc({contas:m.contas, meses:Math.min(12, Math.round(meses)) || 12});
+      const f0010 = (t.match(/^\|0010\|([^\r\n]*)/m) || [])[1]; const forma = f0010 ? FORMA[f0010.split("|")[3]] : "";
+      return {fonte:o.formato || "SPED", ini, fim, recBruta:K.recBruta, recLiq:K.recLiq, ebitda:K.ebitda, ll:K.ll, regime:forma || ""}; }catch(e){ console.warn(e); return null; } }
+  async function processar(files, x, onProg){ const e = x.e, docs = [], fiscais = [], patch = {}, contratos = [], tg = x.k === "t";
+    const emp = tg ? {...e, fiscal:e.rt?.fiscal} : e; let fiscal = null, planilhas = [], sinais = {}, P = {};
+    const arqs = []; for (const f of files){ if (/\.zip$/i.test(f.name)){ const z = await IMP.unzip(await f.arrayBuffer());
+        for (const k of Object.keys(z)){ if (/\/$/.test(k)) continue; if (/\.(xml|txt)$/i.test(k)){ fiscais.push(new File([await z[k].bytes()], k)); continue; } if (/\.(pdf|docx|xlsx|csv)$/i.test(k)) arqs.push(new File([await z[k].bytes()], k.split("/").pop())); }
+        docs.push({nome:f.name, cat:"pacote", tipo:"Arquivo .zip (aberto)", rel:"complementar"}); continue; } arqs.push(f); }
+    for (const f of arqs){ onProg && onProg(`Reconhecendo ${f.name}…`); const buf = await f.arrayBuffer(), n = f.name.toLowerCase();
+      try{
+        if (/\.xml$/.test(n)){ fiscais.push(f); continue; }
+        if (/\.txt$/.test(n)){ const t = await texto(f, buf), h = t.slice(0, 300);
+          if (/^﻿?\|0000\|LEC[DF]\|/m.test(h)){ const o = KT_SPED[/LECD/.test(h) ? "ecd" : "ecf"](t), c = o ? contabil(o, t) : null, cat = /LECD/.test(h) ? "ecd" : "ecf";
+            if (c){ patch.contabil = c; if (c.regime && !/arbitrado|imune|isenta/i.test(c.regime)) P.regime = c.regime; }
+            docs.push({nome:f.name, cat, tipo:cat === "ecd" ? "ECD (SPED Contábil)" : "ECF", rel:REL_DE(cat), periodo:c ? `${c.ini || ""} a ${c.fim || ""}` : "", resumo:c ? `receita bruta ${KT_DD.mi(c.recBruta)} · EBITDA ${KT_DD.mi(c.ebitda)} · lucro ${KT_DD.mi(c.ll)}${c.regime ? " · " + c.regime : ""}` : "lido sem balanço reconhecível"}); continue; }
+          if (/^﻿?\|0000\|/.test(h)){ fiscais.push(f); continue; }
+          if (/;|\t/.test(t.split(/\r?\n/)[0] || "") && /cfop|ncm|valor/i.test(t.split(/\r?\n/)[0])){ planilhas.push([f.name, csv(t)]); continue; }
+          const cat = porTexto(t); if (cat === "contratos" && window.KT_RTCT){ contratos.push(KT_RTCT.analisar(f.name, t)); } docs.push(resumoTexto(f.name, cat, t, sinais, P)); continue; }
+        if (/\.(xlsx|csv)$/.test(n)){ const rows = /\.xlsx$/.test(n) ? await IMP.lerXLSX(buf) : csv(await texto(f, buf)); planilhas.push([f.name, rows]); continue; }
+        if (/\.(pdf|docx)$/.test(n)){ const t = await texto(f, buf); if (String(t).trim().length < 120){ docs.push({nome:f.name, cat:"outro", tipo:"Documento sem texto legível (digitalizado)", rel:"complementar", resumo:"peça a versão em texto ou Word"}); continue; }
+          const cat = porTexto(t); if (cat === "contratos" && window.KT_RTCT) contratos.push(KT_RTCT.analisar(f.name, t)); docs.push(resumoTexto(f.name, cat, t, sinais, P)); continue; }
+        docs.push({nome:f.name, cat:"outro", tipo:"Não reconhecido", rel:"complementar"}); }
+      catch(err){ console.warn(f.name, err); docs.push({nome:f.name, cat:"outro", tipo:"Erro de leitura", rel:"complementar", resumo:err.message || ""}); } }
+    /* fiscais em um lote (sem contar em dobro XML e SPED das mesmas notas) */
+    if (fiscais.length){ onProg && onProg(`Lendo ${fiscais.length} arquivo(s) fiscal(is)…`); const r = await KT_RTF.importar(fiscais, emp, onProg); fiscal = r.A;
+      const nx = fiscais.filter(f => /\.xml$/i.test(f.name)).length; if (nx) docs.push({nome:`${nx} XML`, cat:"xml", tipo:"XML de notas fiscais", rel:"essencial", resumo:`${r.ok} documento(s) lido(s)${r.ign ? `, ${r.ign} ignorado(s)` : ""}`});
+      fiscais.filter(f => /\.txt$/i.test(f.name)).forEach(f => { const a = (r.A.arquivos || []).find(q => q.nome === f.name); docs.push({nome:f.name, cat:/Contrib/.test(a?.tipo || "") ? "efd_contrib" : "efd_icms", tipo:a?.tipo || "SPED", rel:"essencial", periodo:a?.periodo || ""}); }); }
+    for (const [nome, rows] of planilhas){ const r = KT_RTF.planilha({...emp, fiscal:fiscal || emp.fiscal}, rows, nome); if (r){ fiscal = r.A; docs.push({nome, cat:/venda|saida|fatur/i.test(nome) ? "xml_vendas" : "rel_compras", tipo:"Planilha de " + (/venda|saida|fatur/i.test(nome) ? "vendas" : "compras"), rel:"importante", resumo:`${r.n} linhas`}); } else docs.push({nome, cat:"outro", tipo:"Planilha sem colunas de valor reconhecidas", rel:"complementar"}); }
+    if (fiscal) patch.fiscal = fiscal;
+    if (contratos.length) patch.contratos = [...((tg ? e.rt?.contratos : e.contratos) || []), ...contratos].slice(-80);
+    const em = new Date().toISOString().slice(0, 10); patch.docs = [...((tg ? e.rt?.docs : e.docs) || []), ...docs.map(d => ({...d, em}))].slice(-200);
+    if (Object.keys(P).length) patch.p = P; if (Object.keys(sinais).length) patch.com = {sinais};
+    return {patch, n:docs.length}; }
+  const REL_DE = cat => (LISTA.find(l => l[0] === cat) || [, , "complementar"])[2];
+  function resumoTexto(nome, cat, t, sinais, P){ const x = nrm(t), d = {nome, cat, tipo:NOME[cat] || "Outro documento", rel:REL_DE(cat)};
+    if (cat === "contrato_social"){ const cap = (t.match(/capital social[^\d]{0,40}R?\$?\s*([\d.,]+)/i) || [])[1], soc = (x.match(/socio/g) || []).length; d.resumo = `${cap ? "capital R$ " + cap + " · " : ""}${soc} menção(ões) a sócios`; if (/holding|participacoes/.test(x)) sinais.multi = true; }
+    else if (cat === "cartao"){ const c = (t.match(/\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}/) || [])[0], cn = (t.match(/\d{2}\.\d{2}-\d-\d{2}/) || [])[0]; d.resumo = [c && "CNPJ " + c, cn && "CNAE " + cn].filter(Boolean).join(" · "); }
+    else if (cat === "beneficios"){ sinais.benef = true; d.resumo = "benefício ou regime especial de ICMS: entra no diagnóstico (extinção entre 2029 e 2032)"; }
+    else if (cat === "certidoes"){ d.resumo = /positiva com efeito/.test(x) ? "positiva com efeito de negativa" : /positiva/.test(x) ? "POSITIVA: há débitos" : "negativa"; }
+    else if (cat === "saldos"){ sinais.saldo = true; d.resumo = "controle de saldo credor ou pedido de restituição"; }
+    else if (cat === "suframa"){ sinais.zfm = true; P.zfm = "sim"; d.resumo = "documento da Zona Franca de Manaus"; }
+    else if (cat === "contratos"){ d.resumo = "analisado na aba Contratos"; }
+    return d; }
+  /* ---------- situação da lista de documentos ---------- */
+  function situacao(x){ const e = x.e, tg = x.k === "t", L = (tg ? e.rt?.docs : e.docs) || [], F = tg ? e.rt?.fiscal : e.fiscal, C = tg ? e.rt?.contratos : e.contratos, tem = new Set(L.map(d => d.cat));
+    const comp = F?.comp || {}, vendXml = (F?.arquivos || []).some(a => a.tipo === "XML") && (F?.vend?.rb > 0), compXml = Object.values(comp).some(c => c.n);
+    const ok = {xml_vendas:vendXml || tem.has("xml_vendas"), xml_compras:compXml && (F?.arquivos || []).some(a => a.tipo === "XML"), efd_icms:(F?.arquivos || []).some(a => /ICMS\/IPI/.test(a.tipo || "")), efd_contrib:(F?.arquivos || []).some(a => /Contribui/.test(a.tipo || "")),
+      ecf:tem.has("ecf"), ecd:tem.has("ecd"), cartao:!!(e.rf || e.receita) || tem.has("cartao"), rel_compras:tem.has("rel_compras") || compXml, contrato_social:tem.has("contrato_social"), contratos:(C || []).length > 0, beneficios:tem.has("beneficios"), saldos:tem.has("saldos") || !!(F?.apur?.icmsSaldo || F?.apur?.pisSaldo),
+      demonstracoes:tem.has("demonstracoes") || tem.has("ecd"), certidoes:tem.has("certidoes"), cadastro_itens:tem.has("cadastro_itens") || Object.keys(F?.ncm || {}).length > 5, suframa:tem.has("suframa"), grupo:tem.has("grupo")};
+    const zfm = String(e.uf || "").toUpperCase() === "AM", L2 = LISTA.filter(l => l[0] !== "suframa" || zfm), tot = L2.reduce((a, l) => a + REL[l[2]], 0), got = L2.reduce((a, l) => a + (ok[l[0]] ? REL[l[2]] : 0), 0);
+    return {ok, pct:Math.round(got / tot * 100), falta:L2.filter(l => !ok[l[0]]), L2}; }
+  /* ---------- tela ---------- */
+  function html(x, ed){ const e = x.e, tg = x.k === "t", st = situacao(x), L = ((tg ? e.rt?.docs : e.docs) || []).slice().sort((a, b) => (REL[b.rel] || 0) - (REL[a.rel] || 0)), A = (tg ? e.rt?.q : e.q) || {};
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Documentos da empresa</h3><p class="sub" style="margin:2px 0 0;font-size:12px">Envie tudo de uma vez (vários arquivos ou .zip): o sistema reconhece cada documento, organiza pela relevância e leva para a análise certa.</p></div>
+        <div style="text-align:right"><div class="eyebrow">Dossiê de documentos</div><b style="font-size:22px;color:${st.pct >= 80 ? "var(--ok)" : st.pct >= 50 ? "var(--warn)" : "var(--bad)"}">${st.pct}%</b></div></div>
+      <label class="rt-drop" style="display:block;border:2px dashed var(--line-2);border-radius:12px;padding:18px;text-align:center;cursor:pointer"><b>Importar documentos</b><br><span class="sub" style="font-size:12px">XML, ZIP, SPED (EFD ICMS/IPI, EFD Contribuições, ECD, ECF), PDF, Word, Excel ou CSV</span><input type="file" id="rtd-file" multiple accept=".xml,.zip,.txt,.pdf,.docx,.xlsx,.csv" hidden ${ed}></label><div id="rtd-prog" class="sub" style="margin:0;font-size:12px"></div>
+      <div class="tbl"><table><thead><tr><th>Documento-base</th><th>Relevância</th><th>Período</th><th>Para quê</th><th>Situação</th></tr></thead><tbody>${st.L2.map(l => `<tr><td style="font-size:12.5px"><b>${esc(l[1])}</b></td><td><span class="rt-chip" style="color:${RELC[l[2]]}">${l[2]}</span></td><td style="font-size:12px">${esc(l[3])}</td><td style="font-size:12px;min-width:200px">${esc(l[4])}</td><td style="font-size:12px;font-weight:700;color:${st.ok[l[0]] ? "var(--ok)" : "var(--muted)"}">${st.ok[l[0]] ? "✓ recebido" : "pendente"}</td></tr>`).join("")}</tbody></table></div>
+      ${st.falta.length ? `<p class="sub" style="margin:0;font-size:12px"><b>Pedir ao cliente:</b> ${st.falta.map(l => esc(l[1])).join("; ")}.</p>` : `<p style="margin:0;font-size:12.5px;color:var(--ok)">Documentação completa para o diagnóstico.</p>`}
+      ${L.length ? `<b style="font-size:13px">Documentos recebidos (${L.length}), por relevância</b><div class="tbl"><table><thead><tr><th>Arquivo</th><th>Reconhecido como</th><th>Relevância</th><th>Resumo</th></tr></thead><tbody>${L.slice(0, 60).map(d => `<tr><td style="font-size:12px">${esc(d.nome)}<div class="sub" style="margin:0;font-size:10.5px">${esc(d.em || "")}${d.periodo ? " · " + esc(d.periodo) : ""}</div></td><td style="font-size:12px">${esc(d.tipo)}</td><td><span class="rt-chip" style="color:${RELC[d.rel] || "var(--muted)"}">${d.rel || "—"}</span></td><td style="font-size:12px;min-width:200px">${esc(d.resumo || "")}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${e.contabil || e.rt?.contabil ? (c => `<p class="sub" style="margin:0;font-size:12px"><b>Contábil (${esc(c.fonte)}):</b> receita bruta ${KT_DD.mi(c.recBruta)} · EBITDA ${KT_DD.mi(c.ebitda)} · lucro ${KT_DD.mi(c.ll)}${c.regime ? " · " + esc(c.regime) : ""}</p>`)(e.contabil || e.rt.contabil) : ""}</div>
+    <div class="card" style="display:flex;flex-direction:column;gap:6px"><h3 style="margin:0">Perguntas iniciais</h3><p class="sub" style="margin:0;font-size:12px">Respondidas na primeira conversa com o cliente. Alimentam a pontuação, os pontos de atenção e o dossiê.</p>
+      ${KT_RT.Q.map(([id, txt, , area]) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12.5px;border-top:1px solid var(--line);padding-top:6px"><span>${esc(txt)} <span class="sub" style="font-size:11px">· ${area}</span></span><select data-rtq="${id}" ${ed}><option value="">—</option>${[["sim", "Sim"], ["parcial", "Parcial"], ["nao", "Não"], ["na", "Não se aplica"]].map(([k, l]) => `<option value="${k}" ${(A[id]?.v || A[id]) === k ? "selected" : ""}>${l}</option>`).join("")}</select></div>`).join("")}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:6px">${[["exportPct", "Exportação (% da receita)"], ["importa", "Importa insumos? (sim/não)"], ["ncnpj", "Empresas no grupo (CNPJs)"]].map(([k, l]) => `<label style="font-size:12px">${l}<input data-rti="${k}" value="${esc(((tg ? e.rt?.ini : e.ini) || {})[k] || "")}" ${ed}></label>`).join("")}</div></div>`; }
+  function bind(host, x, salvar){ const fi = $("#rtd-file", host), pg = $("#rtd-prog", host), drop = $(".rt-drop", host);
+    const go = async fs => { if (!fs.length) return; try{ const r = await processar(fs, x, t => { if (pg) pg.textContent = t; }); await salvar(r.patch); toast(`${r.n} documento(s) reconhecido(s) e organizado(s)`); }catch(e){ console.error(e); toast(e.message || "Não foi possível ler os documentos", 6000); if (pg) pg.textContent = ""; } };
+    if (fi) fi.onchange = () => go([...fi.files]);
+    if (drop){ drop.ondragover = ev => { ev.preventDefault(); drop.style.borderColor = "var(--glow)"; }; drop.ondragleave = () => { drop.style.borderColor = ""; }; drop.ondrop = ev => { ev.preventDefault(); drop.style.borderColor = ""; go([...ev.dataTransfer.files]); }; }
+    $$("[data-rtq]", host).forEach(s => s.onchange = () => salvar({q:{[s.dataset.rtq]:{v:s.value, em:new Date().toISOString(), por:Store.me?.email || ""}}}));
+    $$("[data-rti]", host).forEach(i => i.onchange = () => { const k = i.dataset.rti, v = i.value.trim(), extra = {};
+      if (k === "exportPct" && +v > 10) extra.com = {sinais:{saldo:true}}; if (k === "importa" && /^s/i.test(v)) extra.com = {sinais:{import:true}}; if (k === "ncnpj" && +v > 1) extra.com = {sinais:{multi:true}};
+      salvar({ini:{[k]:v}, ...extra}); }); }
+  window.KT_RTDOC = {LISTA, processar, situacao, html, bind};
+})();
