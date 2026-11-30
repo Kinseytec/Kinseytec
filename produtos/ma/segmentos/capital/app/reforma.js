@@ -42,23 +42,38 @@ if (window.RT_BASE && window.KT_DD) (() => {
       c:v("c", b.cCalc != null ? Math.round(b.cCalc * 100) : d.c) / 100, cFonte:P.c != null && P.c !== "" ? "informado" : b.cCalc != null ? "balancete" : "médio do segmento",
       b2b:v("b2b", d.b2b) / 100, repB2B:v("repB2B", 90) / 100, repB2C:v("repB2C", 50) / 100, benef:v("benef", 0) / 100,
       saldoIcms:v("saldoIcms", 0) * 1e6, saldoPc:v("saldoPc", 0) * 1e6, das:v("das", 6) / 100, zfm:P.zfm ? P.zfm === "sim" : uf === "AM",
+      zfmModo:zfmModo(P, uf), zfmPct:v("zfmPct", 55) / 100, zfmIpiAlto:P.zfmIpiAlto === "sim", zfmEstim:v("zfmEstim", 75) / 100, zfmShare:v("zfmShare", 100) / 100,
       rb:b.rb != null ? b.rb : v("rb", 0) * 1e6, eb:b.eb != null ? b.eb : (P.ebitda != null && P.ebitda !== "" ? +P.ebitda * 1e6 : null)}; }
+  /* Zona Franca de Manaus: "nao", "total" (toda a produção na ZFM), "misto" (parte na ZFM e parte no restante do país), "alc" (Área de Livre Comércio) */
+  function zfmModo(P, uf){ if (P.zfmModo) return P.zfmModo; if (P.zfm === "sim") return "total"; if (P.zfm === "nao") return "nao"; return uf === "AM" ? "total" : "nao"; }
   /* valuation: WACC, inflação e IR */
   function taxas(e){ let w = .14, inf = .045, t = .34, fonte = "padrão (WACC 14%, IPCA 4,5%)";
     try{ if (ehSup(e) && window.KT_VAL && D.temBal(e)){ const R = KT_VAL.resumo(e); if (R && R.X && !R.X.vazio){ w = R.X.W.wacc; t = R.X.W.t; inf = (R.X.Bs?.P?.infBR?.v ?? 4.5) / 100; fonte = `WACC do valuation ${pcs(w)}`; } } }catch(x){}
     return {w, inf, t, wr:(1 + w) / (1 + inf) - 1, fonte}; }
 
-  function simular(e){ const p = params(e), A = aliq(), red = (B.TRAT[p.trat]?.red || 0) / 100, simples = p.reg === "Simples Nacional", Ps = parP(e);
+  function simularUm(e, ov){ ov = ov || {}; const p = params(e), A = aliq(), Ps = parP(e);
+    if (ov.seg){ const sg = B.SEG.find(x => x.id === ov.seg); if (sg){ p.seg = sg; p.trat = sg.trat; p.tipo = sg.d.tipo; p.icms = sg.d.icms / 100; p.iss = sg.d.iss / 100; p.ipi = sg.d.ipi / 100; } }
+    if (ov.semSaldo){ p.saldoIcms = 0; p.saldoPc = 0; p.benef = ov.benef ?? p.benef; }
+    const red = (B.TRAT[p.trat]?.red || 0) / 100, simples = p.reg === "Simples Nacional", un = ov.un || "geral";
     const fica = simples && Ps.simplesOpcao !== "regular";
     const rc = A.cbsRef / 100 * (1 - red), ri = A.ibsRef / 100 * (1 - red), r = rc + ri, vaf = 1 - p.c;
     /* com documentos fiscais importados, os componentes vêm da apuração comparada real (KT_RTF), não das médias */
-    const FX = window.KT_RTF && KT_RTF.temDados(e) && !simples ? KT_RTF.componentes(e, Ps) : null; if (FX){ p.rb = FX.rbAno; p.b = {...p.b, fonte:FX.fonte}; p.cFonte = "documentos fiscais"; }
-    const pcAt = FX ? FX.pc : simples ? 0 : p.reg === "Lucro presumido" ? A.pisCofinsPres / 100 : A.pisCofinsReal / 100 * (1 - .85 * p.c);
-    const icms = FX ? FX.icms : p.tipo === "icms" ? p.icms * (1 - .9 * p.c) * (1 - p.benef) : 0, iss = FX ? FX.iss : p.iss, ipi = FX ? FX.ipi : p.ipi * (1 - .6 * p.c);
+    const FX = !ov.semFiscal && window.KT_RTF && KT_RTF.temDados(e) && !simples ? KT_RTF.componentes(e, Ps) : null; if (FX){ p.rb = FX.rbAno; p.b = {...p.b, fonte:FX.fonte}; p.cFonte = "documentos fiscais"; }
+    if (ov.share != null) p.rb = p.rb * ov.share;
+    const zf = !FX && (un === "zfm" || un === "alc");
+    /* ZFM hoje: IPI isento, PIS/Cofins com alíquotas reduzidas (0,65% + 3%) e crédito estímulo de ICMS do Amazonas sobre o ICMS devido */
+    const pcAt = FX ? FX.pc : simples ? 0 : un === "zfm" ? .0365 : p.reg === "Lucro presumido" ? A.pisCofinsPres / 100 : A.pisCofinsReal / 100 * (1 - .85 * p.c);
+    const icms = FX ? FX.icms : p.tipo === "icms" ? p.icms * (1 - .9 * p.c) * (1 - p.benef) * (un === "zfm" ? 1 - p.zfmEstim : 1) : 0, iss = FX ? FX.iss : p.iss, ipi = FX ? FX.ipi : zf ? 0 : p.ipi * (1 - .6 * p.c);
     const atual = simples ? p.das : pcAt + icms + iss + ipi;
     let cbsP = FX ? FX.cbs : rc / (1 + r) * vaf, ibsP = FX ? FX.ibs : ri / (1 + r) * vaf; const isP = FX ? FX.is : p.is;
     /* serviços financeiros e planos de saúde: regime específico calibrado em lei para manter a carga atual (sem documentos, a referência é a carga mantida) */
     const calibrado = !FX && !simples && p.trat === "fin"; if (calibrado && cbsP + ibsP > 0){ const k = (pcAt + icms + iss + ipi) / (cbsP + ibsP); cbsP *= k; ibsP *= k; }
+    /* ZFM no modelo novo (LC 214/2025): crédito presumido de IBS de 55% a 100% do saldo devedor na venda para fora da área (art. 450), crédito presumido
+       de CBS de 6% (ou 2% se o IPI do produto era de 6,5% ou mais) do valor da operação (art. 450) e crédito presumido de 7,5% ou 13,5% nas compras
+       nacionais (art. 447, metade das compras como referência). Área de Livre Comércio: só o crédito presumido de CBS de 6% (art. 467). */
+    let zfmCred = null;
+    if (zf){ const vb = 1 / (1 + r), cCbs = (un === "zfm" && p.zfmIpiAlto ? .02 : .06) * vb, c447 = un === "zfm" ? .105 * p.c * .5 * vb : 0, cIbs = un === "zfm" ? ibsP * p.zfmPct : 0;
+      zfmCred = {ibs:cIbs + Math.min(c447, ibsP - cIbs), cbs:Math.min(cCbs, cbsP)}; ibsP = Math.max(0, ibsP - zfmCred.ibs); cbsP = Math.max(0, cbsP - zfmCred.cbs); }
     const nova = cbsP + ibsP + isP;
     const rep = p.b2b * p.repB2B + (1 - p.b2b) * p.repB2C;
     const anos = B.ANOS.map(y => { const T = B.TRANS[y]; let c;
@@ -75,8 +90,19 @@ if (window.RT_BASE && window.KT_DD) (() => {
     const hIcms = p.saldoIcms * (1 - fIcms), hPc = p.saldoPc * (1 - fPc);
     const benefAno = p.benef > 0 && p.benef < 1 ? icms * p.benef / (1 - p.benef) * p.rb : 0;
     const ipiEf = ipi;
-    return {p, A, FX, calibrado, red, rc, ri, r, atual, nova, cbsP, ibsP, isP, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
+    return {un, zfmCred, p, A, FX, calibrado, red, rc, ri, r, atual, nova, cbsP, ibsP, isP, pcAt, icms, iss, ipi:ipiEf, rep, anos, fim, dc2033:fim.dc, de2033:fim.de, x, vp, perp, dEV, fIcms, fPc, hIcms, hPc, benefAno, simples, fica,
       tend:Math.abs(fim.dc) < .005 ? "neutro" : fim.dc > 0 ? "aumento" : "reducao", ebMg:p.eb && p.rb ? fim.de / p.eb : null}; }
+
+  /* empresa com unidades: ZFM (toda ou parte da produção) ou ALC; a parte fora da ZFM segue as regras do restante do país */
+  function juntar(U){ const rb = U.reduce((a, u) => a + u.p.rb, 0) || 1, w = u => u.p.rb / rb, R = {...U[0]};
+    ["atual", "nova", "cbsP", "ibsP", "isP", "pcAt", "icms", "iss", "ipi", "rep", "r"].forEach(k => R[k] = U.reduce((a, u) => a + (u[k] || 0) * w(u), 0));
+    R.anos = U[0].anos.map((a, i) => { const c = U.reduce((s, u) => s + u.anos[i].c * w(u), 0); return {y:a.y, c, dc:c - R.atual, de:U.reduce((s, u) => s + u.anos[i].de, 0), T:a.T}; });
+    R.fim = R.anos[R.anos.length - 1]; R.dc2033 = R.fim.dc; R.de2033 = R.fim.de; ["vp", "perp", "dEV", "hIcms", "hPc", "benefAno"].forEach(k => R[k] = U.reduce((a, u) => a + (u[k] || 0), 0));
+    R.p = {...U[0].p, rb:U.reduce((a, u) => a + u.p.rb, 0)}; R.unidades = U; R.tend = Math.abs(R.fim.dc) < .005 ? "neutro" : R.fim.dc > 0 ? "aumento" : "reducao"; R.ebMg = R.p.eb ? R.fim.de / R.p.eb : null; return R; }
+  function simular(e){ const P = parP(e), p0 = params(e), m = p0.zfmModo;
+    if (m === "misto"){ const sh = Math.min(.99, Math.max(.01, p0.zfmShare)), A = simularUm(e, {un:"zfm", share:sh, semFiscal:true}), Bf = simularUm(e, {un:"geral", share:1 - sh, semFiscal:true, semSaldo:true, seg:P.segFora || undefined});
+      A.nomeUn = "Unidade na Zona Franca de Manaus"; Bf.nomeUn = "Unidade no restante do país"; A.shareUn = sh; Bf.shareUn = 1 - sh; return juntar([A, Bf]); }
+    const R = simularUm(e, {un:m === "total" ? "zfm" : m === "alc" ? "alc" : "geral"}); return R; }
 
   /* ---------- questionário de preparação (dossiê e prospecção) ---------- */
   const Q = [
@@ -105,7 +131,16 @@ if (window.RT_BASE && window.KT_DD) (() => {
     if (R.hPc > 0) add("medio", `Saldo de PIS/Cofins de ${miU(p.saldoPc)}: aproveitamento contra a CBS a partir de 2027 (deságio estimado ${miU(R.hPc)})`, "Inventariar por origem e habilitar antes da extinção de PIS e Cofins");
     if (R.simples && p.b2b > .4) add("medio", `Optante do Simples com ${pcs(p.b2b, 0)} de clientes do regime regular: crédito limitado pode tirar a empresa da cadeia desses clientes`, "Comparar Simples e regime regular com números (Apuração Assistida) antes de decidir; não recomendar a troca sem análise");
     if (p.is > 0 || ["alim", "ener"].includes(p.seg.id) && /bebida|fumo|minera|extra/.test(nrm(e.cnae || e.receita?.cnae || ""))) add("alto", "Produto ou atividade sujeita ao Imposto Seletivo (alíquotas por lei ordinária ainda a publicar)", "Cenário de preço com o Seletivo; cláusula de ajuste se a alíquota for fixada antes do fechamento");
-    if (R.p.zfm) add("medio", "Operação na Zona Franca de Manaus: benefício preservado até 2073, mas condicionado à habilitação Suframa, ao projeto técnico-econômico e à comprovação de internamento", "Confirmar habilitação, PPB e enquadramento de cada produto no art. 450; risco de estorno com acréscimos");
+    const m = p.zfmModo; if (m && m !== "nao"){ const cn = String(e.cnae || e.receita?.cnae || e.rf?.cnae || "").replace(/\D/g, ""), c2 = cn.slice(0, 2), c4 = cn.slice(0, 4);
+      if (m === "alc") add("medio", "Área de Livre Comércio: na venda para o restante do país só há crédito presumido de CBS de 6%, sem o crédito presumido de IBS da ZFM (art. 467)", "Não aplicar as regras da ZFM à ALC; medir o efeito do IBS cheio na venda para fora");
+      else {
+        add("alto", "Zona Franca de Manaus: o benefício depende de habilitação na Suframa e de projeto técnico-econômico aprovado; produto fora do projeto não tem benefício (art. 442)", "Confirmar habilitação, projeto e PPB de cada produto antes de contar com o crédito presumido");
+        if (["11", "12"].includes(c2) || c4 === "2550" || c4 === "2063" || c2 === "29") add("alto", `Produto possivelmente excluído do regime da ZFM (art. 441: armas, fumo, bebidas alcoólicas, automóveis de passageiros, perfumaria e cosméticos) · CNAE ${cn}`, "Conferir a exclusão produto a produto: o produto excluído segue a regra geral, sem crédito presumido");
+        add("medio", `Crédito presumido de IBS de ${fmt(p.zfmPct * 100, 2)}% do saldo devedor na venda para fora (art. 450): o percentual depende da natureza do bem (consumo final, intermediário, capital, informática)`, "Classificar cada produto pela natureza do bem; classificação errada reduz o crédito sem necessidade");
+        add("medio", `${p.zfmIpiAlto ? "IPI do produto de 6,5% ou mais na Tipi de 31/12/2023: o IPI é mantido e o crédito presumido de CBS cai para 2%" : "Crédito presumido de CBS de 6% do valor da operação (produto com IPI abaixo de 6,5% na Tipi de 31/12/2023)"} (arts. 450 e 454)`, "Conferir a alíquota de IPI de cada produto na Tipi de 31/12/2023");
+        add("medio", "O crédito presumido só compensa o próprio IBS e a própria CBS, em até 5 anos, sem ressarcimento em dinheiro (art. 452); parte dos percentuais cai entre 2029 e 2032 (art. 474)", "Projetar o uso do crédito presumido ano a ano e não contar com devolução em dinheiro");
+        add("alto", "Internamento não comprovado ou desvio de finalidade leva a estorno do crédito com acréscimos; perda da habilitação pode obrigar a devolver o benefício já usado", "Controle de internamento, desembaraço e notas com campo Suframa, CST e cClassTrib próprios");
+        if (m === "misto") add("alto", "Operação mista: parte da produção na ZFM e parte no restante do país, com regras e benefícios diferentes", "Segregar por estabelecimento e por produto (apuração, custos, preços e contratos) para não estender o benefício da ZFM ao que é produzido fora"); } }
     if (p.b.folha != null && p.b.folha > .35 && R.dc2033 > 0) add("medio", `Folha representa ${pcs(p.b.folha, 0)} da receita e não gera crédito no novo modelo`, "Rever forma de contratação e estrutura antes de 2027");
     preparo(e).lac.forEach(l => add(l.lvl, `${l.area}: ${l.txt.replace(/\?$/, "")} — resposta indica risco`, ({Sistemas:"Plano de adequação do ERP testado em 2026", Contratos:"Inserir cláusula de reequilíbrio tributário", Benefícios:"Mapa de benefícios com prazo e valor", "Saldos credores":"Inventário e habilitação dos créditos", Crédito:"Monitorar regularidade e regime dos fornecedores", "Estrutura societária":"Revisão da estrutura do grupo no novo modelo", "Custo e preço":"Recalcular custo e preço para 2027–2033", Governança:"Nomear responsável na diretoria e cronograma"})[l.area] || "Tratar no diagnóstico"));
     return F; }
@@ -152,7 +187,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
         <h3 style="margin:2px 0 0">${esc(o.titulo || "Impacto da reforma no target")} <span style="color:${tendCor(R.tend)}">${pp(R.dc2033)}</span></h3>
         <p class="sub" style="margin:2px 0 0;font-size:12px">${esc(parP(e).segNome ? `${parP(e).segNome} (${R.p.seg.n})` : R.p.seg.n)} · ${esc(R.p.reg)} · ${esc(B.TRAT[R.p.trat].n)}${R.p.zfm ? " · Zona Franca de Manaus" : ""}</p></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${o.semPdf ? "" : `${ehSup(e) && window.KT_RTC ? `<button type="button" class="btn sm primary" data-rt-full="${e.id}">Diagnóstico completo (dados fiscais, créditos, contratos)</button>` : ""}<button type="button" class="btn sm" data-rt-pdf="${e.id}">Diagnóstico preliminar (PDF)</button>`}</div></div>
-      ${kpis(R)}${grafico(R)}
+      ${kpis(R)}${R.unidades ? `<div class="tbl"><table><thead><tr><th>Estudo segregado</th><th class="dd-num">Receita</th><th class="dd-num">Hoje</th><th class="dd-num">2033</th><th class="dd-num">Variação</th><th class="dd-num">EBITDA 2033</th></tr></thead><tbody>${R.unidades.map(u => `<tr><td>${esc(u.nomeUn)}</td><td class="dd-num">${miU(u.p.rb)}</td><td class="dd-num">${pcs(u.atual)}</td><td class="dd-num">${pcs(u.fim.c)}</td><td class="dd-num" style="color:${tendCor(u.tend)}">${pp(u.dc2033)}</td><td class="dd-num">${miU(u.de2033)}</td></tr>`).join("")}</tbody></table></div>` : ""}${grafico(R)}
       <details><summary style="cursor:pointer;font-weight:700;font-size:13px">Curva da transição ano a ano</summary><div style="margin-top:8px">${tabelaAnos(R)}</div></details>
       <details ${S.rtP ? "open" : ""} data-rtp-box><summary style="cursor:pointer;font-weight:700;font-size:13px">Premissas da simulação</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${formParams(e, ed)}</div></details>
       ${questionario(e, ed)}

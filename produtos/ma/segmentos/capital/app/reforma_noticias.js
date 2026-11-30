@@ -81,5 +81,5 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (()
   /* a faixa acompanha a navegação (no M&A só aparece na tela da reforma) */
   { const _g = go; go = function(){ const r = _g.apply(this, arguments); faixa(); return r; }; }
   setTimeout(() => { ouvir(); faixa(); }, 1500); window.addEventListener("load", () => setTimeout(faixa, 300));
-  window.KT_RTN = {faixa, portal, cat, itensFaixa, _dados:d => { NOT = d; faixa(); if (S.view === "reforma") renderView(); }};
+  window.KT_RTN = {itens:() => (NOT?.itens || []), faixa, portal, cat, itensFaixa, _dados:d => { NOT = d; faixa(); if (S.view === "reforma") renderView(); }};
 })();

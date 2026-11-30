@@ -187,7 +187,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
   function apuracao(e, P){ const F = getF(e); if (!temDados(e)) return null; P = P || {}; const A = {...B.ALIQ, ...((S.config?.reforma_tributaria || {}).aliq || {})}, V = F.vend, ap = F.apur || {}, ov = P.ncmTrat || {};
     const meses = Math.max(1, Object.keys(F.meses || {}).length), fa = 12 / meses, reg = KT_RT.regimeDe(e), real = reg === "Lucro real", simplesCred = (P.simplesCred ?? 3) / 100;
     const rT = t => (A.cbsRef + A.ibsRef) / 100 * (1 - ((B.TRAT[t] || B.TRAT.geral).red / 100)), rC = t => A.cbsRef / 100 * (1 - ((B.TRAT[t] || B.TRAT.geral).red / 100));
-    const rb = V.rb, zfm = (e.uf || e.receita?.uf || "").toUpperCase() === "AM" || P.zfm === "sim";
+    const rb = V.rb, zfm = P.zfmModo ? ["total", "misto"].includes(P.zfmModo) : ((e.uf || e.receita?.uf || "").toUpperCase() === "AM" || P.zfm === "sim");
     /* atual: apuração do SPED quando existe; senão, pelos documentos */
     const C = F.comp || {}, cc = k => C[k] || {v:0, base:0, icms:0, ipi:0, pc:0, simplesV:0};
     const ind = /ind/i.test(String(B.segDe(e).perfil)) || ["ind", "alim", "ener"].includes(B.segDe(e).id);

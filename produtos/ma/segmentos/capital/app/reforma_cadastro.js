@@ -1,5 +1,5 @@
 /* ================= REFORMA TRIBUTÁRIA · EXEMPLOS, EQUIPE, EXCLUSÃO E MEMÓRIA DE CÁLCULO EM EXCEL =================
-   1. Seis empresas-modelo (dados fictícios, marcadas EXEMPLO) com cálculo completo de ponta a ponta, para o consultor
+   1. Sete empresas-modelo (dados fictícios, marcadas EXEMPLO) com cálculo completo de ponta a ponta, para o consultor
       entender o sistema: serviços profissionais (contabilidade e auditoria), saúde, alimentos, indústria, distribuição
       com benefício de ICMS e eletroeletrônicos na Zona Franca de Manaus. Mostram aumento e redução de carga e podem
       ser excluídas (e incluídas de novo) a qualquer momento.
@@ -54,11 +54,15 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTF) (() => {
           apur:{temE110:1, icmsDeb:9.4e6, icmsCred:28.8e6, icmsRec:1.1e6, benef:21e6, temM:1, pisRec:2.9e6, cofRec:13.1e6}, chk:{benef:[12, 21e6, ["GO020001 Crédito outorgado (TARE)"]]}}, "distribuidora", true),
         q:{benef:{v:"sim", n:"Termo de acordo de crédito outorgado com o Estado de Goiás até 2032"}, grupo:{v:"sim", n:"Centro de distribuição em GO montado pelo incentivo"}, contrCli:{v:"nao"}}}],
       ["ex-rt-zfm", {nome:"EXEMPLO Eletrônicos da Amazônia S.A.", uf:"AM", doc:"00.000.106/0001-00", cnae:"26.32-9-00", cnaeDesc:"Fabricação de aparelhos telefônicos e de outros equipamentos de comunicação", sec:[], regime:"Lucro real", rb:400e6, eb:48e6, decisor:"Diretor industrial", frente:"Benefícios e créditos", sinais:{zfm:true, import:true},
-        p:{seg:"ind", b2b:95, zfm:"sim", zfmPct:75}, f:M({vendas:[{ncm:"85171300", d:"Smartphones (venda para fora da ZFM)", v:400e6, icms:.12, uf:"SP", zfmFora:true, pIPI:0}],
+        p:{seg:"ind", b2b:95, zfm:"sim", zfmModo:"total", zfmPct:75}, f:M({vendas:[{ncm:"85171300", d:"Smartphones (venda para fora da ZFM)", v:400e6, icms:.12, uf:"SP", zfmFora:true, pIPI:0}],
           compras:[{tipo:"importacao", ncm:"85177900", v:180e6, icms:0, pc:0, uf:"EX", forn:"Componentes importados"}, {tipo:"insumo", ncm:"39269090", v:50e6, icms:.07, uf:"SP", forn:"Fornecedores do Sudeste"}, {tipo:"insumo", ncm:"48191000", v:10e6, icms:.12, uf:"PE", forn:"Embalagens do Nordeste"}, {tipo:"energia", ncm:"27160000", v:9e6, icms:.25}],
           apur:{temE110:1, icmsDeb:48e6, icmsCred:6e6, icmsRec:4.2e6, benef:37.8e6, temM:1, pisRec:0, cofRec:0}}, "zfm", true),
-        q:{benef:{v:"sim", n:"Crédito estímulo de ICMS do Amazonas e isenção de IPI (PPB aprovado)"}, erp:{v:"parcial", n:"Campos Suframa e cClassTrib em teste"}}}]];
-    return L.map(([id, o]) => ({id, ...base(id, o), nome:o.nome, p:o.p, fiscal:o.f, q:o.q, ...(o.contrato && window.KT_RTCT ? {contratos:[KT_RTCT.analisar(`EXEMPLO_${id}_contrato.txt`, CONTRATO_EX)]} : {})})); }
+        q:{benef:{v:"sim", n:"Crédito estímulo de ICMS do Amazonas e isenção de IPI (PPB aprovado)"}, erp:{v:"parcial", n:"Campos Suframa e cClassTrib em teste"}}}],
+      /* operação mista: produção em Manaus (ZFM) e fábrica em São Paulo, estudo segregado por unidade (sem documentos fiscais, pelos parâmetros) */
+      ["ex-rt-zfmmix", {nome:"EXEMPLO Eletrodomésticos Norte-Sul S.A.", uf:"AM", doc:"00.000.107/0001-00", cnae:"27.59-7-01", cnaeDesc:"Fabricação de fogões, refrigeradores e máquinas de lavar e secar para uso doméstico", sec:["2829199 Fabricação de outras máquinas de uso geral", "4649401 Comércio atacadista de eletrodomésticos"], regime:"Lucro real", rb:250e6, eb:30e6, decisor:"Diretor de controladoria", frente:"Estrutura societária", sinais:{zfm:true, multi:true},
+        p:{seg:"ind", b2b:90, zfm:"sim", zfmModo:"misto", zfmShare:65, zfmPct:55, zfmIpiAlto:"nao", zfmEstim:75, segFora:"ind"},
+        q:{p_zfm:{v:"parcial", n:"Linha de refrigeração em Manaus (PPB aprovado) e fábrica de acessórios em Jundiaí (SP)"}, p_grupo:{v:"sim", n:"Dois CNPJs: indústria em Manaus e indústria em SP"}, benef:{v:"sim", n:"Crédito estímulo de ICMS do Amazonas na unidade de Manaus"}, grupo:{v:"sim"}}}]];
+    return L.map(([id, o]) => ({id, ...base(id, o), nome:o.nome, p:o.p, ...(o.f ? {fiscal:o.f} : {}), q:o.q, ...(o.contrato && window.KT_RTCT ? {contratos:[KT_RTCT.analisar(`EXEMPLO_${id}_contrato.txt`, CONTRATO_EX)]} : {})})); }
   async function incluirExemplos(){ const L = exemplos(); for (const o of L){ const {id, ...r} = o; await Store.set("rtemp", id, r); } await salvarCfg({exemplosRemovidos:false}); toast(`${L.length} empresas-modelo incluídas`); }
   /* no modo local, os exemplos entram sozinhos na primeira abertura (dá para excluir) */
   setTimeout(() => { try{ if (local() && !(S.rtemp || []).some(x => x.exemplo) && !doc().exemplosRemovidos && !localStorage.getItem("kt-rt-ex")){ localStorage.setItem("kt-rt-ex", "1"); incluirExemplos().then(() => { if (S.view === "reforma") renderView(); }); } }catch(e){} }, 2600);

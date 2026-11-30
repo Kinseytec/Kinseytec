@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v3.48 — 2026-11-30 · Reforma Tributária: Zona Franca de Manaus no cadastro com estudo segregado e split payment
+- Cadastro: "Produção na Zona Franca de Manaus?" (não; toda a produção na ZFM; parte na ZFM e parte no restante do país; Área de Livre Comércio), com a receita produzida na ZFM, a natureza dos produtos (consumo final 55%, intermediário 75%, capital 90,25%, informática 100%), o IPI na Tipi de 31/12/2023 e o segmento da unidade fora da ZFM. UF AM sugere ZFM.
+- Cálculo da ZFM também sem documentos fiscais: hoje, IPI isento, PIS/Cofins reduzidos e crédito estímulo de ICMS; no modelo novo, crédito presumido de IBS sobre o saldo devedor (art. 450), de CBS de 6% ou 2% (arts. 450 e 454) e de IBS nas compras nacionais (art. 447). ALC: só a CBS de 6% (art. 467).
+- Empresa com parte na ZFM e parte no restante do país: estudo segregado em duas unidades, cada uma com as suas regras, e somado no fim (ficha, dossiê e estudo geral).
+- Alertas próprios da ZFM: habilitação Suframa e projeto aprovado (art. 442), produtos excluídos (art. 441), natureza do bem, IPI de 6,5% ou mais, uso do crédito presumido (art. 452) e redução de 2029 a 2032 (art. 474), internamento e estorno, segregação da operação mista.
+- Sétima empresa-modelo: Eletrodomésticos Norte-Sul (65% em Manaus, 35% em São Paulo).
+- Nova aba da ficha "7. Split payment": como o novo imposto será pago (emissão, pagamento, separação, recolhimento, repasse e apuração), imposto destacado, créditos e líquido de 2026 a 2033, capital de giro a mais ou liberado (prazo de recebimento × prazo de recolhimento de hoje), custo financeiro, imposto separado por mês, efeito na antecipação de recebíveis, cenários de retenção líquida e cheia, premissas editáveis (prazo de recebimento do balancete quando houver), alertas, controles e notícias de split payment. Seção no dossiê.
+
 ## v3.47 — 2026-11-30 · Reforma Tributária: faixa de notícias e portal de notícias
 - Faixa de notícias logo abaixo do cabeçalho, passando o título e a fonte das notícias da reforma; mudanças de lei, decreto, instrução normativa, resolução ou alíquota vêm com o selo ATENÇÃO. Pausa ao passar o mouse; clicar abre a notícia no portal. Sem movimento para quem configurou o aparelho para reduzir animações. No M&A, só aparece na tela da reforma.
 - Aba "Notícias" no fim do menu: portal por categoria (legislação e normas, alíquotas, Imposto Seletivo, Zona Franca, Simples, split payment e sistemas, contencioso, impactos e setores), busca, alertas normativos em destaque com atalho para registrar na Legislação, cada notícia com fonte, data, resumo da fonte quando houver, "por que importa" e o link para a reportagem completa; e a base normativa oficial com o link de cada norma.
