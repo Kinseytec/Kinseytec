@@ -232,33 +232,33 @@ function loop(now){
 }
 function draw(now){
   const {ctx, w, h, dpr} = G; if (!w) return; G.dirty = false;
-  const R = G.base * G.k, cx = w/2, cyy = cy();
+  const R = G.base * G.k, cx = w/2, cyy = cy(), T = window.ORB_TEMA || {};   /* ORB_TEMA: cores do globo de um produto (ex.: tema claro do ESG e Sustentabilidade) */
   G.proj.scale(R).translate([cx, cyy]).rotate(G.rot);
   ctx.setTransform(dpr,0,0,dpr,0,0);
   // espaço
   const bg = ctx.createRadialGradient(cx, cyy, 0, cx, cyy, Math.max(w,h));
-  bg.addColorStop(0, "#03163a"); bg.addColorStop(1, "#000814"); ctx.fillStyle = bg; ctx.fillRect(0,0,w,h);
+  bg.addColorStop(0, T.ceu0 || "#03163a"); bg.addColorStop(1, T.ceu1 || "#000814"); ctx.fillStyle = bg; ctx.fillRect(0,0,w,h);
   const tw = now/1000;
-  G.stars.forEach(s => { const x = ((s.x*w + G.rot[0]*0.4) % w + w) % w, y = ((s.y*h - G.rot[1]*0.4) % h + h) % h; ctx.globalAlpha = s.a * (G.reduce ? 1 : .75 + .25*Math.sin(tw*1.3 + s.p)); ctx.fillStyle = "#cfe3ff"; ctx.fillRect(x, y, s.r, s.r); });
+  G.stars.forEach(s => { const x = ((s.x*w + G.rot[0]*0.4) % w + w) % w, y = ((s.y*h - G.rot[1]*0.4) % h + h) % h; ctx.globalAlpha = s.a * (G.reduce ? 1 : .75 + .25*Math.sin(tw*1.3 + s.p)); ctx.fillStyle = T.estrela || "#cfe3ff"; ctx.fillRect(x, y, s.r, s.r); });
   ctx.globalAlpha = 1;
   // atmosfera
-  if (R < Math.max(w,h)*1.4){ const at = ctx.createRadialGradient(cx, cyy, R*.92, cx, cyy, R*1.22); at.addColorStop(0, "rgba(56,182,255,.55)"); at.addColorStop(.25, "rgba(4,115,195,.22)"); at.addColorStop(1, "rgba(4,115,195,0)"); ctx.fillStyle = at; ctx.beginPath(); ctx.arc(cx, cyy, R*1.22, 0, 7); ctx.fill(); }
+  if (R < Math.max(w,h)*1.4){ const at = ctx.createRadialGradient(cx, cyy, R*.92, cx, cyy, R*1.22); at.addColorStop(0, T.atm0 || "rgba(56,182,255,.55)"); at.addColorStop(.25, T.atm1 || "rgba(4,115,195,.22)"); at.addColorStop(1, T.atm2 || "rgba(4,115,195,0)"); ctx.fillStyle = at; ctx.beginPath(); ctx.arc(cx, cyy, R*1.22, 0, 7); ctx.fill(); }
   // oceano
   const oc = ctx.createRadialGradient(cx - R*.35, cyy - R*.4, R*.1, cx, cyy, R);
-  oc.addColorStop(0, "#0b3d7e"); oc.addColorStop(.7, "#05224f"); oc.addColorStop(1, "#021433");
+  oc.addColorStop(0, T.mar0 || "#0b3d7e"); oc.addColorStop(.7, T.mar1 || "#05224f"); oc.addColorStop(1, T.mar2 || "#021433");
   ctx.beginPath(); G.path({type:"Sphere"}); ctx.fillStyle = oc; ctx.fill();
-  ctx.beginPath(); G.path(G.grat); ctx.strokeStyle = "rgba(120,180,255,.10)"; ctx.lineWidth = .7; ctx.stroke();
+  ctx.beginPath(); G.path(G.grat); ctx.strokeStyle = T.grade || "rgba(120,180,255,.10)"; ctx.lineWidth = .7; ctx.stroke();
   // terra
-  ctx.beginPath(); G.countries.forEach(f => { if (f !== G.brazil) G.path(f); }); ctx.fillStyle = "#123f73"; ctx.fill(); ctx.strokeStyle = "rgba(160,200,255,.22)"; ctx.lineWidth = .6; ctx.stroke();
-  ctx.save(); ctx.shadowColor = "rgba(56,182,255,.8)"; ctx.shadowBlur = 14; ctx.beginPath(); G.path(G.brazil); ctx.fillStyle = "#16589c"; ctx.fill(); ctx.restore();
-  ctx.beginPath(); G.path(G.brazil); ctx.strokeStyle = "rgba(170,215,255,.85)"; ctx.lineWidth = 1.1; ctx.stroke();
+  ctx.beginPath(); G.countries.forEach(f => { if (f !== G.brazil) G.path(f); }); ctx.fillStyle = T.terra || "#123f73"; ctx.fill(); ctx.strokeStyle = T.fronteira || "rgba(160,200,255,.22)"; ctx.lineWidth = .6; ctx.stroke();
+  ctx.save(); ctx.shadowColor = T.brilho || "rgba(56,182,255,.8)"; ctx.shadowBlur = 14; ctx.beginPath(); G.path(G.brazil); ctx.fillStyle = T.brasil || "#16589c"; ctx.fill(); ctx.restore();
+  ctx.beginPath(); G.path(G.brazil); ctx.strokeStyle = T.brasilBorda || "rgba(170,215,255,.85)"; ctx.lineWidth = 1.1; ctx.stroke();
   if (G.k > 1.8){
-    ctx.beginPath(); G.path(G.stateMesh); ctx.strokeStyle = `rgba(170,215,255,${Math.min(.55,(G.k-1.8)*.3)})`; ctx.lineWidth = .8; ctx.stroke();
-    ctx.font = `600 ${G.k > 6 ? 12 : 10}px Montserrat, Arial, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = "rgba(200,225,255,.55)";
+    ctx.beginPath(); G.path(G.stateMesh); ctx.strokeStyle = T.ufLinha ? T.ufLinha(Math.min(.55,(G.k-1.8)*.3)) : `rgba(170,215,255,${Math.min(.55,(G.k-1.8)*.3)})`; ctx.lineWidth = .8; ctx.stroke();
+    ctx.font = `600 ${G.k > 6 ? 12 : 10}px Montserrat, Arial, sans-serif`; ctx.textAlign = "center"; ctx.fillStyle = T.ufTexto || "rgba(200,225,255,.55)";
     G.states.forEach(f => { const c = d3.geoCentroid(f); if (!visible(c[0], c[1])) return; const p = G.proj(c); const uf = (f.id||"").split(".")[1] || ""; ctx.fillText(G.k > 6 ? f.properties.name.toUpperCase() : uf, p[0], p[1]); });
   }
   // grade de escala ao aproximar (efeito "satélite")
-  if (G.k > 8){ ctx.strokeStyle = "rgba(56,182,255,.07)"; ctx.lineWidth = 1; const step = 48; ctx.beginPath(); for (let x = (cx % step); x < w; x += step){ ctx.moveTo(x,0); ctx.lineTo(x,h); } for (let y = (cyy % step); y < h; y += step){ ctx.moveTo(0,y); ctx.lineTo(w,y); } ctx.stroke(); }
+  if (G.k > 8){ ctx.strokeStyle = T.grade || "rgba(56,182,255,.07)"; ctx.lineWidth = 1; const step = 48; ctx.beginPath(); for (let x = (cx % step); x < w; x += step){ ctx.moveTo(x,0); ctx.lineTo(x,h); } for (let y = (cyy % step); y < h; y += step){ ctx.moveTo(0,y); ctx.lineTo(w,y); } ctx.stroke(); }
   // rotas N3 → N2 → N1 → cliente
   const list = S.suppliers.filter(s => s.lat != null && S.lv[s.nivel] && (!window.ORB_FILTRO || window.ORB_FILTRO(s)));
   if (S.lv.rotas){
@@ -268,25 +268,25 @@ function draw(now){
       const to = par && par.lat != null ? [par.lng, par.lat] : (s.nivel==="N1" && !window.ORB_SEM_CLIENTE ? [CLI().lng, CLI().lat] : null);
       if (!to) return;
       ctx.beginPath(); G.path({type:"LineString", coordinates:[[s.lng, s.lat], to]});
-      ctx.strokeStyle = S.sel && (S.sel===s.id || S.sel===s.parentId) ? "rgba(140,210,255,.95)" : "rgba(56,182,255,.45)"; ctx.stroke();
+      ctx.strokeStyle = S.sel && (S.sel===s.id || S.sel===s.parentId) ? (window.ORB_TEMA || {}).rotaSel || "rgba(140,210,255,.95)" : (window.ORB_TEMA || {}).rota || "rgba(56,182,255,.45)"; ctx.stroke();
     });
     ctx.setLineDash([]);
   }
   EXT_ORB.forEach(f => { try{ f(ctx, now, list); }catch(e){} });
   // cliente contratante
   G.hits = [];
-  const CL = CLI(); if (!window.ORB_SEM_CLIENTE && visible(CL.lng, CL.lat)){ const p = G.proj([CL.lng, CL.lat]); ctx.strokeStyle = "#E6E8EC"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.stroke(); ctx.fillStyle = "#E6E8EC"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, 7); ctx.fill(); if (G.k > 2.5){ ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "left"; ctx.fillText(`${CL.nome} · ${CL.local}`.toUpperCase().slice(0,40), p[0]+11, p[1]+3); } }
+  const CL = CLI(); if (!window.ORB_SEM_CLIENTE && visible(CL.lng, CL.lat)){ const p = G.proj([CL.lng, CL.lat]); ctx.strokeStyle = (window.ORB_TEMA || {}).cliente || "#E6E8EC"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p[0], p[1], 7, 0, 7); ctx.stroke(); ctx.fillStyle = (window.ORB_TEMA || {}).cliente || "#E6E8EC"; ctx.beginPath(); ctx.arc(p[0], p[1], 2.5, 0, 7); ctx.fill(); if (G.k > 2.5){ ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "left"; ctx.fillText(`${CL.nome} · ${CL.local}`.toUpperCase().slice(0,40), p[0]+11, p[1]+3); } }
   // pinos
   const rotulos = [];
   list.forEach(s => {
     if (!visible(s.lng, s.lat)) return; const [x, y] = G.proj([s.lng, s.lat]); const r = riskOf(s), col = (window.ORB_COR && window.ORB_COR(s)) || RCOL[r.level], sz = s.nivel==="N1" ? 7 : s.nivel==="N2" ? 5.5 : 4.5;
-    ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col; ctx.strokeStyle = "#000a1c"; ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.fillStyle = col; ctx.strokeStyle = (window.ORB_TEMA || {}).marcaBorda || "#000a1c"; ctx.lineWidth = 1.2; ctx.beginPath();
     if (s.nivel==="N1"){ ctx.moveTo(x, y-sz); ctx.lineTo(x+sz, y); ctx.lineTo(x, y+sz); ctx.lineTo(x-sz, y); ctx.closePath(); }
     else if (s.nivel==="N2") ctx.rect(x-sz, y-sz, sz*2, sz*2); else ctx.arc(x, y, sz, 0, 7);
     ctx.fill(); ctx.restore(); ctx.stroke();
     G.hits.push({id:s.id, x, y});
     if (G.k > 7 && S.sel !== s.id){ const txt = window.ORB_ROTULO ? window.ORB_ROTULO(s) : `${s.nivel} ${(s.nome||"").slice(0,22)}`, bw = txt.length * 6.2;
-      if (!rotulos.some(b => x + 10 < b[0] + b[2] && b[0] < x + 10 + bw && Math.abs(b[1] - y) < 13)){ rotulos.push([x + 10, y, bw]); ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "left"; ctx.fillStyle = "rgba(230,232,236,.8)"; ctx.fillText(txt, x+10, y+3); } }
+      if (!rotulos.some(b => x + 10 < b[0] + b[2] && b[0] < x + 10 + bw && Math.abs(b[1] - y) < 13)){ rotulos.push([x + 10, y, bw]); ctx.font = "500 10px 'IBM Plex Mono', monospace"; ctx.textAlign = "left"; ctx.fillStyle = (window.ORB_TEMA || {}).rotulo || "rgba(230,232,236,.8)"; ctx.fillText(txt, x+10, y+3); } }
   });
   // fotos geolocalizadas do alvo
   if (S.sel){
@@ -296,12 +296,12 @@ function draw(now){
   const sel = S.sel && supById(S.sel);
   if (sel && sel.lat != null && visible(sel.lng, sel.lat)){
     const [x, y] = G.proj([sel.lng, sel.lat]); const s = 22, g = 7, rot = G.reduce ? 0 : now/1400;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.strokeStyle = "#8fd0ff"; ctx.lineWidth = 1.6;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.strokeStyle = (window.ORB_TEMA || {}).mira || "#8fd0ff"; ctx.lineWidth = 1.6;
     [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b]) => { ctx.beginPath(); ctx.moveTo(a*s, b*(s-g)); ctx.lineTo(a*s, b*s); ctx.lineTo(a*(s-g), b*s); ctx.stroke(); });
     ctx.restore();
     ctx.strokeStyle = "rgba(143,208,255,.5)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - 40, y); ctx.lineTo(x - s - 4, y); ctx.moveTo(x + s + 4, y); ctx.lineTo(x + 40, y); ctx.stroke();
     if (G.ping){ const t = (now - G.ping)/1400; if (t < 1){ ctx.strokeStyle = `rgba(143,208,255,${1-t})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 10 + t*70, 0, 7); ctx.stroke(); } }
-    ctx.font = "600 11px 'IBM Plex Mono', monospace"; ctx.fillStyle = "#E6E8EC"; ctx.textAlign = "left";
+    ctx.font = "600 11px 'IBM Plex Mono', monospace"; ctx.fillStyle = (window.ORB_TEMA || {}).rotuloAlvo || "#E6E8EC"; ctx.textAlign = "left";
     ctx.fillText(`${(sel.municipio||"").toUpperCase()} · ${sel.uf||""}`, x + s + 8, y - s + 4);
   }
   // HUD

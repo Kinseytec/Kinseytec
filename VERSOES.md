@@ -1,5 +1,16 @@
 # Registro de versões
 
+## v3.50 — 2026-11-30 · ESG e Sustentabilidade com tema claro (sustentabilidade)
+
+- Saem os fundos pretos e navy escuro: fundo verde muito suave, superfícies brancas, texto navy KinseyTec (#011F4B),
+  azul KinseyTec (#0473C3) nos links, verde da sustentabilidade (#2E9E5B e verde-mata #1B5E20) nos destaques e
+  botões principais, ouro (#D4A72C) nos detalhes. Barra de cima e menu brancos; item ativo do menu em verde.
+- Globo "de dia": céu claro, oceano azul KinseyTec, continentes verdes, Brasil verde-folha com divisas em verde-mata;
+  rotas, rótulos, caixa de busca, legenda, cartão da empresa e botões de zoom em tons claros.
+- Cores de alerta escurecidas para leitura sobre o branco (verde, âmbar e vermelho).
+- Núcleo: as cores do globo passam a aceitar um tema do produto (ORB_TEMA); os demais sistemas continuam escuros.
+- Arquivo novo: produtos/esg/segmentos/sustentabilidade/app/esgs_tema.js (carregado por último).
+
 ## v3.49 — 2026-11-30 · Base inicial: primeira flag (cadastro, perguntas por nível da B3, documentos e matriz)
 
 - Nova flag **Base inicial**, antes do globo no menu do ESG e Sustentabilidade (e primeira flag no ESG corporativo), em 4 etapas:
