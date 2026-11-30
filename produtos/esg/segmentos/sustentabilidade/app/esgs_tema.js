@@ -28,6 +28,7 @@
     .target{background:rgba(255,255,255,.96)!important;box-shadow:0 6px 24px rgba(1,31,75,.16);color:${C.texto}}
     .chip{background:rgba(255,255,255,.92)!important;color:${C.texto};box-shadow:0 2px 8px rgba(1,31,75,.08)}.chip[aria-pressed="true"]{border-color:${C.verde}}
     .orb-tit{color:${C.mata}!important;text-shadow:0 0 6px rgba(255,255,255,.9)}
+    .orb-res{background:rgba(255,255,255,.98)!important;box-shadow:0 10px 30px rgba(1,31,75,.18)!important}.orb-res button:hover,.orb-res button.on{background:rgba(46,158,91,.10)!important}
     .orb-busca input{background:rgba(255,255,255,.95)!important;color:${C.texto};box-shadow:0 2px 10px rgba(1,31,75,.10)}
     .hud,.hud b{color:${C.navy}}.hud{text-shadow:0 0 6px rgba(255,255,255,.9)}
     .card,.stat,.node,.ct,.ev{box-shadow:0 1px 4px rgba(1,31,75,.05)}

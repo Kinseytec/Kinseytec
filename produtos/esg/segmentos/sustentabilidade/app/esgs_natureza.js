@@ -32,13 +32,19 @@
     .nat-why{font:inherit;font-size:12px;font-weight:700;border-radius:99px;padding:4px 11px;cursor:pointer;justify-self:start;background:rgba(147,163,188,.12);border:1px solid rgba(147,163,188,.5);color:#C8D3E3}
     .nat-why-alto{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.55);color:#FF9A9A}.nat-why-medio{background:rgba(242,179,61,.12);border-color:rgba(242,179,61,.55);color:#F5C86B}.nat-why-baixo{background:rgba(54,211,153,.12);border-color:rgba(54,211,153,.55);color:#6FE3B6}
     .brand>div{min-width:0;overflow:hidden}.brand b{display:block;overflow:hidden;text-overflow:ellipsis}
-    #v-orbita.alvo-aberto .nat-leg{display:none}
+    #v-orbita.alvo-aberto .nat-leg,#v-orbita.alvo-aberto .orb-busca{display:none}
+    .lvl{gap:5px!important}.lvl button{font-size:10.5px!important;letter-spacing:.02em!important;justify-content:flex-start;place-items:center start}.lvl-tit{font-size:9.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding-left:2px}
+    .orb-busca{top:auto!important;bottom:66px!important;left:max(12px,env(safe-area-inset-left,0px))!important;right:auto!important;transform:none!important;width:auto!important;min-width:0!important;display:flex;align-items:flex-end;gap:6px}
+    .orb-busca .orb-tit{display:none}.orb-busca>div[style]{display:none;width:min(330px,calc(100vw - 150px))}.orb-busca.aberta>div[style]{display:block}
+    .orb-busca .orb-res{position:absolute;left:0;bottom:100%;margin:0 0 6px;width:min(380px,calc(100vw - 24px))}
+    .orb-lupa{flex:none;display:flex;align-items:center;gap:7px;height:40px;padding:0 14px 0 12px;border-radius:99px;border:1px solid var(--line-2);background:rgba(255,255,255,.95);color:var(--fog);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 10px rgba(1,31,75,.12)}
+    .orb-lupa svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2}.orb-busca.aberta .orb-lupa span{display:none}.orb-busca.aberta .orb-lupa{padding:0 11px}
     @media (max-width:760px){
       .brand b .sys{display:none}.brand small{max-width:44vw}.modechip{display:none!important}.topbar{gap:8px}
       #v-orbita.alvo-aberto .orb-busca,#v-orbita.alvo-aberto .lvl{display:none}
       #target{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
-      .nat-leg{left:8px;right:8px;bottom:58px;max-width:none;flex-direction:row;flex-wrap:wrap;gap:4px 10px;padding:5px 9px;font-size:10.5px;border-radius:10px}
-      .nat-leg b,.nat-leg span:last-child{display:none}.nat-leg i{width:8px;height:8px;margin-right:4px}}
+      .nat-leg{left:134px;right:8px;bottom:62px;max-width:none;flex-direction:row;flex-wrap:wrap;gap:4px 10px;padding:5px 9px;font-size:10.5px;border-radius:10px}
+      .nat-leg b,.nat-leg span:last-child,.nat-leg .leg-n{display:none}.nat-leg i{width:8px;height:8px;margin-right:4px}}
     @media (max-width:440px){.brand small{display:block!important;max-width:38vw}}`;
   document.head.appendChild(st);
   const sm = $(".brand small"); if (sm) sm.textContent = "ESG e Sustentabilidade";
@@ -69,13 +75,30 @@
       @media (max-width:760px){nav.tabs{grid-template-columns:repeat(9,minmax(0,1fr))}nav.tabs button{font-size:9.5px;letter-spacing:0;padding:8px 0 7px;white-space:nowrap;overflow:hidden}nav.tabs button svg{width:20px;height:20px}}`; document.head.appendChild(st2); })();
   { const b = $(`nav.tabs [data-go="orbita"]`); if (b) b.lastChild.textContent = matchMedia("(max-width: 760px)").matches ? "Globo" : "Globo ESG"; }
   { const l = $("#v-orbita .hud-tl .hud-line"); if (l) l.textContent = "KINSEYTEC ESG · GLOBO"; }
-  { const v = $("#v-orbita"); if (v && !$(".nat-leg", v)){ if (getComputedStyle(v).position === "static") v.style.position = "relative"; v.insertAdjacentHTML("beforeend", `<div class="nat-leg" aria-hidden="true"><b style="color:${COR.ouro}">Natureza = nota ESG</b><span><i style="background:${COR.verde}"></i>Floresta · 75 a 100</span><span><i style="background:${COR.ouro}"></i>Cerrado · 50 a 74</span><span><i style="background:${COR.lama}"></i>Brejo · abaixo de 50</span><span><i style="background:${COR.verm}"></i>Bandeira · red flag, árvores cortadas</span><span>Toque na empresa para ver riscos, pontos bons e recomendações</span></div>`); } }
+  { const v = $("#v-orbita"); if (v && !$(".nat-leg", v)){ if (getComputedStyle(v).position === "static") v.style.position = "relative"; v.insertAdjacentHTML("beforeend", `<div class="nat-leg" aria-hidden="true"><b style="color:${COR.ouro}">Nota ESG de cada empresa</b><span><i style="background:${COR.verde}"></i>Boa · 75 a 100 (árvores)</span><span><i style="background:${COR.ouro}"></i>Atenção · 50 a 74</span><span><i style="background:${COR.lama}"></i>Crítica · abaixo de 50 (área degradada)</span><span><i style="background:${COR.verm}"></i>Bandeira vermelha · red flag (problema grave)</span><span class="leg-n">N1 fornecedor direto · N2 fornecedor do fornecedor · N3 origem (fazenda, mina, fábrica)</span><span>Toque na empresa para ver riscos, pontos bons e recomendações</span></div>`); } }
 
   /* com o cartão de uma empresa aberto, a busca e a legenda saem de cena (nada fica por cima do cartão) */
   (() => { const t = $("#target"), v = $("#v-orbita"); if (!t || !v) return; const f = () => v.classList.toggle("alvo-aberto", !t.hidden);
     new MutationObserver(f).observe(t, {attributes: true, attributeFilter: ["hidden"]}); f(); })();
   /* rótulos curtos da legenda no celular */
-  { const L = $(".nat-leg"); if (L) [...L.querySelectorAll("span")].slice(0, 4).forEach((sp, i) => sp.setAttribute("data-curto", ["Floresta", "Cerrado", "Brejo", "Red flag"][i])); }
+  { const L = $(".nat-leg"); if (L) [...L.querySelectorAll("span")].slice(0, 4).forEach((sp, i) => { sp.dataset.curto = ["Boa 75+", "Atenção 50–74", "Crítica <50", "Red flag"][i]; sp.dataset.longo = sp.lastChild.textContent; });
+    const mq = matchMedia("(max-width: 760px)"), troca = () => L && [...L.querySelectorAll("span[data-curto]")].forEach(sp => { sp.lastChild.textContent = mq.matches ? sp.dataset.curto : sp.dataset.longo; });
+    troca(); if (mq.addEventListener) mq.addEventListener("change", troca); }
+
+  /* camadas do mapa: o que cada botão mostra ou esconde */
+  { const D = {N1: ["◆ N1 · diretos", "N1: fornecedores diretos da empresa avaliada (mostrar ou esconder no mapa)"], N2: ["■ N2 · do fornecedor", "N2: fornecedores dos fornecedores diretos (mostrar ou esconder)"],
+      N3: ["● N3 · origem", "N3: origem da matéria-prima: fazenda, mina ou fábrica (mostrar ou esconder)"], rotas: ["⟿ Rotas", "Linhas que ligam origem, fornecedor e empresa avaliada (mostrar ou esconder)"]};
+    $$(".lvl [data-lv]").forEach(b => { const d = D[b.dataset.lv]; if (d){ b.textContent = d[0]; b.title = d[1]; b.setAttribute("aria-label", d[1]); } });
+    const g = $(".lvl"); if (g && !$(".lvl-tit", g)) g.insertAdjacentHTML("afterbegin", `<span class="lvl-tit">Mostrar no mapa</span>`); }
+  /* consulta de empresa (nome ou CNPJ): botão no canto inferior esquerdo que abre a caixa, em vez de ficar no meio do globo */
+  (function consulta(t = 0){ const el = $("#orb-busca"); if (!el){ if (t < 40) setTimeout(() => consulta(t + 1), 150); return; } if ($(".orb-lupa", el)) return;
+    const q = $("#orb-q", el), res = $("#orb-res", el);
+    el.insertAdjacentHTML("afterbegin", `<button type="button" class="orb-lupa" aria-label="Consultar empresa por nome ou CNPJ" title="Consultar empresa por nome ou CNPJ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Consultar</span></button>`);
+    if (q){ q.placeholder = "Nome ou CNPJ da empresa"; q.setAttribute("aria-label", "Consultar empresa: nome ou CNPJ"); }
+    const abre = on => { el.classList.toggle("aberta", on); if (on && q) setTimeout(() => q.focus(), 30); if (!on && res) res.hidden = true; };
+    $(".orb-lupa", el).onclick = () => abre(!el.classList.contains("aberta"));
+    if (q) q.addEventListener("blur", () => setTimeout(() => { if (!q.value.trim() && document.activeElement !== q) abre(false); }, 200));
+    if (q) q.addEventListener("keydown", e => { if (e.key === "Escape"){ q.value = ""; abre(false); } }); })();
 
   /* ---------- notas (com cache) ---------- */
   let cache = {t: 0, m: new Map(), emp: null};
@@ -172,7 +195,7 @@
       <div class="nat-tag" style="color:${COR.verm}">Problemas e riscos</div><ul>${uniq(prob[k]).slice(0, 8).map(t => `<li>${esc(t)}</li>`).join("") || "<li class='sub'>Nenhum identificado.</li>"}</ul>
       <div class="nat-tag" style="color:${COR.menta}">Pontos bons e exemplares</div><ul>${uniq(bons[k]).slice(0, 8).map(t => `<li>${esc(t)}</li>`).join("") || "<li class='sub'>Ainda sem evidência registrada.</li>"}</ul>
       <div class="nat-tag" style="color:${COR.ouro}">Recomendações</div><ul>${uniq(recs[k]).slice(0, 6).map(t => `<li>${esc(t)}</li>`).join("") || "<li class='sub'>Manter o monitoramento.</li>"}</ul></div>`;
-    const amb = notaG == null ? "em avaliação" : notaG >= 75 ? "floresta" : notaG >= 50 ? "cerrado" : "brejo";
+    const amb = notaG == null ? "em avaliação" : notaG >= 75 ? "nota boa" : notaG >= 50 ? "atenção" : "nota crítica";
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow" style="color:${COR.ouro}">ESG · ${amb}</div><h2>${esc(titulo)} <span style="color:${corNota(notaG)}">${ESGC.n0(notaG)}</span></h2><p class="sub" style="margin:0">${esc(sub)}</p></div></div>
       <div class="sheet-b">${extra}<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px">${["E", "S", "G"].map(bloco).join("")}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">${id ? `<button type="button" class="btn sm" id="nat-dos">Abrir dossiê</button>` : `<button type="button" class="btn sm primary" id="nat-esg">Abrir ESG da empresa</button><button type="button" class="btn sm" id="nat-rel">Relatório</button>`}</div>

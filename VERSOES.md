@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v3.51 — 2026-11-30 · Globo do ESG e Sustentabilidade mais claro de entender
+
+- Legenda com nomes diretos: "Boa" (75 a 100, árvores), "Atenção" (50 a 74), "Crítica" (abaixo de 50, área degradada)
+  e "Bandeira vermelha · red flag (problema grave)" — saem "floresta", "cerrado" e "brejo". No celular, rótulos curtos.
+- Botões de camadas explicados: "Mostrar no mapa" · N1 diretos · N2 do fornecedor · N3 origem (fazenda, mina, fábrica) · Rotas.
+- Consulta de empresa (nome ou CNPJ) sai do meio do globo: botão "Consultar" no canto inferior esquerdo, que abre a caixa;
+  os resultados aparecem acima dela. Some quando o cartão de uma empresa está aberto.
+
 ## v3.50 — 2026-11-30 · ESG e Sustentabilidade com tema claro (sustentabilidade)
 
 - Saem os fundos pretos e navy escuro: fundo verde muito suave, superfícies brancas, texto navy KinseyTec (#011F4B),
