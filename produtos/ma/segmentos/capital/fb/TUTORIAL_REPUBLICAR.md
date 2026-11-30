@@ -43,11 +43,21 @@ npx -y firebase-tools@13 login --no-localhost
 bash backup_antes_de_publicar.sh kinsey-capital-ma
 ```
 
+**Publicar o sistema (telas e regras de acesso)**: é o que coloca a versão nova no ar, mesmo se as funções do servidor derem erro:
 ```bash
-npx -y firebase-tools@13 deploy --project kinsey-capital-ma
+npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only hosting,firestore,storage
 ```
 
-5. Pronto quando aparecer **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo.
+**Publicar as funções do servidor** (leitura de documentos, convites, cotações):
+```bash
+npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only functions
+```
+
+5. Pronto quando cada comando terminar com **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo. Para conferir: em **https://kinseytec-ma.web.app** a barra de baixo mostra a aba **ESG** depois de Impairment.
+
+**Se aparecer Error:** copie as últimas 15 linhas do terminal e envie na conversa de desenvolvimento (nunca senhas nem códigos de login). Se o erro for só no comando das funções, o sistema já está no ar com a versão nova; só a leitura automática de documentos guardados fica limitada até as funções publicarem.
+
+**Para não precisar mais fazer isto à mão:** a equipe de tecnologia configura uma única vez a publicação automática (Guia_TI_Automacao_Publicacao_KinseyTec.pdf, dentro deste pacote). Depois disso, cada versão aprovada na conversa vai ao ar sozinha, com backup antes.
 
 ## Importante nesta versão (3.40, inclui as versões 3.03 a 3.39)
 Esta versão corrige o problema de os documentos não serem reconhecidos nem analisados no sistema publicado. **As funções precisam ser publicadas junto** (o comando de deploy acima já publica tudo): a leitura dos arquivos agora passa por uma função nova do servidor, chamada **lerArquivo**. Se o deploy das funções falhar, me envie a mensagem: sem ela, a análise automática continua sem conseguir abrir os documentos guardados.
