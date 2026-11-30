@@ -1,5 +1,19 @@
 # Registro de versões
 
+## v3.56 — 2026-11-30 · Kim, assistente de IA (dúvidas sobre o sistema e os cálculos)
+
+- Botão com a foto da **Kim** no canto inferior direito dos dois sistemas ESG; abre um chat para tirar dúvidas sobre
+  as telas, os cálculos (nota ESG, teto de 59, red flags, materialidade dupla, níveis da B3, GEE, crédito de carbono,
+  WACC, FCD × múltiplos) e os números da tela atual. Sugestões de perguntas, botão Parar, respostas com negrito e listas.
+- Três motores, escolhidos sozinhos: (1) página de teste publicada: IA da própria página, com autorização de quem usa;
+  (2) sistema publicado no Firebase: nova função **assistente** (só nos sistemas ESG, em functions/extra.js), com a chave
+  no segredo ANTHROPIC_API_KEY e o modelo no parâmetro ASSISTENTE_MODELO, login obrigatório, até 150 perguntas por pessoa
+  por dia, modelo reserva automático em caso de recusa; (3) sem IA: manual embutido com 17 perguntas e respostas.
+- O que vai para a IA: a pergunta, as últimas mensagens e um resumo da tela (empresa, notas, red flags, temas materiais,
+  valuation, carbono). E-mails e telefones da equipe não vão. Aviso no rodapé do chat.
+- No globo, a legenda abre espaço para o botão; no celular o botão fica acima da faixa de empresas e some com o cartão aberto.
+- Guia de publicação: como cadastrar a chave da IA e o modelo.
+
 ## v3.55 — 2026-11-30 · Valuation: dados da Base, análise dos 3 exercícios, FCD × múltiplos e relatório em PDF e PowerPoint
 
 - Nova primeira aba da flag Valuation, **Resumo e relatório**:

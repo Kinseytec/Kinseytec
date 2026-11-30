@@ -44,7 +44,7 @@ exports.listas = onSchedule({schedule: "30 6 * * *", timeZone: "America/Sao_Paul
 /* funções próprias de um produto (ex.: M&A), quando o segmento traz functions/extra.js */
 let EXTRA_TIPOS = {};
 const EXTRA = (() => { try{ return require("./extra.js"); }catch(e){ if (e.code !== "MODULE_NOT_FOUND") throw e; return null; } })();
-if (EXTRA){ const x = EXTRA({db, logger, onSchedule, F}); Object.assign(exports, x.exports || {}); EXTRA_TIPOS = x.tipos || {}; }
+if (EXTRA){ const x = EXTRA({db, logger, onSchedule, F, ADMINS}); Object.assign(exports, x.exports || {}); EXTRA_TIPOS = x.tipos || {}; }
 exports.atualizarAgora = onCall({memory: "2GiB", timeoutSeconds: 540}, async req => {
   const email = String(req.auth?.token?.email || "").toLowerCase();
   if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre no sistema.");

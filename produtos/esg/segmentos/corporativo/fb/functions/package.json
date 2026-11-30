@@ -1,0 +1,14 @@
+{
+  "name": "kinseytec-funcoes",
+  "private": true,
+  "description": "Funções do KinseyTec ESG: cotações, listas restritivas oficiais, convites e assistente de IA",
+  "main": "index.js",
+  "engines": {
+    "node": "20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0",
+    "firebase-admin": "^12.6.0",
+    "firebase-functions": "^6.1.0"
+  }
+}

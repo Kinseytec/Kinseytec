@@ -66,6 +66,17 @@ gcloud scheduler jobs run firebase-schedule-listas-southamerica-east1 --location
 
 Para atualizar no futuro, envie o novo zip e repita os dois últimos comandos.
 
+### Assistente de IA (Kim) · uma vez
+O botão com a foto da Kim (canto inferior direito, nos sistemas ESG) responde com IA pela função `assistente`, que usa a API da Anthropic.
+1. Crie uma chave em console.anthropic.com (conta da Kinsey BR, com faturamento) e guarde como segredo do Firebase, no Cloud Shell:
+```
+firebase functions:secrets:set ANTHROPIC_API_KEY --project SEU_ID
+```
+   Cole a chave quando pedir (ela não aparece na tela nem no sistema). Depois publique de novo as funções (`firebase deploy --only functions --project SEU_ID`).
+   Na primeira publicação depois disso, o deploy pergunta **ASSISTENTE_MODELO**: digite o identificador do modelo Opus mais recente da Anthropic (enviado pela equipe Kinsey junto com esta versão; a lista oficial fica na página de modelos da documentação da Anthropic). Ele fica guardado em `functions/.env.SEU_ID` e não é pedido de novo.
+2. Sem a chave, o sistema funciona igual e a Kim responde pelo manual embutido (perguntas e respostas sobre telas e cálculos).
+3. Limite: 150 perguntas por pessoa por dia (coleção `assistente_uso`). Cada pergunta envia à IA a pergunta, as últimas mensagens e um resumo da tela (empresa, notas, red flags, materialidade, valuation, carbono); e-mails e telefones da equipe não vão.
+
 ## Parte C · Primeiro acesso e teste
 **No computador (Chrome):**
 1. Abra `https://SEU_ID.web.app`.
