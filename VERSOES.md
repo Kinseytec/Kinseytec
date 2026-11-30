@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v3.49 — 2026-11-30 · Reforma Tributária: vídeo da Kim (como o sistema funciona) e tabelas deslizantes no celular
+- No fim da aba "Curso e vídeo": vídeo da Kim explicando o sistema na ordem do passo a passo (10 capítulos, 5min05), com a foto da Kim em destaque, anel e ondas animados enquanto ela fala, legenda e barra de progresso.
+- Voz suave: escolhe a melhor voz feminina pt-BR do navegador (mais lenta e um pouco mais aguda), com seletor de voz e botão "Ouvir a voz".
+- Trilha em estilo ópera composta no navegador (cordas, coro em "ah", soprano com vibrato e reverberação), que cresce a cada capítulo e abaixa quando a Kim fala, voltando nas pausas; controle de volume.
+- Vídeo (só no sistema publicado): grava slides, legendas e trilha com o volume abaixando nas falas, e mistura a narração gravada (arquivo de áudio) e, se quiser, uma música própria licenciada. Também: legenda .srt, roteiro .txt e trilha completa em .wav com as pausas nos tempos da legenda.
+- Tabelas largas no celular (Empresas, Estudo geral e demais): deslizam para o lado com a primeira coluna fixa e aviso "Deslize a tabela para o lado"; vale para todos os sistemas.
+- Testado: computador e celular (390 px), 7 empresas-modelo, trilha renderizada e conferida (nível e redução nas falas).
+
 ## v3.48 — 2026-11-30 · Reforma Tributária: Zona Franca de Manaus no cadastro com estudo segregado e split payment
 - Cadastro: "Produção na Zona Franca de Manaus?" (não; toda a produção na ZFM; parte na ZFM e parte no restante do país; Área de Livre Comércio), com a receita produzida na ZFM, a natureza dos produtos (consumo final 55%, intermediário 75%, capital 90,25%, informática 100%), o IPI na Tipi de 31/12/2023 e o segmento da unidade fora da ZFM. UF AM sugere ZFM.
 - Cálculo da ZFM também sem documentos fiscais: hoje, IPI isento, PIS/Cofins reduzidos e crédito estímulo de ICMS; no modelo novo, crédito presumido de IBS sobre o saldo devedor (art. 450), de CBS de 6% ou 2% (arts. 450 e 454) e de IBS nas compras nacionais (art. 447). ALC: só a CBS de 6% (art. 467).

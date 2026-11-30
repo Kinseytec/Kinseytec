@@ -1281,4 +1281,14 @@ async function boot(){
 }
 /* Dados de demonstração para o modo local (fora do app publicado com equipe, os exemplos vêm do banco compartilhado) */
 function seedLocal(){ (window.SEED || []).forEach(([col, id, body]) => Store.local[col][id] = body); Store.saveLocal(); }
+/* Tabelas largas no celular: deslizar para o lado, com a primeira coluna fixa e um aviso quando há colunas fora da tela */
+(() => { let pend = false;
+  const marcar = () => { pend = false; document.querySelectorAll(".tbl").forEach(t => { const tb = t.querySelector("table"); if (!tb) return;
+    if (!t.dataset.tw){ t.dataset.tw = "1"; if (tb.querySelectorAll("thead th").length >= 4) t.classList.add("larga");
+      const d = document.createElement("div"); d.className = "tbl-dica"; d.setAttribute("aria-hidden", "true"); d.textContent = "↔ Deslize a tabela para o lado para ver todas as colunas"; t.parentNode.insertBefore(d, t);
+      t.addEventListener("scroll", () => { if (t.scrollLeft > 20) d.classList.remove("on"); }, {passive:true}); }
+    const d = t.previousElementSibling; if (d && d.classList.contains("tbl-dica")) d.classList.toggle("on", t.scrollWidth > t.clientWidth + 8 && t.scrollLeft < 20); }); };
+  const agendar = () => { if (!pend){ pend = true; requestAnimationFrame(marcar); } };
+  try{ new MutationObserver(agendar).observe(document.documentElement, {childList:true, subtree:true}); }catch(e){}
+  addEventListener("resize", agendar); })();
 setTimeout(boot, 0);  /* depois de carregar os módulos (relatório, cobre, importação, operações) */

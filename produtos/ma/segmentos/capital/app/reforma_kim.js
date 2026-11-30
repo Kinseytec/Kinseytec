@@ -109,5 +109,5 @@ if (window.RT_BASE && window.KT_RT) (() => {
   bt.innerHTML = `<img src="${FOTO}" alt=""><span class="kimr-dica">Dúvidas sobre a reforma? Fale com a Kim</span>`; bt.onclick = abrirPainel; document.body.appendChild(bt);
   setTimeout(() => { const d = $(".kimr-dica", bt); if (d) d.remove(); }, 9000);
   setTimeout(ouvir, 2500);
-  window.KT_KIMR = {responder, buscar, FAQ, abrir:abrirPainel};
+  window.KT_KIMR = {responder, buscar, FAQ, abrir:abrirPainel, foto:FOTO};
 })();
