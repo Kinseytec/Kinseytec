@@ -9,7 +9,8 @@
      parcelas abertas, registra o vencimento antecipado e devolve o título à régua (notificação);
    - propostas aceitas sem carteira: cria o credor (se for prospect) e a carteira com taxa, meta, escada e fixos;
    - fila do dia da régua: os contatos que vencem hoje, para aprovar e enviar em lote.
-   Tela: Recuperação · Hoje. */
+   Na versão publicada, a rotina diária do servidor (colRotina, 6h20) faz as automações mesmo com o sistema fechado; o
+   navegador só as executa se a rotina não tiver rodado nas últimas 26 horas. Tela: Recuperação · Hoje. */
 if (window.KT_COL) (() => {
   const C = KT_COL, {brl, brlC, pc, dBR, hoje} = C;
   const CFG = () => ({diasQuebra:10, avisoParcela:3, ...(S.config?.col_auto || {})});
@@ -48,8 +49,10 @@ if (window.KT_COL) (() => {
 
   /* ---------------- rotinas automáticas ---------------- */
   let rodando = false;
-  async function rodar(){
-    if (rodando || !C.ed()) return; rodando = true; const log = [];
+  /* na versão publicada a rotina diária do servidor (colRotina) faz o trabalho; o navegador só cobre a falta dela */
+  const rotinaServidor = () => { const r = S.config?.col_rotina; return r?.em && (Date.now() - new Date(r.em)) < 26 * 36e5 ? r : null; };
+  async function rodar(force){
+    if (rodando || !C.ed() || (!force && Store.db && rotinaServidor())) return; rodando = true; const log = [];
     try{
       /* 1. quebra de acordo */
       const cfg = CFG(), cobs = C.lista("cob");
@@ -103,9 +106,12 @@ if (window.KT_COL) (() => {
           <p class="sub" style="font-size:12px;margin:0">Protesto, confissão de dívida (acordo) ou citação interrompem a prescrição uma vez. Priorize o protesto dos títulos críticos.</p></div>
         <div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">Parcelas de acordo</div>${[...venc.map(c => [c, "verm", `vencida há ${C.dias(c.vencimento, hoje())}d`]), ...breve.map(c => [c, "", `vence ${dBR(c.vencimento)}`])].map(([c, k, txt]) => `<div class="kc-row" style="font-size:13px;border-top:1px solid var(--line);padding-top:6px"><span class="kc-tag ${k}">${txt}</span><span style="flex:1;min-width:0">${esc(c.devedorNome || "")} · ${esc(c.rotulo || "")}</span><b>${brl(c.valor, 0)}</b><button type="button" class="btn ghost" data-lb="${c.id}">Lembrete</button></div>`).join("") || `<p class="sub">Nenhuma parcela vencendo ou em atraso.</p>`}
           <p class="sub" style="font-size:12px;margin:0">Atraso acima de ${CFG().diasQuebra} dias quebra o acordo automaticamente: o saldo vence antecipado e o título volta para a notificação.</p></div>
-        <div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Automações recentes</div>${(S.kcAutoLog || []).slice(0, 8).map(([em, l]) => `<div style="font-size:12.5px">${dt(em)} · ${esc(l)}</div>`).join("") || `<p class="sub">Nada executado nesta sessão. O sistema verifica a cada 10 minutos.</p>`}<button type="button" class="btn ghost" id="kh-run" style="align-self:flex-start">Verificar agora</button></div></div>`;
+        <div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Automações recentes</div>${(() => { const r = S.config?.col_rotina; return r?.em ? `<div class="banner" style="font-size:12.5px"><b>Rotina diária do servidor:</b> ${dt(r.em)} · ${r.quebras?.length || 0} acordo(s) quebrado(s) · ${r.carteiras?.length || 0} carteira(s) criada(s) · ${r.fila || 0} contato(s) da régua · ${r.prescricao?.length || 0} título(s) com prescrição em 180 dias · ${r.parcelas?.length || 0} parcela(s) vencendo ou em atraso.</div>` : `<p class="sub" style="font-size:12px;margin:0">${Store.db ? "A rotina diária do servidor roda às 6h20; ainda não há execução registrada." : "Na versão publicada, uma rotina do servidor faz estas automações todo dia às 6h20, mesmo com o sistema fechado."}</p>`; })()}${(S.kcAutoLog || []).slice(0, 8).map(([em, l]) => `<div style="font-size:12.5px">${dt(em)} · ${esc(l)}</div>`).join("") || `<p class="sub">Nada executado nesta sessão. O sistema verifica a cada 10 minutos.</p>`}<div class="kc-row"><button type="button" class="btn ghost" id="kh-run">Verificar agora</button>${Store.db && C.souGestor() ? `<button type="button" class="btn ghost" id="kh-srv">Rodar a rotina do servidor agora</button>` : ""}</div></div></div>`;
     $$("[data-kt]", host).forEach(r => r.onclick = () => window.KT_CART && KT_CART.fichaTitulo(C.byId(r.dataset.kt)));
-    $("#kh-run").onclick = async () => { await rodar(); tela(host); };
+    $("#kh-run").onclick = async () => { await rodar(true); tela(host); };
+    if ($("#kh-srv")) $("#kh-srv").onclick = async e => { const b = e.target; b.disabled = true; b.textContent = "Rodando…";
+      try{ const r = await firebase.app().functions("southamerica-east1").httpsCallable("colRotinaAgora", {timeout:540000})({}); const x = (r.data || [])[0] || {}; toast(`Rotina concluída: ${x.quebras || 0} quebra(s), ${x.carteiras || 0} carteira(s), ${x.fila || 0} contato(s)`); }
+      catch(x){ toast("Não foi possível rodar: " + (x.message || x)); } b.disabled = false; b.textContent = "Rodar a rotina do servidor agora"; };
     $$("[data-lb]", host).forEach(b => b.onclick = () => { const c = C.byId(b.dataset.lb); C.copia(`Prezados, ${c.devedorNome},\n\nLembramos que a ${c.rotulo} do acordo, de ${brl(c.valor)}, ${c.vencimento < hoje() ? `venceu em ${dBR(c.vencimento)}. Pedimos a regularização para manter as condições do acordo` : `vence em ${dBR(c.vencimento)}`}.${c.pix ? `\n\nPix copia e cola:\n${c.pix}` : ""}\n\nAtenciosamente,\nKinsey Collections`); toast("Lembrete copiado"); });
     if ($("#kh-all")) $("#kh-all").onchange = e => $$("[data-fi]").forEach(x => x.checked = e.target.checked);
     if ($("#kh-go")) $("#kh-go").onclick = async () => { const sel = $$("[data-fi]").filter(x => x.checked).map(x => F[+x.dataset.fi]); if (!sel.length) return; let ok = 0, apr = 0; const prontos = [];

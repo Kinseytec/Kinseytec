@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v4.10 — 2026-11-30 · Kinsey Collections: automações na rotina diária do servidor
+- Função agendada colRotina (todo dia às 6h20, horário de Brasília), para cada cliente da base, mesmo com o sistema fechado: quebra os acordos com parcela atrasada além do prazo (parcelas canceladas, vencimento antecipado registrado, título volta à notificação), cria a carteira das propostas aceitas (e o credor, se vier de prospect), calcula os títulos a até 180 dias da prescrição, as parcelas vencendo ou em atraso e a fila do dia da régua; grava o resumo em config/col_rotina.
+- Função colRotinaAgora: o administrador roda a rotina na hora pelo botão "Rodar a rotina do servidor agora" em Recuperação · Hoje.
+- Navegador: deixa de repetir as automações quando a rotina do servidor rodou nas últimas 26 horas (continua como reserva e na demonstração); a tela Hoje mostra a última execução do servidor e o resultado.
+- Funções do servidor passam a receber a lista de administradores do núcleo (sem e-mails repetidos no código do produto).
+
 ## v4.9 — 2026-11-30 · Kinsey Collections: automações de cobrança, simulador, precificação e aceite on-line
 - Recuperação · Hoje: régua automática (contatos do dia preparados com o valor atualizado e aprovados em lote), prioridades (saldo × nota × urgência), prescrição e parcelas vencendo ou em atraso.
 - Nota de recuperabilidade (0 a 100, faixas A a D) por título, com os motivos; ajusta a chance no fluxo de caixa.

@@ -15,6 +15,11 @@
                  o acordo e as cobranças com Pix copia e cola na hora e devolve a página com os códigos.
    colAceite   : página do aceite on-line da proposta pelo cliente (?t=token): resumo e aceite com nome, CPF e cargo;
                  registra data, hora e endereço de rede e marca a proposta como aceita (a carteira nasce pelas automações).
+   colRotina   : todo dia às 6h20 (e sob pedido do administrador, colRotinaAgora), para cada cliente da base: quebra os
+                 acordos com parcela em atraso acima do prazo (cancela as parcelas, registra o vencimento antecipado e
+                 devolve o título à notificação), cria credor e carteira das propostas aceitas, levanta a prescrição dos
+                 títulos (180/90/30 dias), as parcelas vencendo e os contatos da régua do dia, e grava o resumo em
+                 config/col_rotina__<cliente> (o sistema mostra em Recuperação · Hoje).
    colBoleto   : registro de boleto pela API do banco; depende das credenciais (BTG_CLIENT_ID/SECRET, C6_CLIENT_ID/SECRET e
                  certificado) e do contrato de cobrança da conta PJ. Até lá, a linha digitável vem do internet banking.
    Só fontes públicas; nenhum dado de cliente ou devedor sai do Firebase (no DataJud vai apenas o número do processo). */
@@ -23,7 +28,7 @@ const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
 const PIX_AVISO = defineSecret("PIX_AVISO_CHAVE");
 const DATAJUD_PUB = "cDZHYzlZa0JadVREZDJCendQbXY6SkJlTzNjLV9TRENyQk1RdnFKZGRQdw==";
-module.exports = ({db, logger, onSchedule, F}) => {
+module.exports = ({db, logger, onSchedule, F, ADMINS}) => {
   const SGS = {IPCA:433, INPC:188, IGPM:189, IPCAE:10764, IPCA15:7478, SELIC:4390, CDI:4391, TAXALEGAL:29543};
   const INAD = {total:21082, pj:21083, pf:21084, livresPJ:21086};
   const br = d => d.toLocaleDateString("pt-BR", {timeZone:"America/Sao_Paulo"});
@@ -139,7 +144,55 @@ module.exports = ({db, logger, onSchedule, F}) => {
       <form method="post" class="c"><h1>Aceite</h1><label>Nome completo<input type="text" name="nome" required></label><label>CPF<input type="text" name="cpf" inputmode="numeric" required></label><label>Cargo<input type="text" name="cargo"></label>
       <label style="display:block;margin:6px 0 14px"><input type="checkbox" name="concordo" value="1"> Li e aceito a proposta e os termos e condições gerais, e declaro ter poderes para contratar em nome da empresa.</label><button type="submit">Aceitar a proposta</button></form>`));
   }
+  /* ---------------- rotina diária das automações ---------------- */
+  const REGUA = {analise:0, email1:1, email2:7, proposta:15, notif:30, protesto:45, judicial:90};
+  const ORDEM = ["analise", "email1", "email2", "proposta", "notif", "protesto", "acordo", "judicial", "rj", "recuperado", "baixado"];
+  const dd = (a, b) => Math.round((new Date(String(b).slice(0, 10) + "T12:00") - new Date(String(a).slice(0, 10) + "T12:00")) / 864e5);
+  const mais = (d, n) => { const x = new Date(String(d).slice(0, 10) + "T12:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+  const novoId = p => p + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  async function rotinaCliente(cid, docs){
+    const hoje = new Date().toLocaleDateString("sv-SE", {timeZone:"America/Sao_Paulo"}), agora = new Date().toISOString(), cfg = {diasQuebra:10, avisoParcela:3, ...((await db.doc("config/col_auto__" + cid).get()).data() || {})};
+    const por = t => docs.filter(d => d.data.tipo === t), byId = new Map(docs.map(d => [d.id, d])), out = {em:agora, quebras:[], carteiras:[], prescricao:[], parcelas:[], fila:0};
+    const saldo = t => Math.max(0, (+t.valor || 0) - (t.pagamentos || []).reduce((a, p) => a + (+p.valor || 0), 0));
+    /* 1. quebra de acordos */
+    const cobs = por("cob"), feitos = new Set();
+    for (const cb of cobs.filter(c => c.data.status === "aberta" && !c.data.quebra && c.data.vencimento && dd(c.data.vencimento, hoje) > cfg.diasQuebra)){
+      if (feitos.has(cb.data.acordoId)) continue; feitos.add(cb.data.acordoId);
+      const b = db.batch(); cobs.filter(c => c.data.acordoId === cb.data.acordoId && c.data.status === "aberta").forEach(c => b.set(db.doc("cobranca/" + c.id), {status:"cancelada", quebra:true, quebraEm:hoje}, {merge:true}));
+      const t = byId.get(cb.data.titId); if (t && !["recuperado", "baixado"].includes(t.data.etapa)) b.set(db.doc("cobranca/" + t.id), {etapa:"notif", reguaInicio:mais(hoje, -30), historico:[...(t.data.historico || []), {etapa:"notif", em:agora, por:"rotina diária", obs:`Acordo quebrado: parcela de ${cb.data.vencimento.split("-").reverse().join("/")} em atraso há mais de ${cfg.diasQuebra} dias. Vencimento antecipado do saldo; parcelas restantes canceladas.`}]}, {merge:true});
+      await b.commit(); out.quebras.push(cb.data.devedorNome || cb.data.titId); }
+    /* 2. propostas aceitas sem carteira */
+    for (const p of por("prop").filter(x => x.data.status === "aceita" && !x.data.opId && !x.data.autoOp)){
+      const d = p.data; let cr = d.credorId;
+      if (!cr){ cr = novoId("cr"); await db.doc("suppliers/" + cr).set({nivel:"N1", tipo:/FIDC/i.test(d.cliente || "") ? "FIDC" : "Outra empresa credora", nome:d.cliente || "Cliente", doc:d.clienteDoc || "", uf:"SP", municipio:"", lat:-23.55, lng:-46.63, pais:"Brasil", parentId:"", contatoNome:d.contato || "", clienteId:cid, criadoEm:agora, criadoPor:"rotina diária", insp:{}, balanco:{}, invest:{}});
+        if (d.prospectId) await db.doc("prospects/" + d.prospectId).set({status:"cliente", credorId:cr}, {merge:true}); }
+      const op = novoId("op");
+      await db.doc("cobranca/" + op).set({tipo:"op", clienteId:cid, nome:`${d.cliente} · carteira`, credorId:cr, status:"ativa", perfil:d.perfil || "f2", taxa:+d.taxa || 0, meta:+d.meta || 0, justificativa:d.justificativa || "Conforme proposta aceita", fixo:+d.fixoTotal || 0, origem:"comercial", responsavel:d.responsavel || "",
+        profs:[{id:"camilla", part:0}, {id:"jade", part:100}], regras:{descontoMax:20, parcelasMax:10}, calcPadrao:{indice:"IPCA", juros:{modo:"contratual", taxa:1, cap:"simples"}, multa:2, honor:0}, escada:d.escada || null, propostaId:p.id, criadoEm:agora, criadoPor:"rotina diária"});
+      await db.doc("cobranca/" + p.id).set({opId:op, credorId:cr, autoOp:agora}, {merge:true}); out.carteiras.push(d.cliente || p.id); }
+    /* 3. prescrição, parcelas e fila da régua */
+    por("tit").forEach(t => { const x = t.data; if (["recuperado", "baixado"].includes(x.etapa) || saldo(x) <= 0 || !x.vencimento) return;
+      const anos = /duplic|cheque|promiss/i.test(x.documento || "") ? 3 : 5, intr = (x.historico || []).find(h => ["protesto", "acordo", "judicial", "rj"].includes(h.etapa)), fim = mais(intr ? String(intr.em).slice(0, 10) : x.vencimento, Math.round(anos * 365.25)), dias = dd(hoje, fim);
+      if (dias <= 180) out.prescricao.push({titId:t.id, devedor:x.devedorNome || "", documento:x.documento || "", fim, dias, saldo:saldo(x)});
+      const et = x.etapa || "analise", i = ORDEM.indexOf(et), nx = ORDEM.slice(i + 1).find(k => REGUA[k] != null);
+      if (nx && !["acordo", "judicial", "rj"].includes(et) && ["email1", "email2", "proposta", "notif"].includes(nx) && dd(mais(x.reguaInicio || String(x.criadoEm || hoje).slice(0, 10), REGUA[nx]), hoje) >= 0) out.fila++; });
+    out.prescricao.sort((a, b) => a.dias - b.dias); out.prescricao = out.prescricao.slice(0, 50);
+    cobs.filter(c => c.data.status === "aberta" && c.data.vencimento && dd(hoje, c.data.vencimento) <= cfg.avisoParcela).forEach(c => out.parcelas.push({cobId:c.id, devedor:c.data.devedorNome || "", rotulo:c.data.rotulo || "", valor:c.data.valor, vencimento:c.data.vencimento, atraso:Math.max(0, dd(c.data.vencimento, hoje))}));
+    await db.doc("config/col_rotina__" + cid).set(out);
+    return {cliente:cid, quebras:out.quebras.length, carteiras:out.carteiras.length, prescricao:out.prescricao.length, parcelas:out.parcelas.length, fila:out.fila};
+  }
+  async function rotina(){
+    const q = await db.collection("cobranca").get(), grupos = new Map();
+    q.docs.forEach(d => { const x = d.data(), c = x.clienteId || ""; if (!c) return; (grupos.get(c) || grupos.set(c, []).get(c)).push({id:d.id, data:x}); });
+    const res = []; for (const [cid, docs] of grupos){ try{ res.push(await rotinaCliente(cid, docs)); }catch(e){ logger.error("colRotina " + cid, e); res.push({cliente:cid, erro:e.message}); } }
+    logger.info("colRotina", res); return res;
+  }
   return {exports:{
+    colRotina:onSchedule({schedule:"20 6 * * *", timeZone:"America/Sao_Paulo", memory:"512MiB", timeoutSeconds:540}, () => rotina()),
+    colRotinaAgora:onCall({memory:"512MiB", timeoutSeconds:540}, async req => { if (!req.auth) throw new HttpsError("unauthenticated", "Entre no sistema");
+      const e = String(req.auth.token?.email || "").toLowerCase(), u = await db.doc("users/" + req.auth.uid).get().catch(() => null);
+      if (!((ADMINS || []).includes(e) && req.auth.token?.email_verified) && !(u?.exists && u.data().role === "admin")) throw new HttpsError("permission-denied", "Só o administrador");
+      return rotina(); }),
     colNegocia:onRequest({memory:"256MiB", timeoutSeconds:60, maxInstances:5}, (req, res) => negocia(req, res).catch(e => { logger.error("colNegocia", e); res.status(500).send("Erro ao abrir a página."); })),
     colAceite:onRequest({memory:"256MiB", timeoutSeconds:60, maxInstances:5}, (req, res) => aceite(req, res).catch(e => { logger.error("colAceite", e); res.status(500).send("Erro ao abrir a página."); })),
     colPixAviso:onRequest({memory:"256MiB", timeoutSeconds:60, maxInstances:3, secrets:[PIX_AVISO]}, async (req, res) => {
@@ -155,7 +208,7 @@ module.exports = ({db, logger, onSchedule, F}) => {
     colProcesso:onCall({memory:"256MiB", timeoutSeconds:60, maxInstances:5}, async req => { if (!req.auth) throw new HttpsError("unauthenticated", "Entre no sistema"); return processo(req.data?.cnj); }),
     colAtualizar:onCall({memory:"2GiB", timeoutSeconds:540}, async req => { if (!req.auth) throw new HttpsError("unauthenticated", "Entre no sistema");
       const e = String(req.auth.token?.email || "").toLowerCase(), u = await db.doc("users/" + req.auth.uid).get().catch(() => null);
-      if (!(["ia@kinsey.com.br", "newton.kao@gmail.com"].includes(e) && req.auth.token?.email_verified) && !(u?.exists && u.data().role === "admin")) throw new HttpsError("permission-denied", "Só o administrador");
+      if (!((ADMINS || []).includes(e) && req.auth.token?.email_verified) && !(u?.exists && u.data().role === "admin")) throw new HttpsError("permission-denied", "Só o administrador");
       const o = {}; if (req.data?.tipo !== "fidc") o.mercado = await gravarMercado(); if (req.data?.tipo !== "mercado") o.fidc = await gravarFidc(); return o; })
   }};
 };
