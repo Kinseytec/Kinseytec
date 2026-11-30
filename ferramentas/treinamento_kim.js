@@ -46,11 +46,13 @@ const CURSOR = () => { const ini = () => { if (document.getElementById("__cur"))
   const durCap = T0.map(t => t.fim - t.ini + 1.4);
 
   /* gravação do sistema */
-  const ctx = await b.newContext({viewport:{width:SW, height:SH}, recordVideo:{dir:GRAV, size:{width:SW, height:SH}}, acceptDownloads:true});
+  /* a tela do sistema é gravada um pouco menor e ampliada no vídeo, para os textos ficarem legíveis */
+  const VW = Math.round(SW * .8), VH = Math.round(SH * .8);
+  const ctx = await b.newContext({viewport:{width:VW, height:VH}, recordVideo:{dir:GRAV, size:{width:VW, height:VH}}, acceptDownloads:true});
   await ctx.addInitScript(CURSOR); const tCria = Date.now(); const pg = await ctx.newPage();
   await pg.goto("file://" + HTML); await pg.waitForFunction(() => window.KT_RTC && window.KT_KIMR && document.querySelector("nav.tabs [data-go=rt-cadastro]"), null, {timeout:30000}); await pg.waitForTimeout(2500);
   await pg.evaluate(() => { try{ localStorage.setItem("kt-rt-ex", "1"); }catch(e){} });
-  let mx = SW / 2, my = SH / 2; await pg.mouse.move(mx, my);
+  let mx = VW / 2, my = VH / 2; await pg.mouse.move(mx, my);
   const espera = ms => pg.waitForTimeout(ms);
   const mover = async (x, y) => { const n = 28, x0 = mx, y0 = my; for (let k = 1; k <= n; k++){ const e = k / n, q = e < .5 ? 2 * e * e : 1 - Math.pow(-2 * e + 2, 2) / 2; await pg.mouse.move(x0 + (x - x0) * q, y0 + (y - y0) * q); await espera(14); } mx = x; my = y; };
   const achar = async alvo => { try{ const l = typeof alvo === "string" ? pg.locator(alvo).first() : alvo; if (!(await l.count())) return null; await l.evaluate(el => el.scrollIntoView({behavior:"smooth", block:"center"})); await espera(650); return l; }catch(e){ return null; } };
@@ -113,7 +115,7 @@ const CURSOR = () => { const ini = () => { if (document.getElementById("__cur"))
   ff.stdin.end(); await fimFF; await b.close();
   /* junta: quadro + sistema gravado (a partir do início do roteiro) + trilha (+ voz) + legenda */
   const final = path.join(OUT, vozes ? "Kim_treinamento.mp4" : "Kim_treinamento_sem_voz.mp4"), srt = path.join(OUT, "Kim_treinamento.srt");
-  const fc = `[1:v]trim=start=${off.toFixed(3)},setpts=PTS-STARTPTS,fps=25,scale=${SW}:${SH}[s];[0:v]fps=25[q];[q][s]overlay=0:0:shortest=0:eof_action=repeat[v];` + (vozWav ? "[2:a][3:a]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]" : "[2:a]anull[a]");
+  const fc = `[1:v]trim=start=${off.toFixed(3)},setpts=PTS-STARTPTS,fps=25,scale=${SW}:${SH}:flags=lanczos[s];[0:v]fps=25[q];[q][s]overlay=0:0:shortest=0:eof_action=repeat[v];` + (vozWav ? "[2:a][3:a]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.95[a]" : "[2:a]anull[a]");
   const args = ["-y", "-i", quadro, "-i", vid, "-i", trilha, ...(vozWav ? ["-i", vozWav] : []), "-i", srt, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-map", `${vozWav ? 4 : 3}:s`,
     "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-c:s", "mov_text", "-metadata:s:s:0", "language=por", "-t", String(tot), "-movflags", "+faststart", final];
   console.log("Juntando tudo…"); await run("ffmpeg", args);
