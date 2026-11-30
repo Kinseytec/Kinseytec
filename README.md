@@ -12,6 +12,7 @@ kinseytec-plataforma/
 ├── produtos/
 │   ├── cadeias/segmentos/       Cacau, Soja, Açaí, Gado, Café, Cobre e Metal
 │   ├── ma/                      M&A · Kinsey Capital (segmento capital)
+│   ├── collections/             Kinsey Collections · recuperação de créditos
 │   └── fraudes/                 Fraudes e Investigações (em preparação)
 ├── ferramentas/
 │   ├── construir.py             gera qualquer sistema: núcleo + segmento

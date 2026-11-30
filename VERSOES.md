@@ -1,5 +1,15 @@
 # Registro de versões
 
+## v4.0 — 2026-11-30 · Kinsey Collections: sistema de recuperação de créditos
+- Novo produto `produtos/collections/segmentos/kinsey/` (projeto Firebase provisório `kinsey-collections`), com a marca Kinsey Collections (logotipos oficiais do branding book, navy e azul predominantes, amarelo-ouro nos destaques). N1 credores (FIDCs, securitizadoras, empresas), N2 canais e parceiros, N3 devedores.
+- Recuperação: painel com metas da política, carteiras com faixa de êxito (4.2), justificativa e aprovação fora da faixa (4.3), meta inicial obrigatória (4.4); importação de títulos com filtro (PJ a partir de R$ 500 mil; PF só a partir de R$ 1 milhão); régua de cobrança com histórico e próxima ação; recuperações e êxito recebido.
+- Cálculos: correção (IPCA, INPC, IGP-M, IPCA-E, IPCA-15, Selic, CDI, Tabela Prática do TJSP), juros contratuais simples ou compostos e juros legais (Lei 14.905/2024, taxa legal do BCB), multa, honorários, pagamentos parciais (CC art. 354); índices do Banco Central embutidos e atualizáveis pela API; Excel com memória e modelo editável com fórmulas.
+- Leitura de contratos (cláusulas de cobrança, via executiva/monitória/cobrança/RJ, prescrição, cessão, consignação) e de processos (CNJ, fase, eventos, prazos da Lei 11.101, prescrição intercorrente, o que falta à advogada, e-mails à advogada e ao credor).
+- Comunicações com valores atualizados e assinatura da Kinsey Collections e da advogada responsável: e-mails, proposta de acordo, notificação extrajudicial e termo de acordo em Word, relatório ao credor; conferência de expressões vedadas (CDC, art. 42).
+- Comercial: prospecção com importação de listas e filtros, indicações pelos dados abertos da CVM (cadastro de FIDCs e informe mensal com vencidos/inadimplidos) e associações setoriais; proposta no padrão Kinsey (PDF em paisagem) pré-preenchida, com fases, escada de êxito sobre a meta e fase judicial com honorários advocatícios à parte; painel de normas de FIDC (CVM 175 e alterações até a CVM 247/2026, CMN 5.343/2026).
+- Remuneração conforme o Anexo I: base líquida de 16%, 75/25, 10/5/10 p.p., regra sem subordinado, piso da responsável técnica, SDR, prêmio por superação, originação pelo jurídico, exigibilidade e data de pagamento; Fundo da área com simulação dos pesos; projeção de metas; parâmetros editáveis pelo gestor.
+- Núcleo: coleção `cobranca` (regras do Firestore e isolamento por cliente) e PDF com tamanho de página configurável (KTPdf).
+
 ## v3.38 — 2026-11-29 · ESG: dupla materialidade, clima (IFRS S2) e prontidão regulatória
 - Dupla materialidade com as duas lentes: impacto (GRI 3) e financeira (IFRS S1), horizonte típico do efeito (curto, médio, longo prazo) e validação do analista por tema (material ou não, com justificativa obrigatória, autor e data). Clima sempre avaliado: se não for material, o sistema pede a justificativa (IFRS S2).
 - Riscos e oportunidades climáticos (IFRS S2): físicos (agudos e crônicos) e de transição (política e legal, mercado, reputação, mercado de capitais), pelo endereço, setor, red flags e práticas; oportunidades de eficiência e mercado.

@@ -1,0 +1,438 @@
+{
+ "name": "Kinsey Collections",
+ "file": "Collections",
+ "projeto": "kinsey-collections",
+ "forbid": "cacau",
+ "pt": [
+  [
+   "Texto em avaliação.</b> Minuta-base de NDA e termo LGPD",
+   "Termo de confidencialidade e LGPD Kinsey Collections.</b> Modelo provisório"
+  ],
+  [
+   "Resumo: a Kinsey BR mantém sigilo, usa os dados só na diligência e repassa os resultados ao cliente contratante. Dados pessoais tratados conforme a LGPD, com direitos do titular garantidos.",
+   "Resumo: as informações sobre carteiras, devedores e acordos são confidenciais e usadas só para a recuperação dos créditos contratados, com cobrança ética. Dados pessoais tratados conforme a LGPD, com direitos do titular garantidos."
+  ],
+  [
+   "Li e concordo com a confidencialidade e o repasse das informações ao cliente contratante.",
+   "Li e concordo com o termo de confidencialidade e LGPD da Kinsey Collections."
+  ],
+  [
+   "if (s.nivel===\"N3\" && !s.car) add(",
+   "if (false) add("
+  ],
+  [
+   "if (fotos < 3) add(",
+   "if (false) add("
+  ],
+  [
+   "fornece a ${esc(par.nome)}",
+   "deve a ${esc(par.nome)}"
+  ],
+  [
+   "\" · fornece ao cliente\"",
+   "\" · cliente Kinsey Collections\""
+  ],
+  [
+   "Investigação das traders",
+   "Investigação das empresas"
+  ],
+  [
+   ")} traders na base",
+   ")} credores na base"
+  ],
+  [
+   "traders na base",
+   "credores na base"
+  ],
+  [
+   "Endereço do local de extração (propriedade de origem)",
+   "Endereço da sede"
+  ],
+  [
+   "Traders que vendem ao cliente contratante (N1), seus fornecedores (N2) e os produtores na origem (N3).",
+   "Credores e clientes (N1), canais e parceiros (N2) e devedores (N3)."
+  ],
+  [
+   "Trader (vende ao cliente contratante)",
+   "Credor (FIDC, securitizadora ou empresa com carteira)"
+  ],
+  [
+   "Fornecedor de trader",
+   "Canal ou parceiro (inclui a Kinsey Collections)"
+  ],
+  [
+   "\"Produtor rural\"]",
+   "\"Devedor\"]"
+  ],
+  [
+   "(trader, fornecedor ou produtor)",
+   "(credor, canal ou devedor)"
+  ],
+  [
+   "N1 trader · N2 fornecedor da trader · N3 produtor",
+   "N1 credor · N2 canal · N3 devedor"
+  ],
+  [
+   "l===\"N1\"?\"Traders\":l===\"N2\"?\"Fornecedores\":\"Produtores\"",
+   "l===\"N1\"?\"Credores\":l===\"N2\"?\"Canais e parceiros\":\"Devedores\""
+  ],
+  [
+   "N1 · Traders",
+   "N1 · Credores"
+  ],
+  [
+   "N2 · Fornecedores",
+   "N2 · Canais e parceiros"
+  ],
+  [
+   "N3 · Produtores",
+   "N3 · Devedores"
+  ],
+  [
+   "Ex.: Trader Xingu Ltda",
+   "Ex.: FIDC Multissetorial"
+  ],
+  [
+   "s.uf===\"PA\")} no Pará",
+   "s.uf===\"SP\")} em São Paulo"
+  ],
+  [
+   " no Pará ·",
+   " em São Paulo ·"
+  ],
+  [
+   "\">Nº do CAR</label>",
+   "\">Nº da licença ou alvará</label>"
+  ],
+  [
+   "`<dt>CAR</dt>",
+   "`<dt>Licença / alvará</dt>"
+  ],
+  [
+   "Área plantada com cacau (ha)",
+   "Área das unidades (ha)"
+  ],
+  [
+   "Área de cacau",
+   "Área das unidades"
+  ],
+  [
+   "Volume vendido comparado com área de cacau (CAR) × produtividade de referência em ${esc(s.uf||\"—\")}: ${ref} kg/ha (valor inicial, a calibrar com o cliente).",
+   "Indicador não usado em Collections."
+  ],
+  [
+   "Volume anual (t de cacau)",
+   "Saldo em aberto (R$ mil)"
+  ],
+  [
+   "Endereço de extração",
+   "Endereço da sede"
+  ],
+  [
+   "extração (propriedade de origem)",
+   "sede"
+  ],
+  [
+   "Aprovação remota de contratos",
+   "Validação de contratos e acordos"
+  ],
+  [
+   "Contratos entre traders e fornecedores enviados pelo campo. O Jurídico revisa as cláusulas e emite o parecer daqui mesmo.",
+   "LOI, SPA, acordos de investimento e de sócios e mandatos. O sistema lê cada documento e aponta as fragilidades; o advogado só valida, valida com ressalva ou não valida. O parecer final fica na aba Parecer do advogado."
+  ],
+  [
+   "[\"Compra e venda de cacau\",\"Fornecimento contínuo\",\"Armazenagem\",\"Parceria / meação\",\"Prestação de serviço\",\"Outro\"]",
+   "[\"Carta de intenções (LOI)\",\"Compra e venda de participação (SPA)\",\"Acordo de investimento\",\"Acordo de sócios\",\"Mandato de assessoria\",\"NDA\",\"Acordo de originação\",\"Outro\"]"
+  ],
+  [
+   "<label for=\"c-vol\">Volume (t)",
+   "<label for=\"c-vol\">Valor (R$ mil)"
+  ],
+  [
+   "<label for=\"c-pr\">Preço (R$ por arroba)",
+   "<label for=\"c-pr\">Taxa de êxito (%)"
+  ],
+  [
+   "fmt(num(k.volume),1)+\" t\"",
+   "\"R$ \"+fmt(num(k.volume),1)+\" mil\""
+  ],
+  [
+   "Fornecedor que apresenta o contrato",
+   "Empresa do contrato"
+  ],
+  [
+   "Enviar contrato comercial",
+   "Enviar contrato ou acordo"
+  ],
+  [
+   "enviá-la às traders",
+   "usá-la com credores, canais e devedores"
+  ],
+  [
+   "O Jurídico da Kinsey BR",
+   "A responsável técnica da Kinsey Collections"
+  ],
+  [
+   "<label for=\"px-${k}\">${l} (R$/@)",
+   "<label for=\"px-${k}\">${l}"
+  ],
+  [
+   "<h2>Cotações do cacau</h2>",
+   "<h2>Indicadores de mercado</h2>"
+  ],
+  [
+   "Brasil · em evidência",
+   "Brasil · indicadores"
+  ],
+  [
+   "Cotações do cacau",
+   "Indicadores de mercado"
+  ],
+  [
+   "Cotação de referência do cacau",
+   "Indicador de referência"
+  ],
+  [
+   "KinseyTec – Cacau",
+   "Kinsey Collections"
+  ],
+  [
+   "KINSEYTEC – CACAU",
+   "KINSEY COLLECTIONS"
+  ],
+  [
+   "KinseyTec_Cacau",
+   "KinseyTec_Collections"
+  ],
+  [
+   "kinseytec-cacau",
+   "kinsey-collections"
+  ],
+  [
+   "KinseyTec Cacau",
+   "Kinsey Collections"
+  ],
+  [
+   "Kinsey<span>Tec</span> <em class=\"sys\">– Cacau</em>",
+   "Kinsey <span>Collections</span>"
+  ],
+  [
+   "<small>Origem e risco</small>",
+   "<small>Recuperação de Créditos / Direitos Creditórios</small>"
+  ],
+  [
+   "– Cacau",
+   "· Collections"
+  ],
+  [
+   "R$ por arroba (15 kg)",
+   "valor"
+  ],
+  [
+   "por arroba",
+   ""
+  ],
+  [
+   "R$/@",
+   "R$"
+  ],
+  [
+   "/@",
+   ""
+  ],
+  [
+   "arroba",
+   "unidade"
+  ],
+  [
+   "Cacau<span",
+   "Mercado<span"
+  ],
+  [
+   "Cacau Brasil",
+   "Mercado"
+  ],
+  [
+   "da cadeia do cacau",
+   "das carteiras de crédito"
+  ],
+  [
+   "cadeia de cacau",
+   "carteiras de crédito"
+  ],
+  [
+   "do cacau",
+   "de Collections"
+  ],
+  [
+   "de cacau",
+   "de Collections"
+  ],
+  [
+   "o cacau",
+   "a recuperação de créditos"
+  ],
+  [
+   "cacau",
+   "Collections"
+  ],
+  [
+   "Cacau",
+   "Collections"
+  ],
+  [
+   "Cocoa",
+   "Collections"
+  ],
+  [
+   "cocoa",
+   "Collections"
+  ],
+  [
+   "Importar traders (N1)",
+   "Importar credores (N1)"
+  ],
+  [
+   "Importar traders",
+   "Importar credores"
+  ],
+  [
+   "Base de traders do cliente",
+   "Base de credores"
+  ],
+  [
+   "Comece pelas traders N1 da base do cliente",
+   "Comece pelos credores N1"
+  ],
+  [
+   "Contratos entre traders e fornecedores",
+   "Contratos e acordos"
+  ],
+  [
+   "cadastre traders (N1), fornecedores (N2) e produtores (N3)",
+   "cadastre credores (N1), canais e parceiros (N2) e devedores (N3)"
+  ],
+  [
+   "${s.nivel===\"N1\" ? \"da trader\" : \"do fornecedor\"}",
+   "${s.nivel===\"N1\" ? \"do credor\" : s.nivel===\"N2\" ? \"do canal\" : \"do devedor\"}"
+  ],
+  [
+   "Trader Exemplo Ltda;Medicilândia;PA;1200",
+   "Credor Exemplo Ltda;São Paulo;SP;100"
+  ],
+  [
+   "${n} trader(s) importada(s)",
+   "${n} credor(es) importado(s)"
+  ],
+  [
+   "tipo:\"Trader\", parentId:\"\"",
+   "tipo:\"FIDC\", parentId:\"\""
+  ],
+  [
+   "primeira trader de alto risco",
+   "primeiro credor"
+  ]
+ ],
+ "en": [
+  [
+   "Trader investigation",
+   "Company investigation"
+  ],
+  [
+   "traders in the base",
+   "creditors in the base"
+  ],
+  [
+   "Traders selling to the contracting client (N1), their suppliers (N2) and the producers at origin (N3).",
+   "Creditors and clients (N1), channels and partners (N2) and debtors (N3)."
+  ],
+  [
+   "N1 trader · N2 supplier to the trader · N3 producer",
+   "N1 creditor · N2 channel · N3 debtor"
+  ],
+  [
+   "N1 · Traders",
+   "N1 · Creditors"
+  ],
+  [
+   "N2 · Suppliers",
+   "N2 · Channels"
+  ],
+  [
+   "N3 · Producers",
+   "N3 · Debtors"
+  ],
+  [
+   "in Pará",
+   "in São Paulo"
+  ],
+  [
+   "KinseyTec – Cacau",
+   "Kinsey Collections"
+  ],
+  [
+   "KINSEYTEC – CACAU",
+   "KINSEY COLLECTIONS"
+  ],
+  [
+   "per arroba (15 kg)",
+   ""
+  ],
+  [
+   "arroba (15 kg)",
+   "unit"
+  ],
+  [
+   "/@",
+   ""
+  ],
+  [
+   "arroba",
+   "unit"
+  ],
+  [
+   "Cocoa quotes",
+   "Market indicators"
+  ],
+  [
+   "Cocoa",
+   "Collections"
+  ],
+  [
+   "cocoa",
+   "Collections"
+  ],
+  [
+   "Cacau",
+   "Collections"
+  ],
+  [
+   "cacau",
+   "Collections"
+  ],
+  [
+   "Import traders (N1)",
+   "Import creditors (N1)"
+  ],
+  [
+   "Import traders",
+   "Import creditors"
+  ],
+  [
+   "Client trader base",
+   "Creditor base"
+  ],
+  [
+   "Contracts between traders and suppliers",
+   "Contracts and settlements"
+  ],
+  [
+   "register traders (N1), suppliers (N2) and producers (N3)",
+   "register creditors (N1), channels and partners (N2) and debtors (N3)"
+  ],
+  [
+   "sending it to traders",
+   "using it with creditors, channels and debtors"
+  ]
+ ]
+}

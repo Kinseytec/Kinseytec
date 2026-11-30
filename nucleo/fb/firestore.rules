@@ -94,6 +94,12 @@ service cloud.firestore {
       allow create: if doCliente(cliDe(request.resource.data));
       allow update: if doCliente(cliDe(resource.data)) && (isAdmin() || cliDe(request.resource.data) == cliDe(resource.data));
     }
+    // carteiras de cobrança, títulos, acordos e recebimentos (Kinsey Collections), por cliente
+    match /cobranca/{id} {
+      allow read, delete: if doCliente(cliDe(resource.data));
+      allow create: if doCliente(cliDe(request.resource.data));
+      allow update: if doCliente(cliDe(resource.data)) && (isAdmin() || cliDe(request.resource.data) == cliDe(resource.data));
+    }
     // frequência de uso: cada pessoa só soma os próprios minutos; só os administradores (sócios) leem
     match /presenca/{id} {
       allow read: if isAdmin();

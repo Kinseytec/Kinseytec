@@ -69,8 +69,8 @@ const rptMot = (r, n=3) => r.reasons.slice().sort((a,b) => b.pts - a.pts).slice(
 const RPT_SC = {Alta:[198,40,40], "Média":[178,106,0], Baixa:[46,125,50]}, RPT_LV = {alto:"Alto", medio:"Médio", baixo:"Baixo", pend:"Em avaliação"};
 
 /* ---------- gerador de PDF (Helvetica, WinAnsi) ---------- */
-function KTPdf(){
-  const W = 595.28, H = 841.89, M = 44, CW = W - 2*M, pages = []; let ops = null, y = 0;
+function KTPdf(o = {}){
+  const W = o.W || 595.28, H = o.H || 841.89, M = o.M || 44, CW = W - 2*M, pages = []; let ops = null, y = 0;
   const CP = {"€":128,"‚":130,"„":132,"…":133,"‘":145,"’":146,"“":147,"”":148,"•":149,"–":150,"—":151,"™":153}, RP = {"→":"->","←":"<-","≥":">=","≤":"<=","✓":"v","↗":"","●":"•","■":"•","◆":"•"," ":" "};
   const enc = s => { let o = ""; for (const ch of String(s ?? "")){ if (RP[ch] != null){ o += enc(RP[ch]); continue; } let c = CP[ch] || ch.codePointAt(0); if (!CP[ch] && (c > 255 || (c >= 127 && c < 160))) c = 63; if (c < 32) c = 32; o += String.fromCharCode(c); } return o; };
   const wid = (s, sz, b) => { const t = RPT_W[b ? "b" : "n"]; let w = 0; for (const ch of enc(s)){ const c = ch.charCodeAt(0); w += t[c - 32] || 556; } return w * sz / 1000; };
