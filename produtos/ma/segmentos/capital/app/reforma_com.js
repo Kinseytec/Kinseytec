@@ -209,7 +209,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     if (ft === "split" && window.KT_RTSP) KT_RTSP.bind(f, x, patch => salvarEmp(x, patch));
     $("#rt-diag", f).onclick = () => R_.pdf(x.e).catch(e => { console.error(e); toast("Não foi possível gerar"); });
     $("#rt-dossie", f).onclick = () => RD.pdf(x).catch(e => { console.error(e); toast("Não foi possível gerar o dossiê"); });
-    $("#rt-prop", f).onclick = () => proposta(x);
+    $("#rt-prop", f).onclick = () => window.KT_RTPROP ? KT_RTPROP.abrirPara(x) : proposta(x);
     $$("[data-rt-rel]", f).forEach(b => b.onclick = () => { const k = b.dataset.rtRel, sp = {"rt-sp-pdf":"pdf", "rt-sp-xlsx":"xlsx", "rt-sp-pptx":"pptx"}[k];
       if (sp){ if (!window.KT_RTGIRO) return; b.disabled = true; Promise.resolve(KT_RTGIRO[sp](x)).catch(er => { console.error(er); toast("Não foi possível gerar"); }).finally(() => b.disabled = false); return; }
       $("#" + k, f)?.click(); });

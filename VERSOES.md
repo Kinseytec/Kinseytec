@@ -1,5 +1,14 @@
 # Registro de versões
 
+## v3.53 — 2026-11-30 · Reforma Tributária: gerador de propostas no modelo Kinsey BR e dúvidas do split payment
+- Nova aba "Propostas" (a última): escolhe a empresa do cadastro (nome, CNPJ, segmento, receita, Zona Franca e contato preenchidos), perguntas (porte, segmentos, unidades, Zona Franca, valor-hora, meses de monitoramento) e serviços com preços separados: diagnóstico e impactos até 2033 (contratação inicial), split payment e capital de giro, monitoramento mensal e imersão executiva.
+- Preço pelo porte: horas por serviço × valor-hora, +12% por segmento adicional, +8% por unidade adicional, +20% (ZFM) ou +30% (ZFM e restante do país), arredondado a R$ 500; horas e valores editáveis na proposta; tabela de horas, valor-hora, acréscimos, prefixo e próximo número na configuração (só sócio altera).
+- Proposta em PDF (16:9) e PowerPoint no layout do modelo Kinsey BR: capa e divisórias com as imagens da marca, carta, contexto com os números da pré-modelagem, escopo, documentos, base normativa, entregáveis, metodologia, cronograma, honorários, despesas acessórias, termo de aceite com resumo das condições, termos e condições gerais (43 cláusulas), equipe e apresentação institucional.
+- Numeração controlada (ex.: CP SC 1186-2026) e registro das propostas emitidas (data, empresa, serviços, total, consultor, situação), com reabertura para nova emissão (revisão).
+- Na ficha, "Proposta de trabalho" abre o gerador com a empresa escolhida. PowerPoint passa a aceitar imagens; PDF aceita página em paisagem.
+- Split payment: dúvidas frequentes (como o banco identifica pela nota ligada ao pagamento, grupo, mútuo e aporte, intermediação e valores de terceiros, retenção a mais, conciliação e compensação, cancelamentos, varejo) e exemplo de empresa fictícia de intermediação (agência de viagens) com o mês de recebimentos e a apuração; também no relatório de split e nas respostas da Kim.
+- Testado: proposta de exemplo em PDF e PowerPoint (aberta no LibreOffice), registro e numeração, celular (390 px).
+
 ## v3.52 — 2026-11-30 · Reforma Tributária: vídeo único da Kim (MP4) e tutorial da voz original
 - Quadro do vídeo com a Kim à direita e o conteúdo à esquerda.
 - Vídeo num arquivo único (MP4 1280×720, H.264 + AAC): slides, legenda na tela e em faixa .srt selecionável, trilha em estilo ópera que abaixa nas falas e a voz da Kim. Montagem pela ferramenta ferramentas/video_kim.js (Chromium + ffmpeg) ou no sistema publicado.
