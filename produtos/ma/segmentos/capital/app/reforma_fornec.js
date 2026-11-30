@@ -43,7 +43,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
     const t = String(v || "").trim(); let m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if (m) return new Date(Date.UTC(+m[3] < 100 ? 2000 + +m[3] : +m[3], +m[2] - 1, +m[1]));
     m = t.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
   async function linhas(f, buf){ buf = buf || await f.arrayBuffer(); if (/\.xlsx$|\.xlsm$/i.test(f.name)) return (await IMP.lerXLSX(buf)).map(r => Array.from(r || [], c => c ?? ""));
-    let t = new TextDecoder("utf-8").decode(buf); if (/�/.test(t)) t = new TextDecoder("latin1").decode(buf); const L = t.split(/\r?\n/).filter(l => l.trim()), amostra = L.slice(0, 20).join("\n");
+    let t = new TextDecoder("utf-8").decode(buf); if (t.includes(String.fromCharCode(65533))) t = new TextDecoder("latin1").decode(buf); const L = t.split(/\r?\n/).filter(l => l.trim()), amostra = L.slice(0, 20).join("\n");
     const sep = (amostra.match(/;/g) || []).length > 3 ? ";" : (amostra.match(/\t/g) || []).length > 3 ? "\t" : (amostra.match(/\|/g) || []).length > 3 ? "|" : ",";
     return L.map(l => { const o = []; let q = false, c = ""; for (const ch of l){ if (ch === '"') q = !q; else if (ch === sep && !q){ o.push(c.trim()); c = ""; } else c += ch; } o.push(c.trim()); return o; }); }
   const COL = {cnpj:/cnpj|cpf|documento|^doc\b|inscri/i, nome:/fornecedor|raz[aã]o|^nome|favorecido|benefici|emitente|prestador|participante/i, valor:/^valor|vl\.? ?(total|pago|l[ií]q)|total|montante|compras|pago/i, data:/^data|dt\.?|emiss|pagamento|compet|lan[cç]amento|vencimento/i, contrato:/contrato|tipo de (contrato|fornec)|modalidade/i, desc:/hist[oó]rico|descri|produto|servi[cç]o|natureza|categoria/i};
