@@ -1,28 +1,33 @@
-name: Publicar KinseyTec M&A
+name: Publicar KinseyTec
 
 # Como funciona:
 # - Cada versão enviada ao repositório é montada e testada (job "testar"). Não vai ao ar sozinha.
-# - Vai ao ar quando aprovada: a aprovação na conversa de desenvolvimento dispara este fluxo ("Run workflow"),
-#   ou quando a versão entra na branch main, ou quando a mensagem da versão contém [publicar].
-# - Voltar a uma versão anterior: "Run workflow" informando a versão (ex.: v3.31). O banco e os arquivos não mudam.
+# - Vai ao ar quando há ordem de publicar:
+#     a) a mensagem da versão contém [publicar]  -> publica o(s) sistema(s) da variável PUBLICAR_SISTEMAS (padrão: reforma/tributario)
+#        [publicar todos] publica todos; [publicar ma] publica só o M&A; [publicar reforma] só a Reforma;
+#     b) botão "Run workflow" em GitHub > Actions > Publicar KinseyTec (escolhe sistema e, se quiser, a versão);
+#     c) a versão entra na branch main.
+# - Voltar a uma versão anterior: "Run workflow" informando a versão (ex.: v3.59). O banco e os arquivos não mudam.
+# - Aprovação opcional: em Settings > Environments > producao, marque "Required reviewers" para exigir um clique de aprovação.
 # Login no Google Cloud sem chave guardada (Workload Identity Federation): veja ferramentas/configurar_publicacao_automatica.sh
 on:
   push:
-    branches: [main, "claude/affectionate-ride-h3apqa"]
+    branches: [main, "claude/**"]
     paths:
       - "nucleo/**"
       - "produtos/**"
       - "ferramentas/construir.py"
+      - "ferramentas/publicar_ci.sh"
   workflow_dispatch:
     inputs:
       versao:
-        description: 'Versão a publicar (ex.: v3.31). Em branco: a versão mais recente'
+        description: 'Versão a publicar (ex.: v3.59). Em branco: a versão mais recente'
         required: false
         default: ""
       sistemas:
-        description: 'Sistema a publicar (produto/segmento)'
+        description: 'Sistema a publicar: reforma/tributario, ma/capital, os dois separados por espaço, ou todos'
         required: true
-        default: "ma/capital"
+        default: "reforma/tributario"
 
 permissions:
   contents: read
@@ -40,14 +45,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
       - run: pip install pillow
-      - name: Construir o M&A (confere se nada quebrou)
-        run: python3 ferramentas/construir.py ma capital
+      - name: Construir a Reforma Tributária e o M&A (confere se nada quebrou)
+        run: python3 ferramentas/construir.py reforma tributario && python3 ferramentas/construir.py ma capital
 
   publicar:
     needs: testar
     # publica quando aprovado (Run workflow), na main, ou com [publicar] na mensagem da versão
-    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[publicar]') }}
+    if: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main' || contains(github.event.head_commit.message, '[publicar') }}
     runs-on: ubuntu-latest
+    environment: producao
     steps:
       - name: Configuração única feita?
         if: ${{ vars.GCP_WIF_PROVIDER == '' || vars.GCP_SERVICE_ACCOUNT == '' }}
@@ -63,7 +69,7 @@ jobs:
           VERSAO: ${{ github.event.inputs.versao }}
         run: |
           V="$(echo "$VERSAO" | tr -cd 'v0-9.')"
-          SHA=$(git log --format=%H --grep="^${V}:" -1)
+          SHA=$(git log --format=%H -E --grep="^${V}[: ]" -1)
           [ -z "$SHA" ] && { echo "::error::Versão $V não encontrada no histórico."; exit 1; }
           echo "Publicando a versão $V ($SHA)"; cp ferramentas/publicar_ci.sh /tmp/publicar_ci.sh
           git checkout -q "$SHA" && cp /tmp/publicar_ci.sh ferramentas/publicar_ci.sh
@@ -83,5 +89,6 @@ jobs:
       - name: Construir, fazer o backup, publicar e conferir
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
         env:
-          ESCOLHA: ${{ github.event.inputs.sistemas || 'ma/capital' }}
+          ESCOLHA: ${{ github.event.inputs.sistemas || (contains(github.event.head_commit.message, '[publicar todos]') && 'todos') || (contains(github.event.head_commit.message, '[publicar ma]') && 'ma/capital') || (contains(github.event.head_commit.message, '[publicar reforma]') && 'reforma/tributario') || vars.PUBLICAR_SISTEMAS || 'reforma/tributario' }}
+          PROJETOS: ${{ vars.PROJETOS }}
         run: bash ferramentas/publicar_ci.sh

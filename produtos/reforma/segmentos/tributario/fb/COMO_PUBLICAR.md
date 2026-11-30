@@ -43,3 +43,5 @@ npx -y firebase-tools@13 deploy --project kinseytec-reforma --only functions
 
 ## Atualizar no futuro
 Envie o novo zip e repita a Parte B. Os dados não são apagados por uma atualização.
+
+**Melhor:** configure a publicação automática uma vez (arquivo `PUBLICACAO_AUTOMATICA.md` na raiz do repositório). Depois disso, cada ordem de publicar vai ao ar sozinha pelo GitHub Actions, com backup antes.

@@ -16,7 +16,10 @@ RES="## Publicação KinseyTec\n\n| Sistema | Endereço | Publicação | Site | 
 for X in $LISTA; do
   PRODUTO=${X%%/*}; SEG=${X##*/}; CFG="produtos/$PRODUTO/segmentos/$SEG/seg.json"
   [ -f "$CFG" ] || { RES+="| $X | — | ✘ segmento não encontrado | | |\n"; FALHA=1; continue; }
-  P=$(python3 -c "import json;print(json.load(open('$CFG'))['projeto'])"); N=$(python3 -c "import json;print(json.load(open('$CFG'))['name'])")
+  P=$(python3 -c "import json;print(json.load(open('$CFG'))['projeto'])")
+  # ID real do projeto no Firebase, se diferente do seg.json (variável PROJETOS: "reforma/tributario=kinseytec-reforma-a1b2c ma/capital=...")
+  for PR in ${PROJETOS:-}; do [ "${PR%%=*}" = "$X" ] && P="${PR#*=}"; done
+  N=$(python3 -c "import json;print(json.load(open('$CFG'))['name'])")
   echo "::group::$N → $P"
   OK="✔"
   python3 ferramentas/construir.py "$PRODUTO" "$SEG" || { RES+="| $N | — | ✘ falha ao construir | | |\n"; FALHA=1; echo "::endgroup::"; continue; }
