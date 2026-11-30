@@ -140,7 +140,7 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     let modAnt = C[0].m, nMod = 0;
     C.slice(1).forEach((sl, i) => {
       if (sl.m !== modAnt && !/^(Abertura|Encerramento)$/.test(sl.m)){ modAnt = sl.m; nMod++; const s = novo(NAVY); add(s, R(0, 0, 781, 720, NAVY), IM(781, 0, 499, 720, nMod % 2 ? "sec1" : "sec2"), T(80, 270, 640, (sl.m.match(/^(\d+)\./) || [])[1] ? `MÓDULO ${sl.m.match(/^(\d+)\./)[1]}` : "", {sz:18, b:true, c:CLARO}), T(80, 310, 640, sl.m.replace(/^\d+\.\s*/, ""), {sz:38, b:true, c:"FFFFFF"}), IM(60, 640, 170, 170 * 257 / 1000, "branco")); }
-      const s = novo(); add(s, R(0, 0, 1280, 76, NAVY), T(40, 22, 1120, sl.t, {sz:26, b:true, c:"FFFFFF"}), IM(1210, 14, 48, 48 * 155 / 161, "icone"), T(40, 92, 900, sl.m, {sz:14, b:true, c:AZUL}));
+      const s = novo(); s.key = sl.t; add(s, R(0, 0, 1280, 76, NAVY), T(40, 22, 1120, sl.t, {sz:26, b:true, c:"FFFFFF"}), IM(1210, 14, 48, 48 * 155 / 161, "icone"), T(40, 92, 900, sl.m, {sz:14, b:true, c:AZUL}));
       const larg = sl.vis || sl.ex ? 560 : 1120; let y = 140; sl.b.forEach(b => { const e = T(84, y, larg, b, {sz:sl.ex ? 19 : sl.vis ? 20 : 24}); add(s, R(48, y + 9, 14, 14, AZUL), e); y += e.h + (sl.vis || sl.ex ? 16 : 22); });
       if (sl.vis) visual(s, sl.vis, add, T, R); if (sl.ex) exemplo(s, sl.ex, add, T, R, y);
       if (sl.l) add(s, R(40, 600, 1200, 1, "D5DCE6"), T(40, 610, 1200, `Base legal: ${sl.l}`, {sz:13, c:CINZA}));
@@ -164,13 +164,32 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
 
   /* ---------- quadro do vídeo (1920 × 1080): slide à esquerda, Kim à direita, legenda embaixo ---------- */
   function wrap(ctx, t, mw){ const o = []; let l = ""; String(t).split(" ").forEach(w => { const x = l ? l + " " + w : w; if (ctx.measureText(x).width > mw && l){ o.push(l); l = w; } else l = x; }); if (l) o.push(l); return o; }
-  function quadro(ctx, i, leg, prog, fala, tt){ const C = noVideo(), sl = C[i] || C[0], t = tt != null ? tt : performance.now() / 1000, W = 1920, H = 1080, SX = 1440, SY = 810;
+  /* slides do curso desenhados no vídeo, com imagens; cache por conteúdo */
+  let CACHE = null; const IMGV = {};
+  const imgV = k => { if (IMGV[k]) return IMGV[k].complete ? IMGV[k] : null; const Lg = k === "branco" || k === "navy" ? window.KT_LOGO?.[k] : window.KT_FOTOS?.[k]; if (!Lg) return null; const im = new Image(); im.src = "data:image/jpeg;base64," + Lg.b64; IMGV[k] = im; return null; };
+  const slidesVideo = () => { const chave = JSON.stringify(conteudo().map(z => z.t)) + revTxt(); if (CACHE && CACHE.chave === chave) return CACHE; const SL = deck(medidor()), M = {}; SL.forEach(x => { if (x.key && M[x.key] == null) M[x.key] = x; }); CACHE = {chave, M}; return CACHE; };
+  const hex = h => "#" + h;
+  function desenhaSlide(ctx, s, X0, Y0, k){ ctx.save(); ctx.fillStyle = hex(s.bg); ctx.fillRect(X0, Y0, 1280 * k, 720 * k);
+    s.el.forEach(e => { const x = X0 + e.x * k, y = Y0 + e.y * k, w = e.w * k, h = e.h * k;
+      if (e.k === "r"){ ctx.fillStyle = hex(e.f); ctx.fillRect(x, y, w, h); }
+      else if (e.k === "c"){ ctx.fillStyle = hex(e.f); ctx.beginPath(); ctx.arc(x + w / 2, y + h / 2, w / 2, 0, Math.PI * 2); ctx.fill(); }
+      else if (e.k === "a"){ ctx.fillStyle = hex(e.f); ctx.beginPath(); if (w >= h){ ctx.rect(x, y + h * .3, w * .6, h * .4); ctx.moveTo(x + w * .6, y); ctx.lineTo(x + w, y + h / 2); ctx.lineTo(x + w * .6, y + h); } else { ctx.rect(x + w * .3, y, w * .4, h * .6); ctx.moveTo(x, y + h * .6); ctx.lineTo(x + w / 2, y + h); ctx.lineTo(x + w, y + h * .6); } ctx.fill(); }
+      else if (e.k === "i"){ const im = imgV(e.im); if (im) ctx.drawImage(im, x, y, w, h); }
+      else if (e.k === "t"){ ctx.fillStyle = hex(e.c); ctx.font = `${e.b ? 700 : 500} ${e.sz * k}px Arial, Helvetica, sans-serif`; ctx.textAlign = e.al === "ctr" ? "center" : e.al === "r" ? "right" : "left"; const xx = e.al === "ctr" ? x + w / 2 : e.al === "r" ? x + w : x; e.L.forEach((l, q) => ctx.fillText(l, xx, y + (q * e.lh + e.sz * .95) * k)); } });
+    ctx.restore(); }
+  /* alvos do indicador: os tópicos do slide e, depois, os blocos do diagrama ou do exemplo */
+  function alvos(s){ const B = s.el.filter(e => e.k === "t" && e.x >= 80 && e.x <= 90 && e.y >= 130 && e.y < 600), V = s.el.filter(e => (e.k === "c" || (e.k === "r" && e.w > 60 && e.h > 40)) && e.x >= 640 && e.y > 100 && e.y < 600); return [...B, ...V.slice(0, 6)]; }
+  function quadro(ctx, i, leg, prog, fala, tt, fx){ const C = noVideo(), sl = C[i] || C[0], t = tt != null ? tt : performance.now() / 1000, W = 1920, H = 1080, SX = 1440, SY = 810;
     const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#011F4B"); g.addColorStop(1, "#06306b"); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#FFFFFF"; ctx.fillRect(40, 40, SX - 80, SY - 60); ctx.fillStyle = "#011F4B"; ctx.fillRect(40, 40, SX - 80, 96);
-    ctx.font = "700 38px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; const tl = wrap(ctx, sl.t, SX - 180); ctx.fillText(tl[0] + (tl.length > 1 ? "…" : ""), 76, 102);
-    ctx.font = "700 22px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#0473C3"; ctx.fillText(sl.m.toUpperCase(), 76, 180);
-    let y = 240; ctx.font = "500 32px Montserrat, Arial, sans-serif"; sl.b.forEach(b => { const ls = wrap(ctx, b, SX - 260); ctx.fillStyle = "#0473C3"; ctx.fillRect(84, y - 20, 16, 16); ctx.fillStyle = "#1B2433"; ls.forEach((l, k) => ctx.fillText(l, 124, y + k * 42)); y += ls.length * 42 + 26; });
-    if (sl.l){ ctx.font = "500 18px Arial, sans-serif"; ctx.fillStyle = "#5A6578"; ctx.fillText(`Base legal: ${sl.l}`.slice(0, 130), 76, SY - 46); }
+    const k = 1360 / 1280, X0 = 40, Y0 = 34, sd = slidesVideo().M[sl.t];
+    if (sd){ desenhaSlide(ctx, sd, X0, Y0, k);
+      /* indicador: vai ao tópico da fala atual, destaca e "clica" */
+      const A = alvos(sd); if (A.length){ const m = fx?.m || 1, q = Math.min(A.length - 1, Math.floor((fx?.k || 0) * A.length / m)), ant = Math.max(0, Math.min(A.length - 1, Math.floor(((fx?.k || 0) - 1) * A.length / m))), ti = fx?.ti ?? 9;
+        const pos = e => [X0 + (e.x + Math.min(e.w, 60) * .5) * k, Y0 + (e.y + Math.min(e.h, 40) * .5) * k], [x1, y1] = pos(A[ant]), [x2, y2] = pos(A[q]), e2 = Math.min(1, ti / .8), ease = e2 < .5 ? 2 * e2 * e2 : 1 - Math.pow(-2 * e2 + 2, 2) / 2, px = x1 + (x2 - x1) * ease, py = y1 + (y2 - y1) * ease;
+        if (e2 >= 1 && fx){ const a = A[q], pad = 8; ctx.save(); ctx.strokeStyle = "rgba(56,182,255,.95)"; ctx.lineWidth = 4; ctx.shadowColor = "rgba(56,182,255,.8)"; ctx.shadowBlur = 14; ctx.strokeRect(X0 + a.x * k - pad - (a.k === "t" ? 40 : 0), Y0 + a.y * k - pad, (a.k === "t" ? Math.min(a.w, 1180) + 40 : a.w) * k + 2 * pad, a.h * k + 2 * pad); ctx.restore();
+          if (ti < 1.4){ ctx.save(); ctx.strokeStyle = `rgba(56,182,255,${1 - (ti - .8) / .6})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(px, py, 10 + (ti - .8) * 60, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); } }
+        ctx.save(); ctx.translate(px, py); ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#011F4B"; ctx.lineWidth = 2.5; ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26, 15); ctx.lineTo(14, 18); ctx.lineTo(9, 31); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); } }
+    else { ctx.fillStyle = "#FFFFFF"; ctx.fillRect(40, 40, SX - 80, SY - 60); ctx.font = "700 38px Arial"; ctx.fillStyle = "#011F4B"; ctx.fillText(sl.t, 76, 110); }
     const QS = 380, QX = SX + 50, QY = 40, cx = QX + QS / 2; if (window.KT_KIMV?.moldura) KT_KIMV.moldura(ctx, QX, QY, QS, fala, t);
     ctx.textAlign = "center"; ctx.font = "700 28px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.fillText("Kim", cx, QY + QS + 44); ctx.font = "500 16px Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText("assistente Kinsey · reforma tributária", cx, QY + QS + 68);
     for (let k = 0; k < 9; k++){ const a = fala ? (Math.abs(Math.sin(t * (6 + k * .7) + k * 1.3)) * .8 + .2) : .12, hh = 5 + a * 20; ctx.fillStyle = "rgba(124,203,255,.85)"; ctx.fillRect(cx - 72 + k * 17, QY + QS + 96 - hh / 2, 8, hh); }
@@ -191,12 +210,12 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
   /* ---------- assistir no sistema: slides, voz do navegador e trilha baixa ---------- */
   let sess = null, raf = 0, est = {i:0, leg:"", prog:0, fala:false}, TR = null;
   const CV = document.createElement("canvas"); CV.width = 1920; CV.height = 1080; CV.style.cssText = "width:100%;max-width:960px;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line-2);background:#011F4B;display:block";
-  const animar = () => { cancelAnimationFrame(raf); const ctx = CV.getContext("2d"); const loop = () => { quadro(ctx, est.i, est.leg, est.prog, est.fala); if (sess) raf = requestAnimationFrame(loop); }; loop(); };
+  const animar = () => { cancelAnimationFrame(raf); const ctx = CV.getContext("2d"); const loop = () => { quadro(ctx, est.i, est.leg, est.prog, est.fala, null, est.fx ? {...est.fx, ti:performance.now() / 1000 - est.fx.t0} : null); if (sess) raf = requestAnimationFrame(loop); }; loop(); };
   function parar(){ sess = null; est.fala = false; try{ speechSynthesis.cancel(); }catch(e){} TR && TR.parar(); }
   const voz = () => { try{ const V = (speechSynthesis.getVoices() || []).filter(v => /^pt[-_]BR/i.test(v.lang)); return V.find(v => /Francisca|Thalita|Leila|Yara|Luciana|Natural|Online|Google português|Maria/i.test(v.name) && !/Daniel|Ant[oô]nio|Ricardo|Felipe|F[aá]bio|J[uú]lio/i.test(v.name)) || V[0] || null; }catch(e){ return null; } };
   function assistir(de = 0){ parar(); const id = {}; sess = id; const T = tempos(), tot = total(); let i = de; if (!TR && window.KT_KIMV) TR = KT_KIMV.Trilha(); if (TR){ TR.volume(.3); TR.intensidade(.3); TR.tocar(); } est = {i, leg:"", prog:T[i]?.ini / tot || 0, fala:false}; animar();
     const passo = k => { if (sess !== id) return; if (i >= T.length){ est.leg = ""; est.prog = 1; setTimeout(() => sess === id && parar(), 3000); return; } const f = T[i].fs[k]; if (!f){ i++; if (i < T.length){ est.i = i; est.leg = ""; TR && TR.intensidade(.2 + .6 * i / T.length); } setTimeout(() => passo(0), ENTRE * 1000); return; }
-      est.i = i; est.leg = f.f; est.prog = f.i / tot; let foi = false; const fim = () => { if (foi) return; foi = true; est.fala = false; TR && TR.falar(false); setTimeout(() => passo(k + 1), PAUSA * 1000); };
+      est.i = i; est.leg = f.f; est.prog = f.i / tot; est.fx = {k, m:T[i].fs.length, t0:performance.now() / 1000}; let foi = false; const fim = () => { if (foi) return; foi = true; est.fala = false; TR && TR.falar(false); setTimeout(() => passo(k + 1), PAUSA * 1000); };
       let u = null; try{ u = new SpeechSynthesisUtterance(f.f); }catch(e){} est.fala = true; TR && TR.falar(true); if (!u){ setTimeout(fim, f.d * 1000); return; }
       u.lang = "pt-BR"; const v = voz(); if (v) u.voice = v; u.rate = .94; u.pitch = 1.12; u.onend = fim; u.onerror = () => setTimeout(fim, f.d * 1000); setTimeout(fim, f.d * 1600 + 3000); try{ speechSynthesis.speak(u); }catch(e){ setTimeout(fim, f.d * 1000); } };
     setTimeout(() => passo(0), 1200); }
@@ -240,6 +259,8 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     const rv = $("#rtt-rev", h); if (rv) rv.onclick = () => { const n = prompt("O que mudou na legislação ou no treinamento?"); if (n) salvarSlides([...conteudo()], n).then(() => renderView()); };
     const pd = $("#rtt-padrao", h); if (pd) pd.onclick = () => { if (confirm("Voltar ao conteúdo padrão do treinamento? As alterações da equipe saem do treinamento (o registro de revisões continua).")) salvarCfg({treino:{...(doc().treino || {}), slides:[], rev:[{em:hoje(), por:Store.me?.email || "modo local", nota:"Conteúdo padrão restaurado"}, ...revisoes()]}}).then(() => renderView()); }; }
   /* no fim da aba "Curso e vídeo" */
-  const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ if (S.rtTab !== "curso") parar(); _v.apply(this, arguments); if (S.rtTab !== "curso") return; const h = $("#rtab"), tb = h && $(".dd-tabs", h), c = tb && tb.nextElementSibling; if (!c || $("#rtt", c)) return; c.insertAdjacentHTML("beforeend", view()); bind(c); };
+  const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ if (S.rtTab !== "curso") parar(); _v.apply(this, arguments);
+    if ((S.rtTab || "cadastro") === "cadastro"){ const h = $("#rtab"), tb = h && $(".dd-tabs", h), c = tb && tb.nextElementSibling; if (c && !$("#rtt-novo", c)){ c.insertAdjacentHTML("afterbegin", `<div class="card" id="rtt-novo" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-bottom:14px;border-color:var(--glow,#38B6FF)"><img src="${window.KT_KIMR?.foto || ""}" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover"><div style="flex:1;min-width:220px"><b style="font-size:15px">Novo no time? Comece pelo treinamento da reforma</b><div class="sub" style="margin:2px 0 0;font-size:12.5px">${hms(total())} com a Kim explicando slide a slide, com o indicador mostrando cada ponto. Depois, o PowerPoint com os exemplos práticos.</div></div><button type="button" class="btn primary" id="rtt-novo-play">Assistir ao treinamento</button></div>`); $("#rtt-novo-play", c).onclick = () => { S.rtTab = "curso"; typeof go === "function" && window.KT_SO_REFORMA ? go("rt-curso") : renderView(); setTimeout(() => { const el = $("#rtt"); el && el.scrollIntoView({behavior:"smooth"}); assistir(0); }, 400); }; } }
+    if (S.rtTab !== "curso") return; const h = $("#rtab"), tb = h && $(".dd-tabs", h), c = tb && tb.nextElementSibling; if (!c || $("#rtt", c)) return; c.insertAdjacentHTML("beforeend", view()); bind(c); };
   window.KT_RTTREINO = {PADRAO, conteudo, tempos, total, srt, roteiro, quadro, trilhaWav, deck, pdf, pptx, frases, setDur:a => { DUR = a && a.length ? a : null; }, assistir, parar};
 })();

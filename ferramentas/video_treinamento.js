@@ -33,7 +33,7 @@ const run = (bin, args) => new Promise((ok, er) => { const p = spawn(bin, args, 
     if (arqs.length !== falas.length) throw new Error(`A pasta de voz tem ${arqs.length} arquivos; o roteiro tem ${falas.length} falas (ver falas_numeradas.txt).`);
     vozes = arqs.map(f => path.join(VOZ, f)); const D = vozes.map(dur); await pg.evaluate(D => KT_RTTREINO.setDur(D), D); }
   const T = await pg.evaluate(() => ({T:KT_RTTREINO.tempos(), tot:KT_RTTREINO.total()}));
-  const L = T.T.flatMap((t, c) => t.fs.map(f => ({...f, c})));
+  const L = T.T.flatMap((t, c) => t.fs.map((f, k) => ({...f, c, k, m:t.fs.length})));
   fs.writeFileSync(path.join(OUT, "Treinamento_reforma.srt"), L.map((f, n) => `${n + 1}\n${ts(f.i)} --> ${ts(f.i + f.d)}\n${f.f}\n`).join("\n"));
   /* trilha (abaixa nas falas) */
   console.log("Compondo a trilha…");
@@ -53,7 +53,7 @@ const run = (bin, args) => new Promise((ok, er) => { const p = spawn(bin, args, 
   for (let k = 0; k < N; k += 48){
     const jpgs = await pg.evaluate(({k, n, FPS, L, T, tot}) => { const out = [];
       for (let q = k; q < Math.min(n, k + 48); q++){ const s = q / FPS, f = L.find(x => s >= x.i && s < x.i + x.d), j = T.findIndex(t => s < t.fim + 1.4), ci = f ? f.c : (j < 0 ? T.length - 1 : j);
-        KT_RTTREINO.quadro(__cx, ci, f ? f.f : "", s / tot, !!f, s); out.push(__cv.toDataURL("image/jpeg", .9).split(",")[1]); }
+        const g0 = f || [...L].reverse().find(x => x.i <= s); KT_RTTREINO.quadro(__cx, ci, f ? f.f : "", s / tot, !!f, s, g0 && g0.c === ci ? {k:g0.k, m:g0.m, ti:s - g0.i} : null); out.push(__cv.toDataURL("image/jpeg", .9).split(",")[1]); }
       return out; }, {k, n:N, FPS, L, T:T.T, tot:T.tot});
     for (const j of jpgs) if (!ff.stdin.write(Buffer.from(j, "base64"))) await new Promise(ok => ff.stdin.once("drain", ok));
     if (k % 960 === 0) console.log(`  ${Math.round(k / N * 100)}%`); }
