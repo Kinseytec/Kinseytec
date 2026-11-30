@@ -58,6 +58,7 @@
       ["mat", "Materialidade", "Matriz", `<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><circle cx="9" cy="14" r="2"/><circle cx="15" cy="9" r="2.6"/><circle cx="17.5" cy="15.5" r="1.6"/></svg>`],
       ["E", "Ambiental", "Amb.", letra("E", COR.verde)], ["S", "Social", "Social", letra("S", COR.ouro)], ["G", "Governança", "Gov.", letra("G", COR.ciano)],
       ["val", "Valuation", "Valuat.", `<svg viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M6.5 16V11M11 16V7.5M15.5 16v-5.5M20 16V5"/><path d="M5 8.5l5-4 4 3 5.5-4"/></svg>`],
+      ["carb", "Crédito de carbono", "Carbono", `<svg viewBox="0 0 24 24"><path d="M12 21c-5-2.5-7-6.5-7-11 4 0 7 1.5 7 5 0-3.5 3-7 7-7 0 6.5-2.5 10.5-7 13z"/><path d="M12 21v-6"/></svg>`],
       ["rel", "Relatórios", "Relat.", `<svg viewBox="0 0 24 24"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14.5 2.5V7H19M9 12h7M9 15.5h7M9 8.5h3"/></svg>`]];
     const mq = matchMedia("(max-width: 760px)");
     esg.insertAdjacentHTML("afterend", IT.map(([k, l, c, ic]) => `<button type="button" data-go="esg" data-esgnav="${k}" title="${l}">${ic}<span class="nl" data-l="${l}" data-c="${c}">${l}</span></button>`).join(""));

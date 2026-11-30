@@ -1,5 +1,25 @@
 # Registro de versões
 
+## v3.54 — 2026-11-30 · Flag Crédito de carbono (Lei 15.042/2024 · SBCE)
+
+- Nova flag **Crédito de carbono** no menu (depois de Valuation), nos dois sistemas ESG:
+  - **Como funciona**, em poucas linhas: 1 crédito = 1 tCO2e; mercado regulado (acima de 10 mil tCO2e/ano monitora e
+    relata; acima de 25 mil também entrega CBE ou CRVE); caminho do crédito (metodologia credenciada → medição e relato →
+    verificação independente → Registro Central do SBCE → CRVE); parcela mínima de povos indígenas e comunidades
+    tradicionais (50% remoção, 70% REDD+); link para o texto da lei.
+  - **A empresa no SBCE**: enquadramento automático pelas emissões diretas (escopo 1) do inventário de GEE.
+  - **Perguntas iniciais (elegibilidade)**: documentação fundiária, direito ao carbono (propriedade, arrendamento ou cessão),
+    desmatamento e embargos, CAR e sobreposição, adicionalidade, comunidades, ônus na matrícula, monitoramento.
+  - **Áreas e projetos com cálculo automático**: restauração (área × taxa do bioma; referências com fonte para Amazônia,
+    Mata Atlântica e Cerrado), REDD+ (área × desmatamento evitado × estoque), solo/ILPF, energia renovável (MWh × fator da
+    rede) e metano (t CH4 × 28); descontos de 20% (não permanência, florestais) e 10% (incerteza e vazamento); parcela
+    das comunidades em terras tradicionais; período e valor estimado (preço com fonte).
+  - **Documentos do projeto** (matrícula, CCIR/ITR, SIGEF, CAR, contrato de direito ao carbono, licenças, inventário
+    florestal, imagens de satélite, consulta prévia, plano de monitoramento, metodologia).
+  - **Declaração de potencial de créditos (PDF)** — estimativa, com aviso de que não é certificado nem CRVE.
+- O relatório de pontos inclui o potencial estimado quando houver projetos.
+- Firebase: nova configuração por cliente esg_carbono.
+
 ## v3.53 — 2026-11-30 · Notícias, contratante e convites, materialidade em destaque e flag de Valuation
 
 - **Notícias ESG** no lugar da faixa "Mercado": manchetes rolando no topo (as que pedem atenção marcadas) e aba
