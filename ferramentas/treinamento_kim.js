@@ -100,7 +100,7 @@ const CURSOR = () => { const ini = () => { if (document.getElementById("__cur"))
   const tot = Math.max(T.tot, fimGrav), L = T.T.flatMap((t, c) => t.fs.map(f => ({...f, c})));
   fs.writeFileSync(path.join(OUT, "Kim_treinamento.srt"), L.map((f, n) => `${n + 1}\n${ts(f.i)} --> ${ts(f.i + f.d)}\n${f.f}\n`).join("\n"));
   console.log("Compondo a trilha…");
-  const wav = await ov.evaluate(async () => { const r = await KT_KIMV.trilhaWav(44100), u = new Uint8Array(await r.blob.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
+  const wav = await ov.evaluate(async () => { const r = await KT_KIMV.trilhaWav(44100, "neutro"), u = new Uint8Array(await r.blob.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
   const trilha = path.join(OUT, "Kim_treinamento_trilha.wav"); fs.writeFileSync(trilha, Buffer.from(wav, "base64"));
   let vozWav = null; if (vozes){ vozWav = path.join(OUT, "_voz.wav"); const a = ["-y"]; vozes.forEach(v => a.push("-i", v));
     a.push("-filter_complex", vozes.map((v, i) => `[${i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(L[i].i * 1000)}|${Math.round(L[i].i * 1000)}[v${i}]`).join(";") + ";" + vozes.map((v, i) => `[v${i}]`).join("") + `amix=inputs=${vozes.length}:normalize=0,apad=whole_dur=${tot}[o]`, "-map", "[o]", "-t", String(tot), vozWav); console.log("Montando a voz…"); await run("ffmpeg", a); }

@@ -1,9 +1,9 @@
 /* ================= VÍDEO DO TREINAMENTO DA REFORMA (KIM, ATÉ 15 MIN): ARQUIVO ÚNICO (MP4) =================
    Mesmo processo do vídeo da Kim, com o conteúdo editável do treinamento (KT_RTTREINO) em 1920×1080 e a trilha
-   orquestral baixa (a música fica a 45% do volume quando há voz).
+   neutra (piano e cordas suaves), que abaixa quando a Kim fala.
 
-   Gera o vídeo "Kim: como o sistema funciona" num só arquivo MP4 (1280×720, H.264 + AAC):
-   quadros do sistema com a Kim à direita, legenda na tela e em faixa .srt, trilha orquestral que abaixa
+   Gera o vídeo do treinamento num só arquivo MP4:
+   quadros do sistema com a Kim à direita, legenda na tela e em faixa .srt, trilha neutra que abaixa
    nas falas e, quando houver, a voz da Kim.
 
    Uso (depois de "python3 ferramentas/construir.py reforma tributario"):
@@ -38,7 +38,7 @@ const run = (bin, args) => new Promise((ok, er) => { const p = spawn(bin, args, 
   /* trilha (abaixa nas falas) */
   console.log("Compondo a trilha…");
   const wav = await pg.evaluate(async () => { const r = await KT_RTTREINO.trilhaWav(44100), u = new Uint8Array(await r.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); });
-  const trilha = path.join(OUT, "Treinamento_trilha_orquestra.wav"); fs.writeFileSync(trilha, Buffer.from(wav, "base64"));
+  const trilha = path.join(OUT, "Treinamento_trilha.wav"); fs.writeFileSync(trilha, Buffer.from(wav, "base64"));
   /* voz montada na linha do tempo */
   let vozWav = null;
   if (vozes){ vozWav = path.join(OUT, "Treinamento_voz.wav"); const args = ["-y"]; vozes.forEach(v => args.push("-i", v));
