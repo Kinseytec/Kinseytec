@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v4.6 — 2026-11-30 · Kinsey Collections: equipe e convites de acesso
+- Cadastro · Equipe e acessos: gestor, responsável técnica, analistas e consultores de suporte com e-mail e WhatsApp; "Novo consultor"; convite por e-mail ou WhatsApp. Na versão publicada, o convite usa o núcleo (cria o acesso com o perfil Consultor, gera o link de senha e envia pelo e-mail ou WhatsApp de quem convida); só os administradores convidam.
+- Perfis com nomes da recuperação de créditos: Administrador, Consultor (equipe Kinsey Collections), Colaborador (consulta) e Credor (portal do cliente); mensagem de convite com o nome Kinsey Collections.
+- "Collections" sempre em amarelo-ouro no topo; menu do celular sem sobreposição de letras (tamanho fixo, sem ampliação automática do iPhone).
+
 ## v4.5.1 — 2026-11-30 · Kinsey Collections: foto oficial da Kim
 - A Kim passa a usar a foto enviada pela Kinsey (recorte do rosto, 256 px, em app/col_logo.js); o administrador ainda pode trocar pela própria conversa.
 

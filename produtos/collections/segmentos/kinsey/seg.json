@@ -9,6 +9,26 @@
  ],
  "pt": [
   [
+   "KinseyTec – M&A",
+   "Kinsey Collections"
+  ],
+  [
+   "editor:\"Editor (cliente / Jurídico)\"",
+   "editor:\"Consultor (equipe Kinsey Collections)\""
+  ],
+  [
+   "colaborador:\"Colaborador (equipe Kinsey)\"",
+   "colaborador:\"Colaborador (consulta)\""
+  ],
+  [
+   "fornecedor:\"Fornecedor (Portal)\"",
+   "fornecedor:\"Credor (portal do cliente)\""
+  ],
+  [
+   "placeholder=\"Cliente, Kinsey BR, fornecedor…\"",
+   "placeholder=\"Kinsey Collections, credor, escritório parceiro…\""
+  ],
+  [
    "<h1>Kinsey<span>Tec</span> <em>– Cacau</em></h1>",
    "<h1>Kinsey <span style=\"color:#F2B705\">Collections</span></h1>"
   ],

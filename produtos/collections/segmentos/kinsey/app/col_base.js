@@ -106,7 +106,8 @@ if (typeof COL_POLITICA !== "undefined") (() => {
   const pdfImg = k => { const m = window.KC_MARCA?.[k]; if (!m || m.mime !== "image/jpeg") return null; return {data:atob(m.b64), w:m.w, h:m.h}; };
   { const st = document.createElement("style"); st.id = "kc-tema"; st.textContent = `
 :root{--glow:${CLARO};--gold:${GOLD};--ouro:${OURO};--accent:${AZUL}}
-.brand b span{color:${GOLD}}.brand small{color:${CLARO}!important;letter-spacing:.04em}
+.topbar .brand b span,.brand b span{color:${GOLD}!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}.brand small{color:${CLARO}!important;letter-spacing:.04em}
 .view:not(#v-orbita){background:linear-gradient(180deg,#022B63 0%,var(--navy) 38%,#011A40 100%)}
 .view:not(#v-orbita) .card{background:#0A2D60;border-color:rgba(150,190,240,.22)}
 .view:not(#v-orbita) .card .card{background:#0D3570}

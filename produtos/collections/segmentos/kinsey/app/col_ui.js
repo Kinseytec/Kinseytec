@@ -25,7 +25,7 @@ if (window.KT_COL) (() => {
   .kc-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin-inline:-4px;padding-inline:4px}.kc-tabs::-webkit-scrollbar{display:none}
   .kc-tabs button{flex:none;font-size:12.5px;padding:7px 12px}
   .view:not(#v-orbita) h2{font-size:18px}.view:not(#v-orbita) h3,.sheet h3{font-size:15px}.kc-kpi b{font-size:17px}.kc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-  nav.tabs{display:flex!important}nav.tabs button{flex:1 1 0;min-width:0;font-size:10px;letter-spacing:0;padding-inline:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}nav.tabs button svg{margin-inline:auto}
+  nav.tabs{display:flex!important}nav.tabs button{flex:1 1 0;min-width:0;max-width:20%;font-size:9.5px!important;letter-spacing:-.01em;padding-inline:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;flex-direction:column;align-items:center}nav.tabs button svg{margin-inline:auto}
 }`; document.head.appendChild(st); }
 
   /* ---------------- menu ---------------- */
