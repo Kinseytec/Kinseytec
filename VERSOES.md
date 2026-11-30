@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.43 — 2026-11-30 · KinseyTec – Reforma Tributária como sistema próprio
+- Novo sistema "KinseyTec – Reforma Tributária" (produtos/reforma/segmentos/tributario), separado do M&A: projeto Firebase próprio (kinseytec-reforma), com banco, usuários e arquivos próprios. Endereço depois de publicado: https://kinseytec-reforma.web.app.
+- Abre direto no Painel da reforma; o menu tem só Painel, Empresas, Segmentos, Legislação, Comercial, Controles e Curso; as telas do M&A ficam fora. Kim no canto inferior direito. Começa sem dados de exemplo.
+- Construtor: um segmento pode herdar outro ("base": "ma/capital" no seg.json): os módulos da reforma são os mesmos nos dois sistemas, sem código duplicado. A marca dos PDFs sai como Kinsey BR.
+- Guia de publicação próprio (fb/COMO_PUBLICAR.md do segmento): criar o projeto, publicar pelo Cloud Shell e primeiro acesso.
+- M&A: texto da Painel vazia fala em 20 segmentos.
+
 ## v3.42 — 2026-11-30 · Reforma tributária: diagnóstico com documentos da empresa, Kim, 20 segmentos e curso
 - Cadastro inicial automatizado: nova empresa pelo CNPJ com consulta à Receita Federal (razão social, CNAE, UF, porte, Simples, capital) e ficha aberta em "Documentos e perguntas", com a lista de documentos-base (essencial, importante, complementar), o percentual do dossiê de documentos e o que pedir ao cliente.
 - Importação em lote (vários arquivos, .zip ou arrastar): o sistema reconhece e organiza cada documento por relevância: XML de NF-e/NFC-e, CT-e e NFS-e; SPED EFD ICMS/IPI e EFD Contribuições; ECD e ECF (receita, EBITDA, lucro e regime pela ECF); planilhas de compras e vendas (Excel/CSV); contrato social, cartão CNPJ, certidões, termos de acordo de ICMS, saldos credores, Suframa e contratos comerciais. Guarda o resultado de cada documento, não o arquivo.
