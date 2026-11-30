@@ -29,13 +29,14 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
       "O estudo geral mostra todas as empresas do sistema numa visão só, com gráficos por segmento e a evolução até dois mil e trinta e três. Na consulta por segmento, você compara a carga de hoje com a de dois mil e trinta e três, abre o detalhe ano a ano e mostra ao cliente os caminhos para economizar e o caixa a preparar. As abas de prospecção, segmentos e comercial ajudam a encontrar e abordar novas empresas."],
     ["8. Legislação, controles, notícias e eu", ["Base normativa com os links oficiais", "Controles para a empresa", "Notícias atualizadas todos os dias", "A Kim no canto da tela"],
       "Na legislação, você encontra a base normativa com os links oficiais. Nos controles, a lista do que a empresa precisa acompanhar. As notícias passam no alto da tela e ficam completas no portal, atualizadas todos os dias. E, sempre que tiver uma dúvida, é só me chamar no canto inferior direito. Eu respondo sobre a reforma, sobre as notícias e sobre a empresa que estiver aberta."],
-    ["Vamos começar?", ["Cadastre a primeira empresa", "Importe os documentos", "Entregue o dossiê", "Kinsey Allen Brasil"],
-      "Agora é com você. Cadastre a primeira empresa, importe os documentos e deixe o sistema trabalhar. Em pouco tempo, você terá um diagnóstico completo para apresentar ao cliente. Eu estou aqui para ajudar em cada passo. Até já!"]];
+    ["Vamos começar?", ["Cadastre a primeira empresa", "Importe os documentos", "Entregue o dossiê", "Gere a proposta na aba Propostas"],
+      "Agora é com você. Cadastre a primeira empresa, importe os documentos e deixe o sistema trabalhar. Em pouco tempo, você terá um diagnóstico completo para apresentar ao cliente. E, na última aba, o sistema gera a proposta de trabalho, com os valores pelo porte da empresa. Eu estou aqui para ajudar em cada passo. Até já!"]];
   const frases = t => t.match(/[^.!?]+[.!?]+/g).map(s => s.trim());
   const dur = t => Math.max(2.5, t.split(/\s+/).length / WPS);
   const PAUSA = .6, ENTRE = 1.4; /* respiro entre frases e entre capítulos, quando a trilha sobe */
   let DUR = null; /* durações reais de cada fala, em segundos, na ordem do roteiro */
-  const tempos = () => { let t = 1.5, n = 0; return CAP.map(c => { const fs = frases(c[2]).map(f => { const o = {f, i:t, d:DUR && DUR[n] ? DUR[n] : dur(f)}; n++; t += o.d + PAUSA; return o; }); const r = {fs, ini:fs[0].i, fim:t}; t += ENTRE; return r; }); };
+  let INI = null; /* início de cada capítulo na gravação do sistema (treinamento com a tela real) */
+  const tempos = () => { let t = 1.5, n = 0; return CAP.map((c, ci) => { if (INI && INI[ci] != null) t = Math.max(t, INI[ci]); const fs = frases(c[2]).map(f => { const o = {f, i:t, d:DUR && DUR[n] ? DUR[n] : dur(f)}; n++; t += o.d + PAUSA; return o; }); const r = {fs, ini:fs[0].i, fim:t}; t += ENTRE; return r; }); };
   const total = () => tempos().slice(-1)[0].fim + 2.5;
   const hms = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const { publicado } = KT_RTCURSO;
@@ -141,6 +142,26 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
     if (leg){ ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.fillRect(0, H - 118, W, 118); ctx.font = "500 26px Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; wrap(ctx, leg, W - 140).slice(0, 3).forEach((l, k) => ctx.fillText(l, 70, H - 80 + k * 32)); }
     else { ctx.font = "600 16px Arial, sans-serif"; ctx.fillStyle = "rgba(230,232,236,.7)"; ctx.fillText("Kinsey Allen Brasil · Audit | Consulting | M&A | BPO | ESG", X, H - 28); }
     ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(0, H - 6, W, 6); ctx.fillStyle = "#38B6FF"; ctx.fillRect(0, H - 6, W * (prog || 0), 6); }
+  /* ---------- quadro do treinamento com a tela real do sistema (1920 × 1080) ---------- */
+  function painel(ctx, i, leg, prog, fala, tt){ const c = CAP[i], t = tt != null ? tt : performance.now() / 1000, W2 = 1920, H2 = 1080, SX = 1440, SY = 810;
+    const g = ctx.createLinearGradient(0, 0, W2, H2); g.addColorStop(0, "#011F4B"); g.addColorStop(1, "#06306b"); ctx.fillStyle = g; ctx.fillRect(0, 0, W2, H2);
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, SX, SY); ctx.fillStyle = "#38B6FF"; ctx.fillRect(SX, 0, 4, SY);
+    const cx = SX + 240, cy = 210, r = 128, f = foto();
+    for (let k = 3; k >= 1; k--){ const p = fala ? (Math.sin(t * 5 + k) * .5 + .5) : .15; ctx.beginPath(); ctx.arc(cx, cy, r + 8 + k * 9 * (.5 + p * .8), 0, Math.PI * 2); ctx.fillStyle = `rgba(56,182,255,${(fala ? .10 : .04) / k * 2})`; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2); ctx.fillStyle = "#38B6FF"; ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+    if (f){ const s = Math.max(2 * r / f.naturalWidth, 2 * r / f.naturalHeight), w = f.naturalWidth * s, h = f.naturalHeight * s; ctx.drawImage(f, cx - w / 2, cy - r - (h - 2 * r) * .15, w, h); } else { ctx.fillStyle = "#0b3a7a"; ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
+    ctx.restore(); ctx.textAlign = "center"; ctx.font = "700 30px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.fillText("Kim", cx, cy + r + 48);
+    ctx.font = "500 17px Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText("assistente Kinsey · reforma tributária", cx, cy + r + 74);
+    for (let k = 0; k < 9; k++){ const a = fala ? (Math.abs(Math.sin(t * (6 + k * .7) + k * 1.3)) * .8 + .2) : .12, hh = 6 + a * 26; ctx.fillStyle = "rgba(124,203,255,.85)"; ctx.fillRect(cx - 72 + k * 17, cy + r + 104 - hh / 2, 8, hh); }
+    ctx.textAlign = "left"; const X = SX + 36, MW = 480 - 64;
+    ctx.font = "700 15px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#7CCBFF"; ctx.fillText(`TREINAMENTO · ${i + 1}/${CAP.length}`, X, 500);
+    ctx.font = "700 25px Montserrat, Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; const tl = wrap(ctx, c[0], MW); tl.forEach((l, k) => ctx.fillText(l, X, 536 + k * 31));
+    let y = 536 + tl.length * 31 + 18; ctx.font = "500 17px Montserrat, Arial, sans-serif"; c[1].forEach(b => { const ls = wrap(ctx, b, MW - 26); ctx.fillStyle = "#38B6FF"; ctx.beginPath(); ctx.arc(X + 6, y - 6, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#E6E8EC"; ls.forEach((l, k) => ctx.fillText(l, X + 22, y + k * 22)); y += ls.length * 22 + 10; });
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(0, SY, W2, H2 - SY);
+    if (leg){ ctx.font = "500 34px Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; wrap(ctx, leg, W2 - 160).slice(0, 3).forEach((l, k) => ctx.fillText(l, 80, SY + 70 + k * 46)); }
+    ctx.font = "600 16px Arial, sans-serif"; ctx.fillStyle = "rgba(230,232,236,.65)"; ctx.fillText("Kinsey Allen Brasil · KinseyTec – Reforma Tributária", 80, H2 - 26);
+    ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(0, H2 - 8, W2, 8); ctx.fillStyle = "#38B6FF"; ctx.fillRect(0, H2 - 8, W2 * (prog || 0), 8); }
   /* ---------- assistir ---------- */
   let sess = null, raf = 0, estado = {i:0, leg:"", prog:0, fala:false};
   const animar = cv => { cancelAnimationFrame(raf); const ctx = cv.getContext("2d"); const loop = () => { quadro(ctx, estado.i, estado.leg, estado.prog, estado.fala); if (sess || estado.fala) raf = requestAnimationFrame(loop); }; loop(); };
@@ -218,7 +239,7 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
 `; }
   /* ---------- tela ---------- */
   function view(){ const T = tempos(), tot = total(), ok = publicado(), V = vozesPt(), mv = melhorVoz();
-    return `<div class="card" id="kimv" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Vídeo da Kim: como o sistema funciona</h3><p class="sub" style="margin:2px 0 0;font-size:12px">${CAP.length} capítulos · ${hms(tot)} · voz suave da Kim com trilha em estilo ópera que cresce a cada etapa e abaixa quando ela fala.</p></div>
+    return `<div class="card" id="kimv" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Vídeo da Kim: como o sistema funciona</h3><p class="sub" style="margin:2px 0 0;font-size:12px">${CAP.length} capítulos · ${hms(tot)} · voz suave da Kim com trilha em estilo ópera que cresce a cada etapa e abaixa quando ela fala.</p><p class="sub" style="margin:2px 0 0;font-size:12px"><b>Treinamento com a tela real:</b> a versão para a equipe e o YouTube mostra o próprio sistema sendo usado (indicador apontando e clicando cada passo), com a Kim ao lado; é gerada pela equipe técnica com as empresas-modelo e a voz original.</p></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="kimv-play">Assistir</button><button type="button" class="btn sm" id="kimv-stop">Parar</button></div></div>
       <div id="kimv-slot"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px">
@@ -253,5 +274,5 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
   const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ if (S.rtTab !== "curso") parar(); _v.apply(this, arguments);
     if (S.rtTab !== "curso") return; const h = $("#rtab"), tb = h && $(".dd-tabs", h), c = tb && tb.nextElementSibling; if (!c || $("#kimv", c)) return;
     c.insertAdjacentHTML("beforeend", view()); bind(c); };
-  window.KT_KIMV = {tutorial, setDur:a => { DUR = a && a.length ? a : null; }, frases:() => CAP.flatMap(c => frases(c[2])), trilhaWav, CAP, tempos, total, srt, roteiro, quadro, Trilha, melhorVoz, assistir, parar};
+  window.KT_KIMV = {painel, setIni:a => { INI = a && a.length ? a : null; }, tutorial, setDur:a => { DUR = a && a.length ? a : null; }, frases:() => CAP.flatMap(c => frases(c[2])), trilhaWav, CAP, tempos, total, srt, roteiro, quadro, Trilha, melhorVoz, assistir, parar};
 })();

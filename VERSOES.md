@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.54 — 2026-11-30 · Reforma Tributária: treinamento da Kim com a tela real do sistema
+- Novo treinamento em vídeo (1920×1080): o próprio sistema sendo usado com as empresas-modelo, com indicador (cursor, clique e destaque com balão) apontando cada passo, a Kim à direita explicando, legenda embaixo e em faixa .srt, trilha que abaixa nas falas e voz da Kim por fala.
+- Roteiro de telas por capítulo: cadastro e abas, nova empresa (CNPJ, CNAE, ZFM, cliente, consultor), documentos e perguntas, dados fiscais e créditos, erros e contratos, premissas, Hoje × 2027–2033, split payment, relatórios, estudo geral, prospecção, segmentos, comercial, legislação, controles, notícias, pergunta à Kim e propostas.
+- Ferramenta ferramentas/treinamento_kim.js: o capítulo dura o maior entre a fala e o roteiro; fala, legenda e trilha seguem o início real de cada capítulo.
+- Último capítulo da Kim cita a aba Propostas.
+
 ## v3.53 — 2026-11-30 · Reforma Tributária: gerador de propostas no modelo Kinsey BR e dúvidas do split payment
 - Nova aba "Propostas" (a última): escolhe a empresa do cadastro (nome, CNPJ, segmento, receita, Zona Franca e contato preenchidos), perguntas (porte, segmentos, unidades, Zona Franca, valor-hora, meses de monitoramento) e serviços com preços separados: diagnóstico e impactos até 2033 (contratação inicial), split payment e capital de giro, monitoramento mensal e imersão executiva.
 - Preço pelo porte: horas por serviço × valor-hora, +12% por segmento adicional, +8% por unidade adicional, +20% (ZFM) ou +30% (ZFM e restante do país), arredondado a R$ 500; horas e valores editáveis na proposta; tabela de horas, valor-hora, acréscimos, prefixo e próximo número na configuração (só sócio altera).
