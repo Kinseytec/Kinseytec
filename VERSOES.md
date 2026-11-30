@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.58 — 2026-11-30 · Reforma Tributária: curso mais completo (diagramas e exemplos práticos) e base dos relatórios em inglês
+- Curso em PowerPoint e PDF com diagramas: para onde vai cada tributo (CBS para a União; IBS para o estado e o município de destino; IS), calendário 2026–2033 (o que sai e o que entra a cada ano), cadeia do crédito amplo (fornecedor, indústria, varejo), imposto por fora × ICMS por dentro, fluxo do split payment, reduções (regime geral, 30%, 60%, zero), quem ganha e quem perde nas empresas-modelo e fontes oficiais com os links.
+- Novo módulo "6. Exemplos práticos" com as 7 empresas-modelo (indústria, atacado, alimentos, serviços profissionais, saúde, Zona Franca e operação mista): perfil, o que muda, gráfico da carga de 2026 a 2033 e destaques calculados na hora pelo sistema. Os exemplos ficam só no PowerPoint e no PDF; o vídeo segue com até 15 minutos.
+- Relatórios em inglês: camada de tradução no PDF, no PowerPoint e no Excel ativada pelo botão EN (o dicionário dos relatórios entra na próxima versão).
+- PowerPoint passa a aceitar círculos e setas.
+
 ## v3.57 — 2026-11-30 · Reforma Tributária: ficha abre no diagnóstico da empresa, impactos financeiros e menu reorganizado
 - Ao abrir uma empresa, a ficha começa em "1. Diagnóstico da empresa" (resumido ou completo): destaques, texto-resumo, atalhos para cada análise, impactos econômicos e financeiros, pontos de atenção e passo a passo, com PowerPoint, PDF, dossiê, memória de cálculo e fluxo de caixa. Abas da ficha na ordem: diagnóstico, Hoje × 2027–2033, dados fiscais, créditos, erros, contratos, split payment, impactos financeiros, premissas, documentos, relatórios e prospecção.
 - Nova aba "8. Impactos financeiros": com o balanço, os balancetes, a ECD e a ECF, o sistema projeta de 2025 a 2033 (moeda constante) a receita pelo crescimento histórico (CAGR dos exercícios importados, sem a inflação), o EBITDA sem e com a reforma, IR/CSLL, investimentos, capital de giro com o split, o fluxo de caixa livre e o caixa acumulado, e o valuation (fluxo descontado com perpetuidade); alerta de caixa negativo; premissas editáveis; Excel com fórmulas (Premissas, Fluxo de caixa, Valuation). Cada ECD/ECF/balanço importado entra no histórico de exercícios.
