@@ -1,7 +1,7 @@
 {
  "name": "KinseyTec – M&A",
  "file": "MA",
- "projeto": "kinsey-capital-ma",
+ "projeto": "kinseytec-ma",
  "forbid": "cacau",
  "pt": [
   [
@@ -206,7 +206,7 @@
   ],
   [
    "kinseytec-cacau",
-   "kinsey-capital-ma"
+   "kinseytec-ma"
   ],
   [
    "KinseyTec Cacau",

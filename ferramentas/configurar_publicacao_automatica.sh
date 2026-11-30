@@ -4,7 +4,7 @@
 # Não cria nem guarda chave: o GitHub entra no Google Cloud pela federação de identidade (Workload Identity),
 # e só este repositório (branch main e a branch de trabalho) tem permissão de publicar.
 set -e
-PROJ=${1:-kinsey-capital-ma}
+PROJ=${1:-kinseytec-ma}
 REPO=${2:-Kinseytec/Kinseytec}  # exatamente como aparece no GitHub (maiusculas contam)
 SA=publicador-github@$PROJ.iam.gserviceaccount.com
 

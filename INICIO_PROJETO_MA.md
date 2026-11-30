@@ -78,4 +78,4 @@ O script de início copiou o segmento Cobre e Metal como ponto de partida; subst
 5. Valuation e estruturação societária no dossiê.
 6. Relatórios (teaser, dossiê, diligência, pipeline, oportunidades).
 7. Portal (data room e NDA) e regras do Firebase para o sigilo entre investidores.
-8. Publicação no projeto Firebase `kinsey-capital-ma` (criar no console antes).
+8. Publicação no projeto Firebase `kinseytec-ma` (criar no console antes).
