@@ -99,5 +99,24 @@ module.exports = ({db, logger, ADMINS = []}) => {
     logger.info("monitorarESG", res); return res; }
   const monitorarESGDiario = onSchedule({schedule: "50 6 * * *", timeZone: "America/Sao_Paulo", memory: "512MiB", timeoutSeconds: 540}, () => monitorarESG());
 
-  return {exports: {assistente, monitorarAreas: monitorarAreasDiario, monitorarESG: monitorarESGDiario}, tipos: {areas: monitorarAreas, esg: monitorarESG}, _teste: {alertasNovos, monitorarESG}};
+  /* leadESG: contato deixado na página pública diagnostico.html (sem login). Valida e limita (até 300 por dia no total);
+     leadsESG: lista os leads para o administrador. Só nome, empresa, e-mail, WhatsApp, CNPJ, setor e o resultado preliminar. */
+  const corta = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+  const leadESG = onCall({memory: "256MiB", timeoutSeconds: 30, maxInstances: 3, invoker: "public"}, async req => {
+    const d = req.data || {}, email = corta(d.email, 160).toLowerCase();
+    if (!corta(d.nome, 120) || !corta(d.empresa, 160) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpsError("invalid-argument", "Preencha nome, empresa e e-mail.");
+    const dia = new Date().toISOString().slice(0, 10), cont = db.doc("leads_esg_uso/" + dia);
+    const n = await db.runTransaction(async t => { const x = await t.get(cont), v = (x.exists ? x.data().n : 0) + 1; t.set(cont, {n: v, dia}, {merge: true}); return v; });
+    if (n > 300) throw new HttpsError("resource-exhausted", "Muitos envios hoje; tente amanhã.");
+    const P = d.pilares && typeof d.pilares === "object" ? {E: +d.pilares.E || 0, S: +d.pilares.S || 0, G: +d.pilares.G || 0} : null;
+    await db.collection("leads_esg").add({em: new Date().toISOString(), nome: corta(d.nome, 120), empresa: corta(d.empresa, 160), email, whats: corta(d.whats, 30), cnpj: corta(d.cnpj, 20), setor: corta(d.setor, 60),
+      nota: Number.isFinite(+d.nota) ? Math.max(0, Math.min(100, Math.round(+d.nota))) : null, pilares: P, riscos: (Array.isArray(d.riscos) ? d.riscos : []).slice(0, 12).map(x => corta(x, 120)), origem: "diagnostico.html"});
+    return {ok: true}; });
+  const leadsESG = onCall({memory: "256MiB", timeoutSeconds: 30, maxInstances: 3, invoker: "public"}, async req => {
+    if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre no sistema.");
+    const email = String(req.auth.token.email || "").toLowerCase(); let ok = ADMINS.includes(email); if (!ok){ const u = await db.doc("users/" + req.auth.uid).get(); ok = u.exists && u.data().role === "admin"; }
+    if (!ok) throw new HttpsError("permission-denied", "Só o administrador vê os leads.");
+    const q = await db.collection("leads_esg").orderBy("em", "desc").limit(300).get(); return {leads: q.docs.map(x => x.data())}; });
+
+  return {exports: {assistente, monitorarAreas: monitorarAreasDiario, monitorarESG: monitorarESGDiario, leadESG, leadsESG}, tipos: {areas: monitorarAreas, esg: monitorarESG}, _teste: {alertasNovos, monitorarESG}};
 };

@@ -1,5 +1,20 @@
 # Registro de versões
 
+## v3.60 — 2026-11-30 · Comercial: diagnóstico expresso público, proposta, selo, relatório web e pacote do auditor
+
+- **Diagnóstico ESG expresso** (página pública /diagnostico.html do site): 14 perguntas, nota preliminar com E, S e G e os
+  principais riscos na hora; o contato (com consentimento LGPD, proteção contra robôs e limite diário) vai pela função
+  **leadESG** e aparece em Base › **Leads do diagnóstico** (função **leadsESG**, só para o administrador).
+- **Proposta comercial** (Base): serviços à escolha (diagnóstico, relatório, cadeia, monitoramento mensal, carbono, valuation,
+  exportador), honorários pela tabela da Kinsey (editável; valores de EXEMPLO marcados até definir), ajustes por número de
+  fornecedores e listada, desconto, validade e pagamento; PDF e Word.
+- **Selo de maturidade ESG** (Relatórios): Bronze, Prata e Ouro com 10 critérios objetivos, código de verificação, selo em
+  SVG e certificado em PDF (deixa claro que não é certificação de terceira parte).
+- **Relatório web** (Relatórios): página HTML única, responsiva, com destaques, mensagem, matriz de materialidade, temas
+  materiais com os textos aprovados e indicadores, para publicar no site do cliente; pré-visualização no sistema.
+- **Pacote do auditor** (Relatórios): ZIP com trilha das respostas (quem, quando, fonte, evidência), red flags, plano de ação,
+  materialidade, GEE com fatores e fontes, índice e arquivos dos documentos.
+
 ## v3.59 — 2026-11-30 · Monitoramento contínuo, plano de ação e campanha de fornecedores
 
 - **Monitoramento** (flag Painel): situação do CNPJ da empresa na Receita e nas listas oficiais, fornecedores em alto risco,

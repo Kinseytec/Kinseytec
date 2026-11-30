@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Diagnóstico ESG expresso · Kinsey BR</title>
+<meta name="description" content="Responda 14 perguntas e receba na hora a nota ESG preliminar da sua empresa e os principais riscos.">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+:root{--navy:#011F4B;--azul:#0473C3;--verde:#2E9E5B;--mata:#1B5E20;--menta:#3DDC97;--ouro:#D4A72C;--fog:#F4F8F5;--txt:#14243A;--mut:#5A6B7E;--line:#DCE6DF;--bad:#C62828;--warn:#B7791F}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 Montserrat,Arial,system-ui,sans-serif;color:var(--txt);background:var(--fog)}
+header{background:linear-gradient(120deg,var(--navy),#0B4A38);color:#fff;padding:30px 16px 26px;border-bottom:4px solid var(--ouro)}
+header .in,main{max-width:760px;margin:0 auto}header b{font-size:22px}header b span{color:var(--menta)}header small{display:block;color:#C9D6EA;letter-spacing:.12em;text-transform:uppercase;font-size:11px;margin-top:4px}header p{color:#DDE7F2;margin:12px 0 0}
+main{padding:18px 16px 40px}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px rgba(1,31,75,.05)}
+h2{font-size:18px;margin:0 0 10px;color:var(--navy)}.q{padding:12px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}.q p{margin:0 0 8px;font-weight:600}.op{display:flex;gap:6px}
+.op button{flex:1;font:inherit;font-size:14px;font-weight:700;padding:10px 0;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--mut);cursor:pointer}
+.op button[aria-pressed=true].bom{background:#E6F4EA;border-color:var(--verde);color:var(--mata)}.op button[aria-pressed=true].mal{background:#FDECEA;border-color:var(--bad);color:var(--bad)}.op button[aria-pressed=true].meio{background:#FFF4E0;border-color:var(--warn);color:var(--warn)}
+.pil{font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--verde);text-transform:uppercase}.btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:13px 18px;background:linear-gradient(120deg,var(--verde),var(--mata));color:#fff;cursor:pointer;width:100%}
+.btn:disabled{opacity:.5}.prog{height:8px;background:#E5ECE7;border-radius:8px;overflow:hidden;margin:6px 0 12px}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--verde),var(--menta))}
+.res{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.res div{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}.res b{display:block;font-size:26px}.res span{font-size:12px;color:var(--mut)}
+.risk li{margin:4px 0}.fld{display:flex;flex-direction:column;gap:4px;margin:8px 0}.fld label{font-size:13px;font-weight:600}.fld input,.fld select{font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.hp{position:absolute;left:-9999px}.ok{color:var(--mata);font-weight:700}.err{color:var(--bad)}footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+@media (max-width:520px){.res{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><div class="in"><b>Kinsey<span>Tec</span> · ESG</b><small>Diagnóstico ESG expresso · Kinsey BR</small><p>Responda 14 perguntas (cerca de 3 minutos) e veja na hora a nota ESG preliminar da sua empresa e os principais riscos.</p></div></header>
+<main>
+  <div class="card" id="perg"><div class="prog"><i id="pg" style="width:0"></i></div><div id="qs"></div><button type="button" class="btn" id="ver" disabled>Ver meu resultado</button></div>
+  <div class="card" id="res" hidden></div>
+  <div class="card" id="lead" hidden>
+    <h2>Receba o diagnóstico completo</h2><p style="margin:0 0 6px;color:var(--mut)">Deixe seus dados: um consultor da Kinsey BR entra em contato para apresentar o diagnóstico completo (perguntas por nível da B3, documentos, cadeia de fornecedores, materialidade e relatório).</p>
+    <form id="f"><div class="fld"><label for="nome">Seu nome</label><input id="nome" required maxlength="120"></div><div class="fld"><label for="emp">Empresa</label><input id="emp" required maxlength="160"></div>
+      <div class="fld"><label for="email">E-mail</label><input id="email" type="email" required maxlength="160"></div><div class="fld"><label for="whats">WhatsApp</label><input id="whats" inputmode="tel" maxlength="30"></div>
+      <div class="fld"><label for="cnpj">CNPJ (opcional)</label><input id="cnpj" inputmode="numeric" maxlength="20"></div>
+      <div class="fld"><label for="setor">Setor</label><select id="setor"><option>Indústria</option><option>Agronegócio</option><option>Alimentos e bebidas</option><option>Mineração</option><option>Energia e saneamento</option><option>Construção</option><option>Transporte e logística</option><option>Varejo e consumo</option><option>Serviços e tecnologia</option><option>Saúde</option><option>Financeiro</option><option>Outro</option></select></div>
+      <input class="hp" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label style="display:flex;gap:8px;font-size:13px;margin:8px 0"><input type="checkbox" id="lgpd" required> Autorizo a Kinsey BR a usar estes dados para contato sobre o diagnóstico (LGPD).</label>
+      <button class="btn" id="env">Quero o diagnóstico completo</button><p id="msg" role="status"></p></form>
+  </div>
+</main>
+<footer>Kinsey BR · KinseyTec – ESG e Sustentabilidade · resultado preliminar e indicativo, não substitui o diagnóstico completo.</footer>
+<script>
+(function(){
+  "use strict";
+  var Q = [["E", "Tem licença ambiental de operação válida (ou dispensa formal)?", 0, "Operar sem licença ambiental"], ["E", "Mede as emissões de gases de efeito estufa (inventário)?", 0, "Sem inventário de emissões"],
+    ["E", "Resíduos e efluentes têm destinação comprovada?", 0, "Destinação de resíduos sem comprovação"], ["E", "Existe passivo ambiental, área contaminada ou autuação ambiental?", 1, "Passivo ou autuação ambiental"],
+    ["E", "Tem metas de redução de emissões ou de energia renovável?", 0, "Sem metas de clima"], ["S", "Tem programa de saúde e segurança com indicadores de acidentes?", 0, "Saúde e segurança sem gestão"],
+    ["S", "Há processos trabalhistas relevantes ou autuações do Ministério do Trabalho?", 1, "Passivo trabalhista"], ["S", "Avalia fornecedores quanto a trabalho infantil e análogo à escravidão?", 0, "Cadeia sem diligência de direitos humanos"],
+    ["S", "Tem política de diversidade e equidade salarial?", 0, "Sem política de diversidade"], ["S", "Tem programa de proteção de dados (LGPD) com encarregado?", 0, "LGPD sem programa"],
+    ["G", "Tem código de conduta e canal de denúncias?", 0, "Sem código de conduta e canal de denúncias"], ["G", "Tem programa de integridade (Lei Anticorrupção)?", 0, "Sem programa de integridade"],
+    ["G", "As demonstrações financeiras são auditadas?", 0, "Demonstrações sem auditoria"], ["G", "Clientes, bancos ou investidores já pedem informações ESG?", 2, ""]];
+  var R = {}, PESO = {E: .35, S: .35, G: .3}, $ = function(s){ return document.querySelector(s); };
+  function desenha(){ $("#qs").innerHTML = Q.map(function(q, i){ var inv = q[2] === 1, info = q[2] === 2;
+      return '<div class="q"><span class="pil">' + ({E: "Ambiental", S: "Social", G: "Governança"})[q[0]] + '</span><p>' + q[1] + '</p><div class="op">' +
+        [["sim", "Sim"], ["parcial", "Em parte"], ["nao", "Não"]].map(function(o){ var cls = info ? "meio" : o[0] === "parcial" ? "meio" : ((o[0] === "sim") !== inv ? "bom" : "mal"); return '<button type="button" data-i="' + i + '" data-v="' + o[0] + '" class="' + cls + '" aria-pressed="' + (R[i] === o[0]) + '">' + o[1] + '</button>'; }).join("") + '</div></div>'; }).join("");
+    var n = Object.keys(R).length; $("#pg").style.width = (n / Q.length * 100) + "%"; $("#ver").disabled = n < Q.length;
+    document.querySelectorAll("[data-i]").forEach(function(b){ b.onclick = function(){ R[b.dataset.i] = b.dataset.v; desenha(); }; }); }
+  function calcula(){ var s = {E: [], S: [], G: []}, riscos = [];
+    Q.forEach(function(q, i){ if (q[2] === 2) return; var v = {sim: 1, parcial: .5, nao: 0}[R[i]]; if (q[2] === 1) v = 1 - v; s[q[0]].push(v); if (v < .5 && q[3]) riscos.push(q[3]); });
+    var m = function(L){ return Math.round(L.reduce(function(a, b){ return a + b; }, 0) / L.length * 100); }, P = {E: m(s.E), S: m(s.S), G: m(s.G)};
+    return {P: P, nota: Math.round(P.E * PESO.E + P.S * PESO.S + P.G * PESO.G), riscos: riscos, pressao: R[13] !== "nao"}; }
+  var RES = null;
+  $("#ver").onclick = function(){ RES = calcula(); var c = function(v){ return v >= 75 ? "var(--mata)" : v >= 50 ? "var(--warn)" : "var(--bad)"; };
+    $("#res").innerHTML = '<h2>Seu resultado preliminar</h2><div class="res"><div><b style="color:' + c(RES.nota) + '">' + RES.nota + '</b><span>Nota ESG</span></div><div><b style="color:' + c(RES.P.E) + '">' + RES.P.E + '</b><span>Ambiental</span></div><div><b style="color:' + c(RES.P.S) + '">' + RES.P.S + '</b><span>Social</span></div><div><b style="color:' + c(RES.P.G) + '">' + RES.P.G + '</b><span>Governança</span></div></div>' +
+      '<p style="margin:0">' + (RES.nota >= 75 ? "Boa base de práticas ESG. O próximo passo é comprovar com evidências e publicar o relatório de sustentabilidade." : RES.nota >= 50 ? "Práticas em desenvolvimento: há lacunas que clientes, bancos e investidores já costumam cobrar." : "Lacunas importantes: vale priorizar os riscos abaixo antes de uma exigência de cliente, banco ou fiscalização.") + '</p>' +
+      (RES.riscos.length ? '<p style="margin:12px 0 4px;font-weight:700">Principais riscos</p><ul class="risk">' + RES.riscos.slice(0, 6).map(function(r){ return "<li>" + r + "</li>"; }).join("") + '</ul>' : "") +
+      (RES.pressao ? '<p style="margin:8px 0 0;color:var(--mut)">Você já recebe pedidos de informação ESG: o relatório de sustentabilidade e a avaliação da cadeia tendem a virar exigência comercial.</p>' : "");
+    $("#res").hidden = false; $("#lead").hidden = false; $("#res").scrollIntoView({behavior: "smooth"}); };
+  var t0 = Date.now(), FN = null;
+  function carregaScripts(L, cb){ if (!L.length) return cb(); var s = document.createElement("script"); s.src = L[0]; s.onload = function(){ carregaScripts(L.slice(1), cb); }; s.onerror = function(){ cb(new Error("sem Firebase")); }; document.head.appendChild(s); }
+  $("#f").onsubmit = function(ev){ ev.preventDefault(); var msg = $("#msg"); if ($("#site").value || Date.now() - t0 < 4000){ msg.textContent = "Recebido. Obrigado!"; return; }
+    var d = {nome: $("#nome").value.trim(), empresa: $("#emp").value.trim(), email: $("#email").value.trim(), whats: $("#whats").value.trim(), cnpj: $("#cnpj").value.trim(), setor: $("#setor").value, nota: RES ? RES.nota : null, pilares: RES ? RES.P : null, riscos: RES ? RES.riscos : [], respostas: R};
+    $("#env").disabled = true; msg.className = ""; msg.textContent = "Enviando…";
+    var enviar = function(){ FN.httpsCallable("leadESG")(d).then(function(){ msg.className = "ok"; msg.textContent = "Recebido! Um consultor da Kinsey BR vai falar com você em breve."; $("#f").querySelectorAll("input,select,button").forEach(function(x){ x.disabled = true; }); })
+      .catch(function(){ msg.className = "err"; msg.textContent = "Não foi possível enviar agora. Tente de novo em instantes."; $("#env").disabled = false; }); };
+    if (FN) return enviar();
+    var V = "10.12.2"; carregaScripts(["/__/firebase/" + V + "/firebase-app-compat.js", "/__/firebase/" + V + "/firebase-functions-compat.js", "/__/firebase/init.js"], function(err){
+      if (err || !window.firebase){ msg.className = "err"; msg.textContent = "Envio disponível na página publicada no site da Kinsey."; $("#env").disabled = false; return; }
+      FN = firebase.app().functions("southamerica-east1"); enviar(); }); };
+  desenha();
+})();
+</script>
+</body>
+</html>
