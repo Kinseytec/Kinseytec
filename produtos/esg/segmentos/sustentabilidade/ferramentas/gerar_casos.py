@@ -27,10 +27,14 @@ def sup(id_, nivel, pai, nome, cnpj, tipo, uf, mun, lat, lng, risco=None, resp=N
 # ---------- financeiro (balancete fictício escalado) ----------
 def fin(k, comp, efeitos=None, preco="80"):
     B = copy.deepcopy(BASE)
+    # 3 exercícios coerentes: a base da skill traz 2023 de outra escala; 2023 = 2024 ÷ 1,08 e 2025 = 2024 × 1,07 (todas as contas, o balancete continua fechando)
+    rec = lambda db: -sum(c[2] for c in BASE[db]["contas"] if c[3] == "recBruta")
+    esc = {"2023-12": rec("2024-12") / 1.08 / rec("2023-12"), "2024-12": 1.0}
+    B["2025-12"] = copy.deepcopy(BASE["2024-12"]); B["2025-12"]["dataBase"] = "2025-12"; esc["2025-12"] = 1.07
     for db, b in B.items():
-        b["contas"] = [[c[0], c[1], round(c[2] * k, 2), c[3]] for c in b["contas"]]; b["origem"] = {"arquivo": f"EXEMPLO balancete {db}.xlsx", "formato": "balancete"}
+        b["contas"] = [[c[0], c[1], round(c[2] * k * esc[db], 2), c[3]] for c in b["contas"]]; b["origem"] = {"arquivo": f"EXEMPLO balancete {db}.xlsx", "formato": "balancete"}
     ex = lambda v: {"v": v, "fonte": "EXEMPLO (substituir pela base oficial com data)", "data": "2026-01-01"}
-    return {"bal": B, "uso": "2024-12", "P": {"rf": ex("4,5"), "erp": ex("5"), "crp": ex("2,8"), "infBR": ex("4"), "infUS": ex("2,3"), "selic": ex("12"), "spread": ex("3"), "ir": ex("34")},
+    return {"bal": dict(sorted(B.items())), "uso": "2025-12", "P": {"rf": ex("4,5"), "erp": ex("5"), "crp": ex("2,8"), "infBR": ex("4"), "infUS": ex("2,3"), "selic": ex("12"), "spread": ex("3"), "ir": ex("34")},
             "val": {"beta": "0,9", "betaFonte": "EXEMPLO (tabela setorial)", "de": "0,4", "size": "0", "cresc": "3", "gReal": "1,5", "gFonte": "EXEMPLO (PIB setorial projetado)",
                     "comp": [{"nome": f"EXEMPLO Comparável {i + 1}", "ev": str(round(ev * k / 6.5, 1)).replace(".", ","), "ebitda": str(round(eb * k / 6.5, 1)).replace(".", ","), "receita": str(round(rc * k / 6.5, 1)).replace(".", ","), "fonte": "EXEMPLO (CVM/B3)", "data": "2025-12-31"} for i, (ev, eb, rc) in enumerate(comp)],
                     "efeitos": efeitos or {}},

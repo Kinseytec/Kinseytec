@@ -1,5 +1,20 @@
 # Registro de versões
 
+## v3.55 — 2026-11-30 · Valuation: dados da Base, análise dos 3 exercícios, FCD × múltiplos e relatório em PDF e PowerPoint
+
+- Nova primeira aba da flag Valuation, **Resumo e relatório**:
+  - **Dados da empresa**: os balancetes e demonstrações importados na Base inicial › Documentos entram sozinhos; mostra
+    quantos dos 3 últimos exercícios estão na base e leva à importação do que falta.
+  - **Análise automática dos exercícios**: receita líquida e crescimento, EBITDA e margem, lucro líquido, dívida líquida,
+    DL/EBITDA, liquidez corrente e ROE, com comentários (tendência de receita e margem, alavancagem acima de 3x,
+    liquidez abaixo de 1, balancete que não fecha).
+  - **FCD × múltiplos**: gráfico de faixas (FCD com WACC ±1 p.p., EV/EBITDA e EV/Receita dos comparáveis p25 a p75),
+    EV/EBITDA implícito × mediana de mercado e veredito: dentro do mercado, perto (atenção) ou muito fora (alerta
+    piscando, revisar premissas).
+  - **Relatório de valuation em PDF** (resumo, histórico, premissas e WACC com fontes, projeção, comparáveis, FCD ×
+    múltiplos, ponte EV → patrimônio, alertas e ressalvas) e **apresentação em PowerPoint** (8 slides, com o gráfico de faixas).
+- Casos de exemplo: 3 exercícios coerentes (2023, 2024 e 2025; a base da skill trazia 2023 em outra escala).
+
 ## v3.54 — 2026-11-30 · Flag Crédito de carbono (Lei 15.042/2024 · SBCE)
 
 - Nova flag **Crédito de carbono** no menu (depois de Valuation), nos dois sistemas ESG:
