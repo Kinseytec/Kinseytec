@@ -6,7 +6,7 @@
 if (window.KT_COL) (() => {
   const C = KT_COL;
   const FOTO_PADRAO = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="32" fill="#F2B705"/><circle cx="32" cy="25" r="11" fill="#011F4B"/><path d="M12 56c3-11 11-16 20-16s17 5 20 16" fill="#011F4B"/><text x="32" y="29" font-family="Arial" font-size="9" font-weight="700" fill="#F2B705" text-anchor="middle">Kim</text></svg>')}`;
-  const foto = () => S.config?.col_kim?.foto || FOTO_PADRAO;
+  const foto = () => S.config?.col_kim?.foto || (window.KC_MARCA?.kim ? "data:image/jpeg;base64," + KC_MARCA.kim.b64 : FOTO_PADRAO);
   /* base de conhecimento: [palavras-chave, resposta, [área, aba] para o botão] */
   const KB = [
     ["passo a passo começar inicio por onde comecar fluxo etapas como usar", "O caminho de uma carteira no sistema:\n1. Cadastro: cadastre o credor (cliente).\n2. Documentos: importe contratos, notas, duplicatas e comprovantes.\n3. Recuperação · Carteiras: crie a carteira e importe os títulos.\n4. Análise: contratos, processos e cálculos.\n5. Questionamentos e Comunicações: e-mails, notificações e acordos.\n6. Financeiro: cobranças por Pix ou boleto, baixa e repasse ao credor.\nNo Comercial ficam a prospecção e as propostas.", ["cadastro", "credores"]],

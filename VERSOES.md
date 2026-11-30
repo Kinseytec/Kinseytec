@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v4.5.1 — 2026-11-30 · Kinsey Collections: foto oficial da Kim
+- A Kim passa a usar a foto enviada pela Kinsey (recorte do rosto, 256 px, em app/col_logo.js); o administrador ainda pode trocar pela própria conversa.
+
 ## v4.5 — 2026-11-30 · Kinsey Collections: menu na ordem do trabalho e a Kim
 - Menu na ordem do passo a passo: Cadastro → Documentos → Recuperação → Financeiro → Comercial; no celular, os cinco itens cabem numa linha sem sobreposição. Abas da Recuperação na mesma lógica: Painel, Carteiras, Contratos, Processos, Cálculos, Questionamentos e Comunicações.
 - Kim, assistente do sistema, no canto inferior direito: entende a pergunta pela base de conhecimento do sistema, responde com o caminho e leva à tela certa; atalhos do passo a passo; o administrador troca a foto tocando nela (config.col_kim).
