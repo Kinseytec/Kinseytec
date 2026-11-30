@@ -71,5 +71,33 @@ module.exports = ({db, logger, ADMINS = []}) => {
   const {onSchedule} = require("firebase-functions/v2/scheduler");
   const monitorarAreasDiario = onSchedule({schedule: "10 7 * * *", timeZone: "America/Sao_Paulo", memory: "512MiB", timeoutSeconds: 540}, () => monitorarAreas());
 
-  return {exports: {assistente, monitorarAreas: monitorarAreasDiario}, tipos: {areas: monitorarAreas}, _teste: {alertasNovos}};
+  /* monitorarESG: todo dia às 6h50 (depois da atualização das listas oficiais, às 6h30), para cada cliente ESG cruza o CNPJ da
+     empresa e os dos fornecedores com as listas oficiais guardadas no Firebase (MTE, CEIS, CNEP, IBAMA; mesmos formatos do
+     sistema: blocos por prefixo ou um documento por registro) e grava em esg_empresa.monit.servidor. Nada sai do Firebase. */
+  async function listasMeta(){ const q = await db.collection("listas").where("meta", "==", true).get(); return Object.fromEntries(q.docs.map(d => [d.data().base, d.data()])); }
+  async function buscarListas(M, keys){ const out = [], cache = new Map();
+    const blocos = Object.entries(M).filter(([, m]) => m.formato === "blocos");
+    for (const [b, m] of blocos) for (const k of keys){ const id = b + "__" + k.slice(0, 3); if (!cache.has(id)){ const d = await db.collection("listas").doc(id).get(); cache.set(id, d.exists ? d.data() : null); }
+      const x = cache.get(id); if (x && x.v === m.versao && x.r && x.r[k]) out.push({base: b, k, n: x.r[k][0], i: x.r[k][1]}); }
+    if (Object.values(M).some(m => m.formato !== "blocos")) for (let i = 0; i < keys.length; i += 30){ const q = await db.collection("listas").where("k", "in", keys.slice(i, i + 30)).get();
+      q.docs.forEach(d => { const x = d.data(); if (M[x.base] && M[x.base].formato !== "blocos" && x.v === M[x.base].versao) out.push(x); }); }
+    return out; }
+  const ROT = {lista_suja: "Cadastro de Empregadores (trabalho análogo ao de escravo, MTE)", ceis: "CEIS (CGU)", cnep: "CNEP (CGU)", ibama: "Áreas embargadas (IBAMA)", propria: "lista restritiva própria"};
+  async function monitorarESG(){ const M = await listasMeta(), res = {clientes: 0, achados: 0, erros: []};
+    if (!Object.keys(M).length){ logger.info("monitorarESG: sem listas carregadas"); return {...res, aviso: "sem listas oficiais carregadas"}; }
+    const cfgs = await db.collection("config").get();
+    for (const doc of cfgs.docs){ const m = doc.id.match(/^esg_empresa__(.+)$/); if (!m) continue; const cid = m[1], E = doc.data() || {}; res.clientes++;
+      try{ const dl = v => String(v || "").replace(/\D/g, ""), alvo = new Map(), emp = dl((E.cad || {}).cnpj);
+        if (emp.length === 14) alvo.set(emp, "a empresa avaliada");
+        const sup = await db.collection("suppliers").where("clienteId", "==", cid).get();
+        sup.docs.forEach(d => { const x = d.data(), c = dl(x.doc); if (c.length === 14 && !alvo.has(c)) alvo.set(c, `fornecedor ${x.nome || ""} (${x.nivel || ""})`); });
+        const ach = alvo.size ? await buscarListas(M, [...alvo.keys()]) : [];
+        const itens = ach.map(x => ({nivel: "alto", area: alvo.get(x.k) === "a empresa avaliada" ? "Empresa" : "Cadeia", txt: `${alvo.get(x.k) === "a empresa avaliada" ? "Empresa" : alvo.get(x.k)} na lista ${ROT[x.base] || x.base}${x.i ? ` (${String(x.i).slice(0, 80)})` : ""}`}));
+        res.achados += itens.length;
+        await doc.ref.set({monit: {...(E.monit || {}), servidor: {em: new Date().toISOString(), itens, alvos: alvo.size, listas: Object.keys(M)}}}, {merge: true}); }
+      catch(e){ res.erros.push(cid + ": " + e.message); } }
+    logger.info("monitorarESG", res); return res; }
+  const monitorarESGDiario = onSchedule({schedule: "50 6 * * *", timeZone: "America/Sao_Paulo", memory: "512MiB", timeoutSeconds: 540}, () => monitorarESG());
+
+  return {exports: {assistente, monitorarAreas: monitorarAreasDiario, monitorarESG: monitorarESGDiario}, tipos: {areas: monitorarAreas, esg: monitorarESG}, _teste: {alertasNovos, monitorarESG}};
 };

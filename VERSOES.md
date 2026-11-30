@@ -1,5 +1,17 @@
 # Registro de versões
 
+## v3.59 — 2026-11-30 · Monitoramento contínuo, plano de ação e campanha de fornecedores
+
+- **Monitoramento** (flag Painel): situação do CNPJ da empresa na Receita e nas listas oficiais, fornecedores em alto risco,
+  alertas das áreas de carbono, ações atrasadas, notícias que pedem atenção e red flags altas, com marcação do que é NOVO desde a
+  última verificação, histórico e resumo por e-mail ou WhatsApp para o administrador e os consultores. No Firebase, a função
+  agendada **monitorarESG** (todo dia às 6h50, depois das listas oficiais) cruza a empresa e todos os fornecedores de cada cliente
+  com as listas (formatos em blocos e antigo) e grava o resultado.
+- **Plano de ação**: uma ação por red flag (gerada sozinha) e ações próprias, com responsável (equipe e consultores), prazo,
+  situação e evidência; progresso, atrasos (entram no monitoramento), "red flag resolvida" quando o problema some, exportação .csv.
+- **Campanha de fornecedores**: andamento dos questionários do Portal do Fornecedor, lembretes por WhatsApp ou e-mail a quem
+  foi convidado há mais de N dias (com registro do lembrete), lembrete em massa por e-mail e envio pelo fluxo do Portal.
+
 ## v3.58 — 2026-11-30 · IA lê os documentos e escreve o rascunho do relatório
 
 - **Leitura pela IA** (flag Base): lê PDF com texto, Word, Excel e TXT/CSV/XML (os importados na Base, os escolhidos ou os já
