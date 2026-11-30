@@ -99,8 +99,8 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
       fimGravacao(d){ try{ master.disconnect(d); }catch(e){} },
       ctx: () => iniciar(),
       /* trilha inteira em contexto offline: intensidade por capítulo e volume baixando em cada fala */
-      offline(T, tot){ iniciar(); const cn = t => { const k = T.findIndex(x => t < x.fim + ENTRE); return k < 0 ? CAP.length - 1 : k; };
-        for (let t = .1, k = 0; t < tot; t += BAR, k++){ inten = cn(t) / (CAP.length - 1); compasso(t, k); }
+      offline(T, tot){ iniciar(); const cn = t => { const k = T.findIndex(x => t < x.fim + ENTRE); return k < 0 ? T.length - 1 : k; };
+        for (let t = .1, k = 0; t < tot; t += BAR, k++){ inten = Math.min(1, cn(t) / Math.max(1, T.length - 1)); compasso(t, k); }
         const g = mus.gain; g.setValueAtTime(0, 0); g.linearRampToValueAtTime(vol, 2);
         T.flatMap(x => x.fs).forEach(f => { g.setTargetAtTime(vol * .22, Math.max(2.05, f.i - .15), .18); g.setTargetAtTime(vol, f.i + f.d, .7); });
         g.setTargetAtTime(0, tot - 2.5, .6); } };
@@ -277,5 +277,5 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
   const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ if (S.rtTab !== "curso") parar(); _v.apply(this, arguments);
     if (S.rtTab !== "curso") return; const h = $("#rtab"), tb = h && $(".dd-tabs", h), c = tb && tb.nextElementSibling; if (!c || $("#kimv", c)) return;
     c.insertAdjacentHTML("beforeend", view()); bind(c); };
-  window.KT_KIMV = {painel, setIni:a => { INI = a && a.length ? a : null; }, tutorial, setDur:a => { DUR = a && a.length ? a : null; }, frases:() => CAP.flatMap(c => frases(c[2])), trilhaWav, CAP, tempos, total, srt, roteiro, quadro, Trilha, melhorVoz, assistir, parar};
+  window.KT_KIMV = {moldura, painel, setIni:a => { INI = a && a.length ? a : null; }, tutorial, setDur:a => { DUR = a && a.length ? a : null; }, frases:() => CAP.flatMap(c => frases(c[2])), trilhaWav, CAP, tempos, total, srt, roteiro, quadro, Trilha, melhorVoz, assistir, parar};
 })();

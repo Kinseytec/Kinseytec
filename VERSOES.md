@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.55 — 2026-11-30 · Reforma Tributária: treinamento completo editável (PowerPoint, PDF e vídeo da Kim até 15 min)
+- Na aba "Curso e vídeo": treinamento completo da reforma em 5 módulos e 26 slides (por que a reforma e os novos tributos; a transição de 2026 a 2033; como o imposto é calculado; como é pago, com split payment, apuração assistida e cashback; impactos e preparação), cada slide com tópicos, base legal e a fala da Kim.
+- Conteúdo editável pela equipe quando a legislação muda: editar, incluir, reordenar e remover slides, registrar revisão (data, quem e o que mudou) e voltar ao padrão; a data de revisão sai no PowerPoint, no PDF e no vídeo.
+- PowerPoint e PDF 16:9 na identidade Kinsey BR (capa, divisórias por módulo, base legal no rodapé de cada slide); roteiro com as 100 falas numeradas, legenda .srt e trilha.
+- Vídeo explicativo de 13min50 (estimado): slide à esquerda, Kim em quadro quadrado à direita, legenda e trilha orquestral baixa; assistir no próprio sistema (voz do navegador) e MP4 pela ferramenta ferramentas/video_treinamento.js, com a voz por fala; campo para o link do vídeo publicado (YouTube), embutido no sistema.
+- Kim em quadro quadrado (pronto para a imagem de meio corpo) em todos os vídeos; trilha orquestral animada (cordas, pizzicato, metais, tímpanos e pratos) no lugar da trilha de ópera.
+
 ## v3.54 — 2026-11-30 · Reforma Tributária: treinamento da Kim com a tela real do sistema
 - Novo treinamento em vídeo (1920×1080): o próprio sistema sendo usado com as empresas-modelo, com indicador (cursor, clique e destaque com balão) apontando cada passo, a Kim à direita explicando, legenda embaixo e em faixa .srt, trilha que abaixa nas falas e voz da Kim por fala.
 - Roteiro de telas por capítulo: cadastro e abas, nova empresa (CNPJ, CNAE, ZFM, cliente, consultor), documentos e perguntas, dados fiscais e créditos, erros e contratos, premissas, Hoje × 2027–2033, split payment, relatórios, estudo geral, prospecção, segmentos, comercial, legislação, controles, notícias, pergunta à Kim e propostas.
