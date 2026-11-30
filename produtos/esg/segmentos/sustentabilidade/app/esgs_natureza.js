@@ -26,12 +26,17 @@
     .nat-pil{border-radius:12px;padding:10px 12px;border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
     .nat-pil h4{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px}.nat-pil ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:13px}
     .nat-tag{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+    .target.nat-compacto{padding:8px 34px 8px 10px;gap:4px 8px}.target.nat-compacto h3{font-size:14px}.target.nat-compacto .coords{font-size:11px}
+    .target.nat-compacto [data-close-target]{position:absolute;top:6px;right:6px;z-index:3}
+    .target.nat-compacto .acts{gap:6px;margin-top:2px}.target.nat-compacto .acts .btn{padding:5px 9px;font-size:12px;min-height:0}
+    .nat-why{font:inherit;font-size:12px;font-weight:700;border-radius:99px;padding:4px 11px;cursor:pointer;justify-self:start;background:rgba(147,163,188,.12);border:1px solid rgba(147,163,188,.5);color:#C8D3E3}
+    .nat-why-alto{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.55);color:#FF9A9A}.nat-why-medio{background:rgba(242,179,61,.12);border-color:rgba(242,179,61,.55);color:#F5C86B}.nat-why-baixo{background:rgba(54,211,153,.12);border-color:rgba(54,211,153,.55);color:#6FE3B6}
     .brand>div{min-width:0;overflow:hidden}.brand b{display:block;overflow:hidden;text-overflow:ellipsis}
     #v-orbita.alvo-aberto .nat-leg{display:none}
     @media (max-width:760px){
       .brand b .sys{display:none}.brand small{max-width:44vw}.modechip{display:none!important}.topbar{gap:8px}
       #v-orbita.alvo-aberto .orb-busca,#v-orbita.alvo-aberto .lvl{display:none}
-      #target{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+      #target{max-height:46vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
       .nat-leg{left:8px;right:8px;bottom:58px;max-width:none;flex-direction:row;flex-wrap:wrap;gap:4px 10px;padding:5px 9px;font-size:10.5px;border-radius:10px}
       .nat-leg b,.nat-leg span:last-child{display:none}.nat-leg i{width:8px;height:8px;margin-right:4px}}
     @media (max-width:440px){.brand small{display:block!important;max-width:38vw}}`;
@@ -172,6 +177,14 @@
     const q = (s, f) => { const e = $(s); if (e) e.onclick = f; };
     q("#nat-dos", () => { close(); openSupplier(id, "risco"); }); q("#nat-esg", () => { close(); go("esg"); }); q("#nat-rel", () => { close(); go("esg"); ESGC.ir("relatorio"); });
   }
+  /* cartão da empresa no globo, enxuto: sem coordenadas (ficam no Satélite e no dossiê), "por que o risco" vira um botão
+     que abre a lista, sem o aviso de "nenhuma foto", botões menores; o × de fechar fica sempre à vista */
+  EXT_TARGET.push((s, el) => { el.classList.add("nat-compacto");
+    const c = el.querySelector(".coords"); if (c){ const p = c.textContent.split(" · "); if (p.length > 1 && /°/.test(p[0])) c.textContent = p.slice(1).join(" · "); }
+    const why = el.querySelector(".why"); if (why && !el.querySelector(".nat-why")){ const lv = riskOf(s).level, n = why.querySelectorAll("li").length, tit = (why.querySelector("b") || {}).textContent || "Por que este risco";
+      why.hidden = true; why.insertAdjacentHTML("beforebegin", `<button type="button" class="nat-why nat-why-${lv}" aria-expanded="false">${esc(tit)} · ${n} ▾</button>`);
+      const bt = el.querySelector(".nat-why"); bt.onclick = () => { why.hidden = !why.hidden; bt.setAttribute("aria-expanded", String(!why.hidden)); bt.lastChild.textContent = bt.textContent.replace(/[▾▴]$/, why.hidden ? "▾" : "▴"); }; }
+    const ph = el.querySelector(".photos"); if (ph && !ph.querySelector("img")) ph.hidden = true; });
   EXT_TARGET.push((s, el) => { const x = cache.m.get(s.id), acts = el.querySelector(".acts"); if (!acts) return;
     acts.insertAdjacentHTML("afterbegin", `<button type="button" class="btn sm" style="border-color:${COR.ouro}" data-nat>ESG <b style="color:${corNota(x?.nota)}">${ESGC.n0(x?.nota)}</b> · riscos e recomendações</button>`);
     el.querySelector("[data-nat]").onclick = () => painel(s.id); });

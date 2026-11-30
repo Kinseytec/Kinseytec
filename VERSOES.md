@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.48 — 2026-11-30 · Cartão da empresa no globo mais enxuto (ESG e Sustentabilidade)
+
+- O cartão que abre ao tocar numa empresa no globo ficou menor: o × de fechar fica sempre à vista no canto.
+- "Por que ALTO risco" virou um botão pequeno (com o número de motivos); a lista só aparece ao tocar.
+- Coordenadas saíram do cartão (continuam no Satélite e no dossiê); o aviso "nenhuma foto" também.
+- Botões menores e altura máxima do cartão no celular reduzida para 46% da tela.
+
 ## v3.47 — 2026-11-29 · 5 casos de demonstração de ponta a ponta e ajustes de regras
 - ESG e Sustentabilidade: Painel › Casos de exemplo carrega uma de 5 empresas fictícias (tudo EXEMPLO), cada uma com cadeia de fornecedores, respostas, indicadores, inventário de emissões, balancete, valuation, projetos, materialidade, documentos, respostas às normas e textos do relatório: Alfa Alimentos (listada, cadeia com desmatamento e terra indígena, CBPS), Beta Embalagens (média, VSME, fragilidades de governança), Gama Mineração (área contaminada, conflito com comunidade, acidentes, GRI, brejo), Delta Energia Renovável (exemplar, Relato Integrado, declaração de conformidade) e Épsilon Varejo de Moda (trabalho análogo à escravidão e infantil na cadeia, CBPS voluntário). Ao carregar, o sistema preenche com os próprios dados o que já sabe calcular. Gerador em produtos/esg/segmentos/sustentabilidade/ferramentas/gerar_casos.py.
 - Regras: tema material de prioridade máxima passa a ser atenção (não red flag) e impacto positivo não entra; novas red flags de cadeia por evidência real (trabalho análogo à escravidão e trabalho infantil: altas; embargo ambiental e listas de sanções: atenção), sem contar perguntas de processo respondidas "não"; pontos bons do painel com redação afirmativa; relatório GRI sem a declaração do CBPS; métricas transversais da IFRS S2 no relatório usam as respostas da coleta.
