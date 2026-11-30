@@ -1,0 +1,96 @@
+/* ================= REFORMA TRIBUTÁRIA · SPLIT PAYMENT (RECOLHIMENTO NA LIQUIDAÇÃO FINANCEIRA) =================
+   Como o novo imposto é pago e o efeito no caixa e no resultado, ano a ano de 2026 a 2033, com os dados do cadastro e
+   dos documentos da empresa:
+   - débito bruto de CBS/IBS das vendas, créditos e tributo líquido em cada ano da transição (a CBS entra cheia em 2027;
+     o IBS cresce de 2029 a 2033), pelos parâmetros ou pela apuração dos documentos fiscais;
+   - capital de giro: hoje a empresa recebe o preço com o imposto e recolhe ~40 dias depois; no split payment o imposto
+     é separado quando o cliente paga. Quem recebe antes do recolhimento perde esse prazo; quem vende a prazo longo
+     (recebe depois do recolhimento) deixa de financiar o imposto e libera caixa;
+   - dois cenários de retenção: líquida (o sistema desconta os créditos já disponíveis) e cheia (retém o débito destacado
+     na nota e devolve os créditos depois) — a regulamentação ainda define o funcionamento de cada meio de pagamento;
+   - custo financeiro anual do capital de giro, retenção mensal e o que muda na antecipação de recebíveis;
+   - passo a passo do funcionamento, cronologia, alertas, controles e as notícias de split payment do portal.
+   Base: EC 132/2023 e LC 214/2025 (recolhimento na liquidação financeira); pontos de regulamentação marcados
+   "a confirmar". Pré-modelagem: o efeito final depende dos contratos com bancos, adquirentes e meios de pagamento. */
+if (window.KT_RT && window.RT_BASE) (() => {
+  const B = RT_BASE, R_ = KT_RT, mi = v => KT_DD.mi(v), pcs = R_.pcs, fmD = v => (Math.round(v)).toLocaleString("pt-BR");
+  const parP = e => (e.nivel ? e.rt?.p : e.p) || {};
+  function selic(){ const v = String(S.config?.precos?.br?.SELIC?.valor || "").replace(",", "."); return isFinite(+v) && +v > 0 ? +v : 13.75; }
+  const ctDe = e => e.nivel ? e.rt?.contabil : e.contabil;
+  function pmrPadrao(e, R){ try{ if (e.nivel && KT_DD.temBal(e)){ const per = KT_DD.periodos(e).slice(-1)[0], K = KT_DD.calc(e.dd.bal[per]); if (K.pmr > 0) return Math.round(K.pmr); } }catch(x){} const b = ctDe(e)?.bal; if (b && b.pmr > 0) return Math.round(b.pmr); return R.p.b2b >= .5 ? 35 : 5; }
+  /* extratos bancários importados: participação dos meios alcançados e antecipação de recebíveis */
+  function extr(e){ try{ const X = e.nivel ? e.rt?.extratos : e.extratos; if (!X || !window.KT_RTGIRO) return null; const ms = Object.values(KT_RTGIRO.mesesDe(X)); if (!ms.length) return null;
+    const ent = ms.reduce((a, o) => a + (o.ent || 0), 0), al = ms.reduce((a, o) => a + ["pix", "cartao", "boleto", "ted"].reduce((s, k) => s + (o[k] || 0), 0), 0), an = ms.reduce((a, o) => a + (o.antecipacao || 0), 0);
+    return ent > 0 ? {elet:Math.round(al / ent * 1000) / 10, ant:Math.round(an / (ent + an) * 1000) / 10, meses:ms.length} : null; }catch(x){ return null; } }
+  function prem(e, R){ const P = parP(e), n = (k, d) => P[k] === "" || P[k] == null || !isFinite(+P[k]) ? d : +P[k];
+    const X = extr(e);
+    return {eletFonte:P.spElet != null && P.spElet !== "" ? "informado" : X ? `extratos de ${X.meses} meses` : "padrão", pmr:n("spPmr", pmrPadrao(e, R)), recolh:n("spRecolh", 40), elet:n("spElet", X ? X.elet : 95) / 100, ant:n("spAnt", X ? X.ant : 0) / 100, taxaAnt:n("spTaxaAnt", 1.5) / 100, cen:P.spCenario || "liquida", dev:n("spDev", 60), taxa:n("spTaxa", selic() + 3) / 100,
+      pmrFonte:P.spPmr != null && P.spPmr !== "" ? "informado" : (e.nivel && KT_DD.temBal(e)) ? "balancete" : ctDe(e)?.bal?.pmr > 0 ? `balanço (${ctDe(e).fonte})` : "padrão do perfil"}; }
+  /* débito bruto, créditos e líquido de CBS/IBS por ano (R$ por ano) */
+  function fluxos(e, R){ const uns = R.unidades || [R];
+    return B.ANOS.map(y => { const T = B.TRANS[y]; let D = 0, N = 0;
+      uns.forEach(u => { const rb = u.p.rb || 0, X = u.FX && window.KT_RTF ? KT_RTF.apuracao(e.nivel ? {...e, fiscal:e.rt?.fiscal} : e, parP(e)) : null;
+        let dC, dI, nC, nI;
+        if (X && X.rb){ const fa = X.fa, debT = X.novo.deb * fa, credT = (X.novo.cred + X.novo.zfmCredIbs + X.novo.zfmCredCbs + X.novo.zfmCompra) * fa, sC = u.A.cbsRef / (u.A.cbsRef + u.A.ibsRef);
+          dC = debT * sC; dI = debT * (1 - sC); nC = Math.max(0, X.novo.cbs) * fa; nI = Math.max(0, X.novo.ibs) * fa; }
+        else { const vb = rb / (1 + u.r); dC = u.rc * vb * (u.un === "zfm" || u.un === "alc" ? 1 : 1); dI = u.ri * vb; nC = u.cbsP * rb; nI = u.ibsP * rb; }
+        D += dC * T.cbs + dI * T.ibs; N += nC * T.cbs + nI * T.ibs; });
+      return {y, T, D, N, C:Math.max(0, D - N)}; }); }
+  function calcular(e, R){ R = R || R_.simular(e); const P = prem(e, R), F = fluxos(e, R);
+    const anos = F.map(f => { const base = f.y < 2027 ? 0 : 1, e2 = P.elet * base;
+      const float = f.N * e2 * (P.recolh - P.pmr) / 365, cheio = P.cen === "cheia" ? f.C * e2 * P.dev / 365 : 0, giro = float + cheio;
+      return {...f, giro, float, cheio, custo:Math.max(0, giro) * P.taxa - Math.max(0, -giro) * P.taxa, retMes:(P.cen === "cheia" ? f.D : f.N) * e2 / 12, antMenos:f.D * e2 * P.ant / 12, custoAntMenos:f.D * e2 * P.ant * P.taxaAnt}; });
+    return {P, anos, a27:anos.find(a => a.y === 2027), a33:anos.find(a => a.y === 2033), R}; }
+  /* alertas e controles */
+  function alertas(S2){ const {P, a27, a33} = S2, L = [], add = (lvl, t, rec) => L.push({lvl, t, rec});
+    if (P.pmr < P.recolh) add(a33.giro > 0 ? "alto" : "medio", `A empresa recebe em ${fmD(P.pmr)} dias e recolhe hoje em ~${fmD(P.recolh)}: no split payment perde ${fmD(P.recolh - P.pmr)} dias de prazo sobre o imposto`, `Prever ${mi(a27.giro)} de capital de giro em 2027 e ${mi(a33.giro)} em 2033; negociar prazos com fornecedores e revisar o fluxo de caixa`);
+    else add("info", `A empresa recebe em ${fmD(P.pmr)} dias, depois do recolhimento de hoje (~${fmD(P.recolh)} dias): deixa de financiar o imposto e libera caixa`, `Caixa liberado de ${mi(-a33.giro)} em 2033; confirmar que o pagamento do cliente sai por meio alcançado pelo split`);
+    if (P.cen === "cheia") add("alto", "Cenário de retenção cheia: o imposto destacado na nota é retido inteiro e os créditos voltam depois", `Créditos financiados por ${fmD(P.dev)} dias: ${mi(a33.cheio)} de capital de giro em 2033; acompanhar a regulamentação (a confirmar)`);
+    if (P.ant > 0) add("medio", `A empresa antecipa ${fmD(P.ant * 100)}% dos recebíveis: com o imposto separado no pagamento, o valor antecipável cai`, `Cerca de ${mi(a33.antMenos)} por mês a menos para antecipar em 2033; rever limites com bancos e adquirentes`);
+    add("medio", "Vínculo entre a nota fiscal e o pagamento (chave da NF-e no boleto, no Pix e na maquininha) é o que permite separar o imposto", "Ajustar ERP, emissão de boletos, Pix e contratos com adquirentes; testar em 2026");
+    return L; }
+  const CONTROLES = ["Fluxo de caixa de 2027 a 2033 com o imposto separado no recebimento", "ERP emitindo NF-e com CBS/IBS destacados e vinculando a nota ao boleto, ao Pix e à maquininha", "Conciliação diária: valor recebido, imposto retido e créditos compensados", "Contratos com bancos, adquirentes e meios de pagamento revisados para o split", "Prazos de recebimento e de pagamento a fornecedores reequilibrados", "Acompanhamento da Apuração Assistida: débitos, créditos, valores já recolhidos no split e saldo a pagar ou a ressarcir"];
+  const PASSOS = [["Emissão", "A nota fiscal sai com a CBS e o IBS destacados por fora do preço (cClassTrib e campos da NT 2025.002)."], ["Pagamento", "O cliente paga por boleto, Pix, cartão ou transferência, com a nota vinculada ao pagamento."],
+    ["Separação", "Quem processa o pagamento (banco, instituição de pagamento ou adquirente do cartão) identifica a nota e separa o valor do imposto."], ["Recolhimento", "A parte da CBS vai para a União e a do IBS para o Comitê Gestor, que distribui a estados e municípios (destino)."],
+    ["Repasse", "O restante chega à empresa: o preço sem o imposto, nos prazos do contrato com o meio de pagamento."], ["Apuração", "Na Apuração Assistida, o sistema oficial cruza débitos, créditos e o que já foi recolhido no split: sobra saldo a pagar ou crédito a ressarcir."]];
+  /* ---------- tela ---------- */
+  function view(x, ed){ const e = x.e, R = x.R || R_.simular(e), Sp = calcular(e, R), {P, anos} = Sp, Lf = alertas(Sp), pv = parP(e);
+    const noticias = (window.KT_RTN?.itens ? KT_RTN.itens() : []).filter(n => /split/i.test(n.titulo)).slice(0, 5);
+    const kp = (l, v, s, c) => `<div class="dd-k"><span>${l}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`, cor = v => v > 0 ? "var(--bad)" : "var(--ok)";
+    const campo = (k, l, v, ph) => `<label style="display:flex;flex-direction:column;gap:3px;font-size:12px"><span class="sub" style="margin:0">${l}</span><input type="number" step="any" data-rtsp="${k}" value="${esc(pv[k] ?? "")}" placeholder="${esc(ph)}" ${ed}></label>`;
+    return `${window.KT_RTGIRO ? KT_RTGIRO.vComo() + '<div style="height:14px"></div>' : ""}<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Simulação · recolhimento na liquidação financeira · LC 214/2025</div><h3 style="margin:2px 0 0">Split payment (simulação): como o novo imposto será pago e o efeito no caixa</h3></div>
+      <div class="banner" style="border-color:var(--warn);font-size:12.5px"><b style="color:var(--warn)">Em regulamentação.</b> ${esc(STATUS)} Use para mostrar ao cliente como funcionaria; acompanhe a regulamentação na aba Notícias.</div>
+      <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;flex-wrap:wrap"><span class="sub" style="margin:0">No dossiê do cliente:</span><select data-rtsp="spDossie" ${ed}><option value="" ${noDossie(e) ? "" : "selected"}>só o texto informativo (padrão)</option><option value="sim" ${noDossie(e) ? "selected" : ""}>incluir esta simulação com os valores</option></select></label>
+      <div class="dd-kpis">${kp("Capital de giro em 2027", mi(Sp.a27.giro), Sp.a27.giro >= 0 ? "a mais (CBS no split)" : "liberado", cor(Sp.a27.giro))}${kp("Capital de giro em 2033", mi(Sp.a33.giro), Sp.a33.giro >= 0 ? "a mais (CBS + IBS)" : "liberado", cor(Sp.a33.giro))}
+        ${kp("Custo financeiro em 2033", mi(Sp.a33.custo), `taxa de ${fmD(P.taxa * 100)}% a.a.`, cor(Sp.a33.custo))}${kp("Imposto separado por mês (2033)", mi(Sp.a33.retMes), P.cen === "cheia" ? "retenção cheia" : "retenção líquida")}</div>
+      <div class="tbl"><table><thead><tr><th>Ano</th><th class="dd-num">CBS/IBS destacado</th><th class="dd-num">Créditos</th><th class="dd-num">Líquido</th><th class="dd-num">Separado por mês</th><th class="dd-num">Capital de giro</th><th class="dd-num">Custo financeiro</th>${P.ant ? `<th class="dd-num">Antecipação a menos/mês</th>` : ""}</tr></thead><tbody>${anos.map(a => `<tr><td>${a.y}${a.y === 2026 ? ` <span class="sub" style="font-size:11px">teste</span>` : ""}</td><td class="dd-num">${mi(a.D)}</td><td class="dd-num">${mi(a.C)}</td><td class="dd-num">${mi(a.N)}</td><td class="dd-num">${mi(a.retMes)}</td><td class="dd-num" style="color:${cor(a.giro)}">${mi(a.giro)}</td><td class="dd-num">${mi(a.custo)}</td>${P.ant ? `<td class="dd-num">${mi(a.antMenos)}</td>` : ""}</tr>`).join("")}</tbody></table></div>
+      <p class="sub" style="margin:0;font-size:11.5px">Capital de giro positivo = a empresa precisa de mais caixa; negativo = libera caixa. ${R.unidades ? "Empresa com unidades (ZFM e restante do país): somadas. " : ""}Em 2026 as alíquotas de teste não mudam o caixa; a CBS entra cheia em 2027 e o IBS cresce de 2029 a 2033.</p></div>
+    <div class="rt-g" style="margin-top:14px"><div class="card" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0">Como vai funcionar</h3><ol class="rt-l" style="font-size:13px">${PASSOS.map(([t, d]) => `<li><b>${t}:</b> ${esc(d)}</li>`).join("")}</ol>
+        <p class="sub" style="margin:0;font-size:12px"><b>Cronologia:</b> 2026 teste (alíquotas de 0,9% e 0,1%, sem efeito de caixa) · 2027 split entre empresas com a CBS cheia · 2029 a 2032 o IBS cresce e a parte separada aumenta · 2033 sistema pleno.</p>
+        <p class="sub" style="margin:0;font-size:12px"><b>A confirmar na regulamentação:</b> se a retenção desconta os créditos já disponíveis (cenário líquido) ou retém o destacado e devolve depois (cenário cheio); prazos de repasse de cada meio de pagamento; procedimento simplificado e recolhimento pelo próprio adquirente, quando permitidos.</p></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0">Premissas do cálculo</h3><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+        ${campo("spPmr", "Prazo médio de recebimento (dias)", P.pmr, `${fmD(P.pmr)} (${P.pmrFonte})`)}${campo("spRecolh", "Prazo de recolhimento hoje (dias após a venda)", P.recolh, "40")}${campo("spElet", "Vendas por meio alcançado (%)", P.elet * 100, P.eletFonte === "padrão" ? "95" : `${fmD(P.elet * 100)} (${P.eletFonte})`)}
+        ${campo("spAnt", "Recebíveis antecipados (%)", P.ant * 100, "0")}${campo("spTaxaAnt", "Taxa da antecipação (% ao mês)", P.taxaAnt * 100, "1,5")}${campo("spTaxa", "Custo do capital (% ao ano)", P.taxa * 100, `${fmD(selic() + 3)} (Selic + 3)`)}
+        <label style="display:flex;flex-direction:column;gap:3px;font-size:12px"><span class="sub" style="margin:0">Cenário de retenção</span><select data-rtsp="spCenario" ${ed}><option value="liquida" ${P.cen === "liquida" ? "selected" : ""}>Líquida (desconta créditos)</option><option value="cheia" ${P.cen === "cheia" ? "selected" : ""}>Cheia (devolve créditos depois)</option></select></label>
+        ${P.cen === "cheia" ? campo("spDev", "Prazo de devolução dos créditos (dias)", P.dev, "60") : ""}</div>
+        <p class="sub" style="margin:0;font-size:11.5px">Prazo de recolhimento hoje: ICMS por volta do dia 10 a 20 do mês seguinte e PIS/Cofins no dia 25 (média de ~40 dias após a venda).</p></div></div>
+    <div class="rt-g" style="margin-top:14px"><div class="card"><h3 style="margin:0 0 6px">Pontos de atenção</h3>${R_.flagsHTML(Lf)}</div>
+      <div class="card"><h3 style="margin:0 0 6px">Controles para o split payment</h3><ul class="rt-l">${CONTROLES.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+        ${noticias.length ? `<h3 style="margin:12px 0 6px;font-size:14px">Notícias de split payment</h3><ul class="rt-l">${noticias.map(n => `<li><a href="${/^https:\/\//.test(n.url || "") ? esc(n.url) : "#"}" target="_blank" rel="noopener">${esc(n.titulo)}</a> <span class="sub" style="font-size:11px">${esc(n.fonte || "")} · ${esc(n.data || "")}</span></li>`).join("")}</ul>` : `<p class="sub" style="margin:10px 0 0;font-size:12px">As notícias de split payment aparecem aqui e na aba Notícias (sistema publicado).</p>`}</div></div>${window.KT_RTGIRO ? KT_RTGIRO.view(x, ed) : ""}`; }
+  function bind(host, x, salvar){ $$("[data-rtsp]", host).forEach(i => i.onchange = () => salvar({p:{[i.dataset.rtsp]:i.value}})); if (window.KT_RTGIRO) KT_RTGIRO.bind(host, x, salvar); }
+  /* ---------- relatório ---------- */
+  function secaoPdf(P, x, h1, h2){ try{ const e = x.e, Sp = calcular(e, x.R || R_.simular(e)), rr = window.KT_REL, miP = R_.miP, Lf = alertas(Sp); if (!noDossie(e)){ h1("Split payment (informativo)"); P.para("No split payment, a CBS e o IBS das vendas são separados no momento do pagamento (cartão, Pix, boleto e transferências) e vão direto ao governo. Na prática, a empresa deixa de ter o prazo entre receber do cliente e recolher o tributo, o que tende a pedir mais capital de giro.", {size:9}); P.para(STATUS.replace("Os valores são simulação com premissas editáveis.", "Quando a regulamentação for publicada, a Kinsey calcula o efeito no caixa da empresa."), {size:8.5}); docsPdf(P, e, h2); return; }
+      h1("Split payment (simulação): como o novo imposto será pago e o efeito no caixa"); P.para(STATUS, {size:8.5});
+      rr.kpisPdf(P, [["Capital de giro 2027", miP(Sp.a27.giro), Sp.a27.giro >= 0 ? "a mais" : "liberado"], ["Capital de giro 2033", miP(Sp.a33.giro), Sp.a33.giro >= 0 ? "a mais" : "liberado"], ["Custo financeiro 2033", miP(Sp.a33.custo), `${fmD(Sp.P.taxa * 100)}% a.a.`], ["Separado por mês 2033", miP(Sp.a33.retMes), Sp.P.cen === "cheia" ? "retenção cheia" : "retenção líquida"]]);
+      rr.tab(P, ["Ano", "Destacado", "Créditos", "Líquido", "Por mês", "Capital de giro", "Custo"], Sp.anos.map(a => [String(a.y), miP(a.D), miP(a.C), miP(a.N), miP(a.retMes), miP(a.giro), miP(a.custo)]), [.1, .15, .14, .14, .14, .17, .16]);
+      P.para(`Premissas: recebimento em ${fmD(Sp.P.pmr)} dias (${Sp.P.pmrFonte}), recolhimento hoje em ~${fmD(Sp.P.recolh)} dias, ${fmD(Sp.P.elet * 100)}% das vendas por meio alcançado pelo split, custo do capital de ${fmD(Sp.P.taxa * 100)}% ao ano, retenção ${Sp.P.cen === "cheia" ? `cheia com devolução dos créditos em ${fmD(Sp.P.dev)} dias` : "líquida (desconta os créditos)"}.`, {size:8.5});
+      h2("Como vai funcionar"); PASSOS.forEach(([t, d], i) => P.para(`${i + 1}. ${t}: ${d}`, {size:9}));
+      h2("Pontos de atenção"); Lf.forEach(f => P.para(`• ${f.t} — ${f.rec}`, {size:9})); h2("Controles"); CONTROLES.forEach(c => P.para("• " + c, {size:9}));
+      P.para("Regulamentação em andamento: o funcionamento de cada meio de pagamento, a forma de considerar os créditos e os prazos de repasse estão a confirmar. Pré-modelagem.", {size:8}); docsPdf(P, e, h2); }catch(err){ console.warn("split", err); } }
+  function docsPdf(P, e, h2){ if (!window.KT_RTGIRO) return; h2("Não é um imposto a mais"); P.para(KT_RTGIRO.COMO[0][1] + " " + KT_RTGIRO.COMO[2][1], {size:9});
+    h2("Documentos para a análise do split payment"); KT_RTGIRO.docsSplit(e).forEach(d => P.para(`${d.ok ? "[recebido]" : "[pendente]"} ${d.n}${d.ess ? " (essencial)" : ""} — ${d.u}`, {size:8.5})); }
+  /* a simulação só entra no dossiê do cliente quando o consultor marca; sem a marca, o dossiê traz só o texto informativo */
+  const noDossie = e => parP(e).spDossie === "sim";
+  const STATUS = "Previsto na LC 214/2025 (arts. 31 a 35). Regras operacionais em regulamentação: meios de pagamento alcançados, forma de considerar os créditos, prazos de repasse e cronograma de obrigatoriedade. Os valores são simulação com premissas editáveis.";
+  window.KT_RTSP = {alertasDe:alertas, PASSOS, CONTROLES, noDossie, STATUS, calcular, view, bind, secaoPdf, prem, fluxos};
+})();

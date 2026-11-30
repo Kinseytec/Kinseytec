@@ -9,7 +9,7 @@ const KT_FB = !KT_AUTH ? null : {
     Store.me = {id: r.email, email: r.email, role: r.role, canEdit: r.role === "admin" || r.role === "editor", canWrite: true};
     Store.user = {profiles: async ids => Object.fromEntries(ids.map(i => [i, {name: i}]))};
     /* ---------- vários clientes: cada um com sua base; o administrador escolhe o cliente atual ---------- */
-    const SCOPED = ["suppliers", "evidences", "contracts", "pareceres", "operacoes", "prospects", "presenca", "ativos"], CFGS = ["geral", "precos", "relatorio", "relatorio_log", "personalizado", "portal", "consultas", "esg_cadeias", "esg_validacao"];
+    const SCOPED = ["suppliers", "evidences", "contracts", "pareceres", "operacoes", "prospects", "presenca", "ativos", "rtemp"], CFGS = ["geral", "precos", "relatorio", "relatorio_log", "personalizado", "portal", "consultas", "esg_cadeias", "esg_validacao", "reforma_tributaria"];
     let clientes = [];
     if (r.role === "admin"){ try{ const q = await db.collection("clientes").get(); clientes = q.docs.map(d => ({id: d.id, ...d.data()})).sort((a, b) => (a.nome || "").localeCompare(b.nome || "")); }catch(e){} }
     /* produto com espaço padrão (ex.: KinseyTec M&A, base única da Kinsey): criado no primeiro acesso do administrador */
@@ -190,7 +190,9 @@ const KT_FB = !KT_AUTH ? null : {
     const out = {sistema: document.title || "KinseyTec", cliente: (KT_FB.clientes || []).find(c => c.id === cid) || {id: cid}, em: new Date().toISOString(), por: KT_FB.me?.email || "", colecoes: {}}, cont = {};
     const pega = async (col, q) => { try{ const r = await q.get(); out.colecoes[col] = r.docs.map(d => ({id: d.id, ...KT_FB.dec(d.data())})); cont[col] = r.size; }catch(e){ out.colecoes[col] = {erro: e.code || e.message}; cont[col] = "erro"; } };
     for (const col of [...(KT_FB.SCOPED || []), "ddbal"]) await pega(col, db.collection(col).where("clienteId", "==", cid));
-    await pega("config", db.collection("config").where(firebase.firestore.FieldPath.documentId(), "in", (KT_FB.CFGS || []).map(id => id + "__" + cid).slice(0, 10)));
+    { const ids = (KT_FB.CFGS || []).map(id => id + "__" + cid), L = []; /* o filtro "in" aceita no máximo 10 itens: lotes de 10 */
+      for (let i = 0; i < ids.length; i += 10){ await pega("config", db.collection("config").where(firebase.firestore.FieldPath.documentId(), "in", ids.slice(i, i + 10))); if (Array.isArray(out.colecoes.config)) L.push(...out.colecoes.config); }
+      out.colecoes.config = L; cont.config = L.length; }
     await pega("invites", db.collection("invites").where("clienteId", "==", cid));
     const txt = JSON.stringify(out), nome = `KinseyTec_backup_${String(out.cliente.nome || cid).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w]+/g, "_").slice(0, 30)}_${out.em.slice(0, 10)}.json`;
     try{ await rptSave(new TextEncoder().encode(txt), nome, "application/json"); }catch(e){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type: "application/json"})); a.download = nome; a.click(); }

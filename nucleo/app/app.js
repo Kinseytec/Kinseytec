@@ -41,7 +41,7 @@ const muniOf = (name, uf) => MUNI.find(m => m[0].toLowerCase()===String(name||""
 const ADMINS = ["ia@kinsey.com.br", "newton.kao@kinsey.com.br"];
 const PORTAL_URL = location.origin + "/portal.html";
 const APP_URL = location.origin;
-const COLS = ["suppliers","evidences","contracts","pareceres","config","operacoes","prospects","presenca","ativos"];
+const COLS = ["suppliers","evidences","contracts","pareceres","config","operacoes","prospects","presenca","ativos","rtemp"];
 /* Extensões por segmento (ex.: cadeia do cobre): abas extras no dossiê, riscos extras e quadros na Auditoria */
 const EXT_TABS = {}, EXT_RISKS = [], EXT_AUD = [], EXT_QUEST = [], EXT_DOCS = [], EXT_TOUCH = [], EXT_VIEWS = {}, EXT_EVID = [], EXT_JUR = [], EXT_INV = [], EXT_EVVIEW = [], EXT_CAD = [], EXT_ORB = [], EXT_TARGET = [];
 const LV_NOME = Object.fromEntries(["N1","N2","N3"].map(l => [l, l==="N1"?"Traders":l==="N2"?"Fornecedores":"Produtores"]));
@@ -1235,6 +1235,7 @@ function subscribe(){
   Store.listen("operacoes", a => { S.operacoes = a; renderAll(); });
   if (EXT_VIEWS.prospeccao) Store.listen("prospects", a => { S.prospects = a; if (S.view === "prospeccao") renderView(); });
   if (EXT_VIEWS.ativos) Store.listen("ativos", a => { S.ativos = a; if (S.view === "ativos") renderView(); });
+  if (EXT_VIEWS.reforma) Store.listen("rtemp", a => { S.rtemp = a; if (window.KT_RTC && KT_RTC.atualizado) KT_RTC.atualizado(); });
 }
 function openKim(){
   sheet(`<div class="sheet-h"><div><div class="eyebrow">KinseyTec – Cacau</div><h2>Tour com a Kim</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
@@ -1280,4 +1281,29 @@ async function boot(){
 }
 /* Dados de demonstração para o modo local (fora do app publicado com equipe, os exemplos vêm do banco compartilhado) */
 function seedLocal(){ (window.SEED || []).forEach(([col, id, body]) => Store.local[col][id] = body); Store.saveLocal(); }
+/* Tamanho de leitura (botão Aa no topo): compacto, normal ou grande; no celular começa compacto. Fica no aparelho. */
+(() => { const N = [["compacto", .86], ["normal", 1], ["grande", 1.14]], ler = () => { try{ return localStorage.getItem("kt-zoom"); }catch(e){ return null; } };
+  const aplica = k => { const z = (N.find(n => n[0] === k) || N[1])[1]; document.documentElement.style.setProperty("--z", z); const b = document.getElementById("zoombtn"); if (b){ b.title = `Texto ${k} (toque para mudar)`; b.setAttribute("aria-label", `Tamanho do texto: ${k}`); } };
+  let atual = ler() || (matchMedia("(max-width:600px)").matches ? "compacto" : "normal"); aplica(atual);
+  const liga = () => { const b = document.getElementById("zoombtn"); if (!b || b.dataset.ok) return; b.dataset.ok = 1; aplica(atual);
+    b.onclick = () => { atual = N[(N.findIndex(n => n[0] === atual) + 1) % N.length][0]; try{ localStorage.setItem("kt-zoom", atual); }catch(e){} aplica(atual); toast && toast(`Texto ${atual}`); }; };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", liga); else liga(); setTimeout(liga, 500); })();
+/* Tabelas largas no celular: em cartões (cada linha vira um cartão com o nome de cada coluna), para ler tudo sem deslizar;
+   um toque em "Ver como tabela" volta à tabela, que desliza para o lado com a primeira coluna fixa */
+(() => { let pend = false; const cel = () => matchMedia("(max-width:600px)").matches;
+  const rotular = tb => { const H = [...tb.querySelectorAll("thead th")].map(th => th.textContent.trim()); tb.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, k) => { if (!td.dataset.label && H[k]) td.dataset.label = H[k]; })); };
+  const marcar = () => { pend = false; document.querySelectorAll(".tbl").forEach(t => { const tb = t.querySelector("table"); if (!tb) return;
+    if (!t.dataset.tw){ t.dataset.tw = "1"; if (tb.querySelectorAll("thead th").length >= 4) t.classList.add("larga");
+      const d = document.createElement("div"); d.className = "tbl-dica"; d.innerHTML = '<span class="tbl-msg"></span><button type="button" class="tbl-modo"></button>'; t.parentNode.insertBefore(d, t);
+      d.querySelector(".tbl-modo").onclick = () => { t.dataset.modo = t.classList.contains("cartao") ? "tabela" : "cartao"; agendar(); };
+      t.addEventListener("scroll", () => { if (t.scrollLeft > 20) d.querySelector(".tbl-msg").textContent = ""; }, {passive:true}); }
+    const d = t.previousElementSibling; if (!d || !d.classList.contains("tbl-dica")) return;
+    const cart = t.classList.contains("larga") && cel() && t.dataset.modo !== "tabela"; t.classList.toggle("cartao", cart); if (cart) rotular(tb);
+    const larga = t.scrollWidth > t.clientWidth + 8, msg = d.querySelector(".tbl-msg"), bt = d.querySelector(".tbl-modo");
+    d.classList.toggle("on", cart || (t.classList.contains("larga") && cel()) || larga);
+    msg.textContent = cart ? "" : larga && t.scrollLeft < 20 ? "↔ Deslize para o lado para ver todas as colunas" : "";
+    bt.textContent = cart ? "Ver como tabela" : "Ver em cartões"; bt.hidden = !(t.classList.contains("larga") && cel()); }); };
+  const agendar = () => { if (!pend){ pend = true; requestAnimationFrame(marcar); } };
+  try{ new MutationObserver(agendar).observe(document.documentElement, {childList:true, subtree:true}); }catch(e){}
+  addEventListener("resize", agendar); })();
 setTimeout(boot, 0);  /* depois de carregar os módulos (relatório, cobre, importação, operações) */

@@ -48,6 +48,9 @@ def minificador():
 def construir(produto, seg):
     SD = PROD + f'{produto}/segmentos/{seg}/'
     cfg = json.load(open(SD + 'seg.json'))
+    # sistema derivado: "base": "produto/segmento" herda dados, módulos e textos do sistema-base (ex.: Reforma Tributária usa o M&A)
+    BD = PROD + cfg['base'].replace('/', '/segmentos/') + '/' if cfg.get('base') else None
+    bcfg = json.load(open(BD + 'seg.json')) if BD else {}
     W = RAIZ + f'build/{produto}/{seg}/'          # pasta de trabalho (descartável)
     OUT = RAIZ + f'dist/{produto}/{seg}'
     for d in (W, OUT):
@@ -59,17 +62,23 @@ def construir(produto, seg):
     for d in ['geo', 'libs', 'logo', 'minify']: os.symlink(NUC + 'recursos/' + d, W + d)
 
     # conteúdo do segmento
-    data = open(SD + 'data.js').read()
+    de = lambda f: SD + f if os.path.isfile(SD + f) or not BD else BD + f
+    data = open(de('data.js')).read()
     if 'function CLI(' not in data: data += '\n' + COMMON
     open(W + 'app/data.js', 'w').write(data)
-    shutil.copy(SD + 'seed.js', W + 'app/seed.js')
-    for extra in sorted(os.listdir(SD)):              # arquivos extras do segmento substituem os do núcleo (ex.: app/cobre.js)
-        if os.path.isdir(SD + extra) and extra in ('app', 'portal', 'fb'):
-            shutil.copytree(SD + extra, W + extra, dirs_exist_ok=True)
+    shutil.copy(de('seed.js'), W + 'app/seed.js')
+    for src in ([BD] if BD else []) + [SD]:          # arquivos extras do segmento (e do sistema-base) substituem os do núcleo (ex.: app/cobre.js)
+        for extra in sorted(os.listdir(src)):
+            if os.path.isdir(src + extra) and extra in ('app', 'portal', 'fb'):
+                shutil.copytree(src + extra, W + extra, dirs_exist_ok=True)
 
-    PT = [tuple(x) for x in cfg.get('pt', [])]
-    EN = [tuple(x) for x in cfg.get('en', [])]
+    PROPRIO = [tuple(x) for x in cfg.get('pt', [])]
+    PT = [tuple(x) for x in bcfg.get('pt', [])] + PROPRIO
+    EN = [tuple(x) for x in bcfg.get('en', []) + cfg.get('en', [])]
     for f in TEXTOS: aplica(W + f, PT)
+    if BD:                                            # textos próprios do derivado valem também nos módulos herdados (ex.: marca nos PDFs)
+        for f in sorted(os.listdir(W + 'app')):
+            if f.endswith('.js') and f not in ('i18n.js',): aplica(W + 'app/' + f, PROPRIO)
     # i18n: chaves em PT recebem o mapa PT; traduções recebem o mapa EN
     s = open(W + 'app/i18n.js').read()
     def fix(m):
@@ -84,7 +93,7 @@ def construir(produto, seg):
         for a, b in EN: v = v.replace(a, b)
         return f'[/{k}/, "{v}"]'
     s = re.sub(r'\[/((?:[^/\\\n]|\\.)*)/, "((?:[^"\\\\]|\\\\.)*)"\]', fixre, s)
-    for a, b in cfg.get('en_regex', []): s = s.replace(a, b)
+    for a, b in bcfg.get('en_regex', []) + cfg.get('en_regex', []): s = s.replace(a, b)
     open(W + 'app/i18n.js', 'w').write(s)
 
     env = dict(os.environ, KT_TRAB=W.rstrip('/'), KT_SAIDA=OUT, KT_PROJETO=cfg['projeto'], KT_PROIBIDOS=json.dumps(PROIBIDOS))
@@ -94,12 +103,12 @@ def construir(produto, seg):
     import re as _re
     h = open(OUT + '/kinseytec.html').read()
     if _re.search(r'google\.com/maps/(kg|sc|lata|@@)|earth\.google\.com/web/(kg|sc|lata)', h) or 'mapaSat(' not in h: print('ATENÇÃO: links de mapa alterados'); sys.exit(1)
-    md = open(SD + 'fb/COMO_PUBLICAR.md' if os.path.isfile(SD + 'fb/COMO_PUBLICAR.md') else NUC + 'fb/COMO_PUBLICAR.md').read()   # guia próprio do segmento, se houver
+    md = open(SD + 'fb/COMO_PUBLICAR.md' if os.path.isfile(SD + 'fb/COMO_PUBLICAR.md') else BD + 'fb/COMO_PUBLICAR.md' if BD and os.path.isfile(BD + 'fb/COMO_PUBLICAR.md') else NUC + 'fb/COMO_PUBLICAR.md').read()   # guia próprio do segmento, se houver
     for a, b in PT: md = md.replace(a, b)
     open(OUT + '/firebase/COMO_PUBLICAR.md', 'w').write(md)
 
     # conferência final: nenhum termo proibido no que vai ser publicado
-    termos = PROIBIDOS + ([cfg['forbid']] if cfg.get('forbid') else [])
+    termos = PROIBIDOS + [x for x in (cfg.get('forbid'), bcfg.get('forbid')) if x]
     ruins = []
     for dp, _, fs in os.walk(OUT + '/firebase'):
         for f in fs:
