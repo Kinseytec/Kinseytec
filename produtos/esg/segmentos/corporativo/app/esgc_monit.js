@@ -33,6 +33,7 @@ const ESGC_MONIT = (() => {
     const AR = ESGC.doc("esg_carbono").areas || {}, PJ = ESGC.doc("esg_carbono").proj || [];
     Object.entries(AR).forEach(([i, A]) => { if (A && A.mon && A.mon.novos) add("area|" + i + "|" + A.mon.ult, "alto", "Carbono", `${A.mon.novos} alerta(s) DETER na área "${(PJ[i] || {}).nome || i}" (último ${A.mon.ult})`, "carb_area"); });
     plano().filter(x => x.atrasada).forEach(x => add("plano|" + x.k, x.nivel === "alto" ? "alto" : "medio", "Plano de ação", `Ação atrasada (prazo ${dt(x.prazo)}): ${x.acao}`, "plano"));
+    try{ if (window.ESGC_DOCS) ESGC_DOCS.lista().forEach(x => { const an = ESGC_DOCS.item(x.id).analise; (an && an.alertas || []).forEach(t => add("doc|" + x.id + "|" + t.slice(0, 40), "medio", "Documentos", `${x.nome.split(" (")[0]}: ${t}`, "ia_docs")); }); }catch(e){}
     try{ if (window.ESGC_NOT) ESGC_NOT.lista().filter(n => n.at).slice(0, 6).forEach(n => add("not|" + n.url, "medio", "Notícias", n.tit, "noticias")); }catch(e){}
     a.flags.filter(f => f.lvl === "alto" && f.origem !== "carbono").forEach(f => add("flag|" + chave(f), "alto", "Red flag", f.txt, "painel"));
     return I; }

@@ -79,6 +79,11 @@ firebase functions:secrets:set ANTHROPIC_API_KEY --project SEU_ID
 
 ### Funções automáticas dos sistemas ESG (nada a configurar)
 - **monitorarESG** (todo dia às 6h50): cruza a empresa e os fornecedores de cada cliente com as listas oficiais.
+- **excluirClienteESG** (ESG): exclui um cliente ou exemplo da base. Cliente real só por sócio (os sócios fundadores ou quem
+  eles incluírem em Base inicial › Clientes e exemplos › Sócios); guarda o backup em Storage `auditoria/backups/` e registra
+  tudo na coleção `auditoria`. Publique também as regras (`firebase deploy --only firestore:rules`): elas bloqueiam a
+  exclusão de clientes pelo navegador. Para colocar os 5 exemplos na base publicada: Base inicial › Clientes e exemplos ›
+  "Colocar os 5 exemplos na base" (administrador).
 - **monitorarAreas** (todo dia às 7h10): alertas de desmatamento do INPE (DETER) nas áreas de projetos de carbono.
 - **comparaveisESG** (todo dia 5): comparáveis da B3 (CVM dados abertos e cotação pública) para o valuation.
 - **leadESG / leadsESG**: contatos da página pública `/diagnostico.html` (diagnóstico expresso) e a lista para o administrador.

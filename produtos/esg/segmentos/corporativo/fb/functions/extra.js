@@ -156,5 +156,42 @@ module.exports = ({db, logger, ADMINS = [], F}) => {
     if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre no sistema.");
     return bench(String(req.data?.setor || "").slice(0, 20), String(req.data?.porte || "").slice(0, 10)); });
 
-  return {exports: {assistente, monitorarAreas: monitorarAreasDiario, monitorarESG: monitorarESGDiario, leadESG, leadsESG, comparaveisESG: comparaveisMensal, benchmarkESG}, tipos: {areas: monitorarAreas, esg: monitorarESG, comparaveis_esg: comparaveis}, _teste: {alertasNovos, monitorarESG, bench}};
+  /* excluirClienteESG: tira um cliente (ou um exemplo) da base, por inteiro. Cliente real: só sócio (sócios fundadores ou e-mail
+     na coleção socios, que só os fundadores alteram). Exemplo: qualquer administrador. Exige o nome digitado e o motivo.
+     Antes de apagar, grava um backup JSON completo no Storage (auditoria/backups/…); toda tentativa, aceita ou negada, fica
+     na coleção auditoria (que ninguém altera pelo navegador). Os usuários ligados ao cliente perdem o vínculo (sem acesso). */
+  const COLS_CLIENTE = ["suppliers", "evidences", "contracts", "pareceres", "operacoes", "prospects", "ativos", "ddbal", "esg_links", "fichas", "fichaFiles", "invites"];
+  const CFGS = ["geral", "precos", "relatorio", "relatorio_log", "personalizado", "portal", "consultas", "esg_cadeias", "esg_validacao", "esg_empresa", "esg_mat", "esg_coleta", "esg_ghg", "esg_fin", "esg_docs", "esg_viab", "esg_carbono", "esg_resumo", "cliente"];
+  const normNome = t => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+  async function ehSocio(email){ if (ADMINS.includes(email)) return true; const d = await db.doc("socios/" + email).get(); return d.exists && d.data().ativo !== false; }
+  async function ehAdmin(uid, email){ if (ADMINS.includes(email)) return true; const u = await db.doc("users/" + uid).get(); return u.exists && u.data().role === "admin"; }
+  const excluirClienteESG = onCall({memory: "1GiB", timeoutSeconds: 300, maxInstances: 2, invoker: "public"}, async req => {
+    if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre no sistema.");
+    const email = String(req.auth.token.email || "").toLowerCase(), cid = String(req.data?.cid || "").slice(0, 120), motivo = String(req.data?.motivo || "").trim().slice(0, 1000);
+    if (!/^[\w-]+$/.test(cid)) throw new HttpsError("invalid-argument", "Cliente inválido.");
+    const cref = db.doc("clientes/" + cid), cdoc = await cref.get(); if (!cdoc.exists) throw new HttpsError("not-found", "Cliente não encontrado.");
+    const cli = cdoc.data(), exemplo = cli.exemplo === true, aud = db.collection("auditoria"), em = new Date().toISOString();
+    const nega = async (msg, por) => { await aud.add({em, acao: "exclusao_negada", cid, cliente: cli.nome || cid, por: email, motivo: `${por}${motivo ? " · motivo informado: " + motivo : ""}`}); logger.warn("exclusão negada", {cid, email, por}); throw new HttpsError("permission-denied", msg); };
+    const [admin, socio] = await Promise.all([ehAdmin(req.auth.uid, email), ehSocio(email)]);
+    if (!admin) await nega("Só administradores acessam esta função.", "não é administrador");
+    if (!exemplo && !socio) await nega("Excluir um cliente da base é exclusivo dos sócios.", "não é sócio");
+    if (normNome(req.data?.confirmacao) !== normNome(cli.nome || cid)) throw new HttpsError("failed-precondition", "O nome digitado não confere com o do cliente.");
+    if (motivo.length < 8) throw new HttpsError("invalid-argument", "Informe o motivo da exclusão.");
+    /* backup completo antes de apagar */
+    const backup = {cliente: {id: cid, ...cli}, em, por: email, motivo, colecoes: {}}, refs = [];
+    for (const col of COLS_CLIENTE){ const q = await db.collection(col).where("clienteId", "==", cid).get(); backup.colecoes[col] = q.docs.map(d => ({id: d.id, ...d.data()})); q.docs.forEach(d => refs.push(d.ref)); }
+    backup.colecoes.config = []; for (const k of CFGS){ const d = await db.doc(`config/${k}__${cid}`).get(); if (d.exists){ backup.colecoes.config.push({id: d.id, ...d.data()}); refs.push(d.ref); } }
+    const us = await db.collection("users").where("clienteId", "==", cid).get(); backup.colecoes.users = us.docs.map(d => ({id: d.id, ...d.data()}));
+    const caminho = `auditoria/backups/${cid}_${em.replace(/[:.]/g, "-")}.json`;
+    try{ const admin2 = require("firebase-admin"); await admin2.storage().bucket().file(caminho).save(JSON.stringify(backup), {contentType: "application/json", resumable: false}); }
+    catch(e){ logger.error("backup antes da exclusão", e); throw new HttpsError("internal", "Não foi possível guardar o backup; nada foi excluído."); }
+    /* exclusão */
+    for (let i = 0; i < refs.length; i += 400){ const b = db.batch(); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); }
+    for (let i = 0; i < us.docs.length; i += 400){ const b = db.batch(); us.docs.slice(i, i + 400).forEach(d => b.set(d.ref, {clienteId: "", clienteNome: "", desvinculadoEm: em}, {merge: true})); await b.commit(); }
+    await cref.delete();
+    await aud.add({em, acao: exemplo ? "exemplo_excluido" : "cliente_excluido", cid, cliente: cli.nome || cid, por: email + (socio ? " (sócio)" : ""), motivo, removidos: refs.length + 1, usuariosDesvinculados: us.size, backup: caminho});
+    logger.info("cliente excluído", {cid, email, exemplo, removidos: refs.length + 1});
+    return {ok: true, removidos: refs.length + 1, usuarios: us.size, backup: caminho}; });
+
+  return {exports: {assistente, monitorarAreas: monitorarAreasDiario, monitorarESG: monitorarESGDiario, leadESG, leadsESG, comparaveisESG: comparaveisMensal, benchmarkESG, excluirClienteESG}, tipos: {areas: monitorarAreas, esg: monitorarESG, comparaveis_esg: comparaveis}, _teste: {alertasNovos, monitorarESG, bench, excluirClienteESG}};
 };

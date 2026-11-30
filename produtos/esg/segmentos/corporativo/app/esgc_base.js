@@ -220,9 +220,26 @@ const ESGC_BASE = (() => {
     const lk = $("#bs-link", c); if (lk) lk.onclick = () => ESGC_LINK.novo({tipo: "diag"}); }
 
   /* 3 · documentos */
+  /* anexa arquivos a um documento da lista, guarda todos os anexos e roda a análise automática (financeiros: leitura do balancete) */
+  const arqsDe = it => it.arqs || (it.url || it.nome ? String(it.nome || "").split(", ").filter(Boolean).map((n, i, L) => ({nome: n, url: i === L.length - 1 ? it.url || "" : ""})) : []);
+  async function anexar(id, fs, onProg){ const x = ESGC_DOCS.LISTA.find(d => d.id === id), ant = ESGC_DOCS.item(id), arqs = arqsDe(ant); let grandes = 0, fin = null;
+    if (x && x.fin && typeof ESGC_FIN !== "undefined" && ESGC_FIN){ onProg && onProg("Lendo a demonstração financeira…"); const r = await ESGC_FIN.importar(fs).catch(() => ({ok: false}));
+      if (!r || !r.ok){ toast(`Não foi possível ler ${fs[0].name} como demonstração financeira`); return {ok: false}; }
+      fs.forEach(f => arqs.push({nome: f.name, em: nowISO(), tam: f.size, fin: true})); fin = {em: nowISO(), via: "leitura financeira", aplicados: fs.length, fin: true};
+      await ESGC_DOCS.salva(id, {st: "rec", arqs, nome: arqs.map(a => a.nome).join(", "), analise: fin}); return {ok: true, n: fs.length, analise: fin}; }
+    for (const f of fs){ let url = ""; if (!Store.db && f.size > 1.5e6) grandes++; else { try{ url = (await Store.upload(f, {nome: f.name, natureza: "esg"})).url; }catch(e){} } arqs.push({nome: f.name, url, em: nowISO(), tam: f.size}); }
+    await ESGC_DOCS.salva(id, {st: "rec", arqs, nome: arqs.map(a => a.nome).join(", "), url: (arqs.filter(a => a.url).pop() || {}).url || ""});
+    let an = null; if (window.ESGC_IA){ onProg && onProg("Analisando e distribuindo as informações…"); try{ an = await ESGC_IA.analisarEDistribuir(id, fs); await ESGC_DOCS.salva(id, {analise: an}); }catch(e){ an = null; } }
+    return {ok: true, n: fs.length, grandes, analise: an}; }
+  const resumoAn = a => !a ? "" : a.fin ? `Lido pelo Financeiro e valuation em ${new Date(a.em).toLocaleDateString("pt-BR")}` : `Analisado (${a.via}) em ${new Date(a.em).toLocaleDateString("pt-BR")}: ${a.aplicados ? `${a.respostas} resposta(s), ${a.indicadores} indicador(es)${a.imovel ? ", dados do imóvel" : ""} aplicados` : "nada novo a aplicar"}${a.conflitos ? ` · ${a.conflitos} para revisar` : ""}${(a.alertas || []).length ? ` · ${a.alertas.length} alerta(s)` : ""}${(a.semTexto || []).length ? " · sem texto legível (precisa de OCR)" : ""}`;
+
   function telaDocs(c, h, M, ro){ const L = ESGC_DOCS ? ESGC_DOCS.lista() : [], pr = ESGC_DOCS ? ESGC_DOCS.progresso() : {n: 0, ok: 0, pct: 0, obrPend: 0}, st = id => ESGC_DOCS.item(id).st;
     const obr = L.filter(x => x.obr), outros = L.filter(x => !x.obr);
-    const linha = x => { const s = st(x.id), ok = s === "rec", na = s === "na"; return `<li class="${ok ? "ok" : na ? "na" : ""}"><i>${ok ? "✓" : na ? "–" : "○"}</i><span>${esc(x.nome)}<small>${esc(x.uso)}</small></span></li>`; };
+    const linha = x => { const it = ESGC_DOCS.item(x.id), s = it.st, ok = s === "rec", na = s === "na", A = arqsDe(it), an = it.analise;
+      return `<li class="${ok ? "ok" : na ? "na" : ""}"><i>${ok ? "✓" : na ? "–" : "○"}</i><span class="bs-dl">${esc(x.nome)}<small>${esc(x.uso)}</small>
+        ${A.length ? `<span class="bs-ax">${A.map((a, k) => `<span class="bs-a">${a.url ? `<a href="${esc(a.url)}" download="${esc(a.nome)}" target="_blank" rel="noopener">📎 ${esc(a.nome)}</a>` : `📎 ${esc(a.nome)}${a.fin ? " (lido)" : ""}`}${ro ? "" : `<button type="button" data-bsrm="${x.id}" data-k="${k}" aria-label="Remover anexo">×</button>`}</span>`).join("")}</span>` : ""}
+        ${an ? `<em class="bs-an2 ${(an.alertas || []).length ? "al" : ""}">${esc(resumoAn(an))}${an.conflitos || (an.alertas || []).length ? ` <button type="button" class="bs-rev" data-bsrev="1">Revisar</button>` : ""}</em>` : ""}
+        ${ro ? "" : `<span class="bs-acts"><label class="bs-anx">${A.length ? "+ Anexar outro" : "Anexar"}<input type="file" data-bsanx="${x.id}" multiple hidden></label>${!ok && !na ? `<button type="button" class="bs-na" data-bsna="${x.id}">Não se aplica</button>` : ""}</span>`}</span></li>`; };
     c.innerHTML = `${ro ? "" : ESGC.card("Importar documentos", `<label class="bs-drop" id="bs-drop"><input type="file" id="bs-files" multiple hidden><b>Arraste os arquivos aqui ou toque para escolher</b><span>Vários de uma vez (PDF, Excel, CSV, SPED, imagens, KML). O sistema identifica cada documento pelo nome e, nos arquivos de texto e SPED, pelo conteúdo.</span></label>
         ${FILA.length ? `<div class="bs-fila">${FILA.map((f, i) => `<div class="bs-arq"><div class="bs-an"><b>${esc(f.file.name)}</b><small>${(f.file.size / 1024).toFixed(0)} KB · identificado por ${esc(f.pq)}</small></div>
           ${ESGC.sel(`data-bsfid="${i}" aria-label="Tipo de documento"`, f.id, [["", "— escolha o tipo —"], ...(ESGC_DOCS ? ESGC_DOCS.LISTA : []).map(x => [x.id, `${x.area}: ${nomeDoc(x.id)}`])])}<span class="pill ${f.conf === "alta" ? "r-baixo" : f.conf === "média" ? "r-medio" : "r-alto"}">${f.conf}</span><button type="button" class="btn sm ghost" data-bsfx="${i}" aria-label="Tirar da lista">×</button></div>`).join("")}</div>
@@ -239,15 +256,17 @@ const ESGC_BASE = (() => {
     const q = (id, f) => { const x = $(id, c); if (x) x.onclick = f; };
     q("#bs-limpa", () => { FILA = []; render(h); });
     q("#bs-docab", () => ESGC.ir("documentos")); q("#bs-ia", () => ESGC.ir("ia_docs"));
+    $$("[data-bsanx]", c).forEach(inp => inp.onchange = async () => { const fs = [...inp.files]; if (!fs.length) return; const lab = inp.parentElement; lab.textContent = "Anexando…";
+      const r = await anexar(inp.dataset.bsanx, fs, t => { lab.textContent = t; }); if (r.ok) toast(r.analise && !r.analise.fin ? `Documento anexado e analisado: ${r.analise.aplicados} informação(ões) distribuída(s)` : "Documento anexado"); render(h); });
+    $$("[data-bsrm]", c).forEach(b => b.onclick = async () => { if (!confirm("Remover este anexo?")) return; const id = b.dataset.bsrm, it = ESGC_DOCS.item(id), A = arqsDe(it); A.splice(+b.dataset.k, 1);
+      await ESGC_DOCS.salva(id, {arqs: A, nome: A.map(a => a.nome).join(", "), url: (A.filter(a => a.url).pop() || {}).url || "", st: A.length ? "rec" : "pend"}); render(h); });
+    $$("[data-bsna]", c).forEach(b => b.onclick = async () => { await ESGC_DOCS.salva(b.dataset.bsna, {st: "na"}); render(h); });
+    $$("[data-bsrev]", c).forEach(b => b.onclick = () => ESGC.ir("ia_docs"));
     q("#bs-imp", async () => { const sem = FILA.filter(f => !f.id); if (sem.length){ toast(`Escolha o tipo de ${sem.length} arquivo(s) antes de importar`); return; }
-      const b = $("#bs-imp", c); b.disabled = true; b.textContent = "Importando…"; let n = 0, grandes = 0; const por = {};
+      const b = $("#bs-imp", c); b.disabled = true; b.textContent = "Importando…"; let n = 0, grandes = 0, dist = 0; const por = {};
       FILA.forEach(f => (por[f.id] = por[f.id] || []).push(f.file));
-      for (const [id, fs] of Object.entries(por)){ const x = ESGC_DOCS.LISTA.find(d => d.id === id), ant = ESGC_DOCS.item(id), nomes = [ant.nome, ...fs.map(f => f.name)].filter(Boolean).join(", ");
-        if (x && x.fin && typeof ESGC_FIN !== "undefined" && ESGC_FIN){ const r = await ESGC_FIN.importar(fs).catch(() => ({ok: false})); if (r && r.ok){ await ESGC_DOCS.salva(id, {st: "rec", nome: nomes}); n += fs.length; } else toast(`Não foi possível ler ${fs[0].name} como demonstração financeira`); continue; }
-        let url = ant.url || ""; for (const f of fs){ if (!Store.db && f.size > 1.5e6){ grandes++; continue; } try{ url = (await Store.upload(f, {nome: f.name, natureza: "esg"})).url; }catch(e){} }
-        await ESGC_DOCS.salva(id, {st: "rec", nome: nomes, ...(url ? {url} : {})}); n += fs.length; }
-      if (window.ESGC_IA) ESGC_IA.guardar(FILA.map(f => ({nome: f.file.name, blob: f.file})));
-      FILA = []; toast(`${n} documento(s) importado(s)${grandes ? ` · ${grandes} acima de 1,5 MB registrado(s) só pelo nome no modo local` : ""}`); render(h); }); }
+      for (const [id, fs] of Object.entries(por)){ const r = await anexar(id, fs, t => { b.textContent = t; }); if (r.ok){ n += r.n; grandes += r.grandes || 0; dist += (r.analise && !r.analise.fin ? r.analise.aplicados : 0); } }
+      FILA = []; toast(`${n} documento(s) importado(s) e analisado(s)${dist ? `: ${dist} informação(ões) distribuída(s)` : ""}${grandes ? ` · ${grandes} acima de 1,5 MB guardado(s) só pelo nome no modo local` : ""}`); render(h); }); }
 
   /* 4 · matriz de pontuação e de risco + o que já foi gerado nas outras flags */
   function telaMat(c, h, M){ const a = M.a, cel = v => v == null ? `<td class="bs-c" style="color:var(--muted)">—</td>` : `<td class="bs-c" style="background:color-mix(in srgb,${ESGC.corN(v.nota)} ${v.nota == null ? 0 : 22}%,transparent)"><b style="color:${ESGC.corN(v.nota)}">${ESGC.n0(v.nota)}</b><small>${v.n}/${v.tot}</small></td>`;
@@ -288,6 +307,10 @@ const ESGC_BASE = (() => {
     .ct-lista{display:flex;flex-direction:column}.ct-c{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
     .ct-q{display:flex;flex-direction:column;gap:1px;min-width:0}.ct-q span{font-size:12.5px;color:#D4A72C;font-weight:700}.ct-q small{font-size:11.5px;color:var(--muted)}.ct-q .ct-ok{color:var(--ok)}.ct-q .ct-pend{color:var(--warn)}
     .ct-b{display:flex;gap:6px;flex-wrap:wrap}.ct-wa{background:#1FA855!important;border-color:#1FA855!important;color:#fff!important}
+    .bs-docs li{align-items:flex-start}.bs-dl{display:flex;flex-direction:column;gap:3px;min-width:0}.bs-ax{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.bs-a{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;background:rgba(61,220,151,.10);border:1px solid rgba(61,220,151,.35);border-radius:99px;padding:2px 8px;max-width:100%;overflow:hidden}
+    .bs-a a{color:var(--fog);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}.bs-a button{background:none;border:0;color:var(--muted);cursor:pointer;font-size:14px;padding:0 2px}
+    .bs-an2{font-style:normal;font-size:11.5px;color:var(--ok)}.bs-an2.al{color:var(--warn)}.bs-rev{font:inherit;font-size:11px;background:none;border:1px solid currentColor;color:inherit;border-radius:99px;padding:0 7px;cursor:pointer}
+    .bs-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px}.bs-anx,.bs-na{font:inherit;font-size:11.5px;font-weight:700;cursor:pointer;border-radius:99px;padding:3px 10px;border:1px solid #D4A72C;color:#D4A72C;background:rgba(212,167,44,.08)}.bs-na{border-color:var(--line-2);color:var(--muted);background:none}
     .bs-m td,.bs-m th{text-align:center}.bs-m td:first-child,.bs-m th:first-child{text-align:left}.bs-c b{display:block}.bs-c small{font-size:10.5px;color:var(--muted)}
     .bs-heat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.bs-h{border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line)}.bs-h .n{font-size:20px;font-weight:800}.bs-h small{font-size:11px;color:var(--muted)}
     .bs-h-alto{background:rgba(255,107,107,.08)}.bs-h-alto .n{color:var(--bad)}.bs-h-medio{background:rgba(242,179,61,.07)}.bs-h-medio .n{color:var(--warn)}

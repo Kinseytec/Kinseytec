@@ -56,7 +56,7 @@ def M(**kv):  # materialidade: tema -> (tipo, esc, alc, irr, prob, {horizonte: (
         out[t] = o
     return out
 def MP(**kv): return {t: {"impSimples": a, "finSimples": b, "just": j} for t, (a, b, j) in kv.items()}
-def D(rec=(), na=()): return {"d": {**{k: {"st": "rec", "nome": "EXEMPLO"} for k in rec}, **{k: {"st": "na"} for k in na}}, "em": T}
+def D(rec=(), na=()): return {"d": {**{k: {"st": "rec", "nome": f"EXEMPLO_{k}.pdf", "arqs": [{"nome": f"EXEMPLO_{k}.pdf", "em": T}]} for k in rec}, **{k: {"st": "na"} for k in na}}, "em": T}
 def R(**kv): return {"req": {k: ({"st": v[0], "resp": "EXEMPLO: " + v[1]}) for k, v in kv.items()}, "em": T}
 
 CASOS = []

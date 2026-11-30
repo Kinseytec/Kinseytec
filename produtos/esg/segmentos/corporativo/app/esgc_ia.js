@@ -77,6 +77,15 @@ ${IND().map(([k, l, u]) => `${k}: ${l} (${u})`).join("\n")}`; }
     if (imv.length){ const C = ESGC.doc("esg_carbono"), q = {...(C.q || {})}; if (imv.some(x => (x.onus || []).length)) q.q7 = "sim"; await ESGC.grava("esg_carbono", {imoveis: [...(C.imoveis || []), ...imv], q}); n += imv.length; }
     return n; }
 
+  /* análise automática ao anexar: lê, aplica só o que ainda está vazio (nunca sobrescreve), guarda os conflitos e alertas
+     para revisão na aba Leitura pela IA e devolve o resumo que fica registrado no documento */
+  async function analisarEDistribuir(docId, arquivos){ const L = await ler(arquivos.map(f => ({nome: f.name, blob: f}))), S = montarSugestoes(L);
+    const ok = S.filter(x => x.sel && x.tipo !== "alerta"), n = ok.length ? await aplicar(ok) : 0;
+    const resto = S.filter(x => !x.sel || x.tipo === "alerta"); if (resto.length){ SUG = [...SUG, ...resto]; LIDOS = [...LIDOS, ...L]; }
+    return {em: nowISO(), via: L.some(x => x.via === "IA") ? "IA" : "regras", aplicados: n, respostas: ok.filter(x => x.tipo === "resposta").length, indicadores: ok.filter(x => x.tipo === "indicador").length,
+      imovel: ok.some(x => x.tipo === "imovel"), conflitos: resto.filter(x => x.tipo !== "alerta").length, alertas: S.filter(x => x.tipo === "alerta").map(x => String(x.valor).slice(0, 160)).slice(0, 6),
+      semTexto: L.filter(x => x.erro).map(x => x.doc), tipo: (L.find(x => x.tipo) || {}).tipo || ""}; }
+
   /* ---------- tela: leitura pela IA ---------- */
   async function telaLer(h){ const motor = window.ESGC_ASSIST ? await ESGC_ASSIST.escolher() : "manual", D = ESGC_DOCS ? ESGC_DOCS.LISTA.filter(x => ESGC_DOCS.item(x.id).url) : [], IM = ESGC.doc("esg_carbono").imoveis || [];
     h.innerHTML = `${ESGC.card("Leitura automática dos documentos", `<p style="margin:0">${motor === "manual" ? "<b>Modo sem IA:</b> regras por palavras-chave encontram evidências simples (licença, PGR, código de conduta, LGPD, matrícula, área, ônus). Com a IA ativa, a leitura é completa: respostas, indicadores e dados do imóvel com o trecho que comprova." : "<b>IA ativa:</b> a Kim lê cada documento e sugere respostas, indicadores e dados do imóvel, com o trecho que comprova. Você revisa e aplica."}</p>
@@ -147,6 +156,6 @@ DADOS: impacto ${D.imp}, financeira ${D.fin}, quadrante ${D.quad}. Práticas: ${
   st.textContent = `.ia-t{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#D4A72C;margin-right:4px}.ia-al td{color:var(--bad)}.ia-div{color:var(--bad);font-size:11.5px;margin-top:2px}
     .tx-c{display:flex;flex-direction:column;gap:8px}.tx-c h3{display:flex;gap:8px;align-items:center;margin:0}.tx-c textarea{min-height:60px;font-size:13.5px;line-height:1.5}`;
   document.head.appendChild(st);
-  return {ler, textoDe, porRegras, montarSugestoes, aplicar, confere, rascunho, modelo, aprovarMensagem, temas, guardar: L => { PEND = L; }, pendentes: () => PEND};
+  return {ler, textoDe, porRegras, montarSugestoes, aplicar, confere, rascunho, modelo, aprovarMensagem, temas, guardar: L => { PEND = L; }, pendentes: () => PEND, analisarEDistribuir};
 })();
 window.ESGC_IA = ESGC_IA;

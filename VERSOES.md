@@ -1,5 +1,21 @@
 # Registro de versões
 
+## v3.62 — 2026-11-30 · Anexos por documento com análise automática; exemplos e exclusão de clientes só por sócios
+
+- **Documentos necessários** (Base inicial): cada item mostra os anexos (vários por item, com link para baixar e remover),
+  tem o botão **Anexar** individual e **Não se aplica**. Ao anexar, o sistema lê o arquivo na hora e distribui o que
+  encontrou para as demais bases (respostas ESG, indicadores, dados do imóvel para o crédito de carbono); balancetes e
+  demonstrações vão direto para o Financeiro e valuation. Só preenche o que está vazio: o que conflita com dados já
+  informados e os alertas ficam para revisão na Leitura pela IA, e o resumo da análise fica registrado no documento.
+  A importação de vários documentos de uma vez faz a mesma análise; os alertas entram no Monitoramento.
+- **Clientes e exemplos** (Base inicial): os 5 exemplos continuam na publicação para o consultor aprender o sistema;
+  cada exemplo pode ser aberto, excluído da base e restaurado.
+- **Excluir cliente só por sócio, com registro**: no sistema publicado, a função **excluirClienteESG** confere no servidor
+  se quem pede é sócio (sócios fundadores ou a lista de sócios, que só eles alteram), exige o nome digitado e o motivo,
+  guarda um backup completo do cliente no Storage antes de apagar, desvincula os usuários e grava a trilha de
+  **auditoria** (inclusive as tentativas negadas). As regras do banco não permitem mais apagar um cliente pelo navegador
+  e ninguém altera a auditoria. No modo de teste, o sócio confirma com PIN e a trilha fica no navegador.
+
 ## v3.61 — 2026-11-30 · Dados de mercado: comparáveis CVM, fatores de referência, benchmark, exportador e financiamento verde
 
 - **Comparáveis da B3 (CVM)** (flag Valuation): função **comparaveisESG** (todo dia 5; o administrador pode disparar) lê o
