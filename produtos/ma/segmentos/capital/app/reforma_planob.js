@@ -19,7 +19,9 @@ if (window.KT_RT && window.RT_BASE) (() => {
     if (rEb <= -.10) mot.push(`EBITDA de 2033 ${miP(de)} (${pcs(rEb)} do EBITDA)`); if (dc >= .03) mot.push(`carga sobre o consumo sobe ${pp(dc)} da receita`); if (rEv <= -.10) mot.push(`valor da empresa ${pcs(rEv)}`);
     if (benef > eb * .05) mot.push(`benefício de ICMS que acaba até 2032 (${miP(benef)} por ano)`);
     const notas = conf && !conf.simul && conf.erros + conf.riscos > 0 && conf.share > .2 ? `notas de 2026 com erro ou risco em ${pcs(conf.share)} das vendas` : "";
-    const nivel = mot.length ? "red" : rEb <= -.04 || dc >= .015 || notas ? "aten" : rEb >= .05 || dc <= -.02 ? "oport" : "neutro"; if (notas) mot.push(notas);
+    let cn = null; try{ cn = window.KT_RTCNAE ? KT_RTCNAE.analisar(e) : null; }catch(er){} const cnR = cn ? cn.I.filter(i => i.nv === "red") : [], cnA = cn && !cn.sem ? cn.I.filter(i => i.nv === "aten") : [];
+    cnR.forEach(i => mot.push("objeto do CNPJ: " + i.t.charAt(0).toLowerCase() + i.t.slice(1)));
+    const nivel = mot.length ? "red" : rEb <= -.04 || dc >= .015 || notas || cnA.length ? "aten" : rEb >= .05 || dc <= -.02 ? "oport" : "neutro"; if (notas) mot.push(notas); cnA.forEach(i => mot.push("objeto do CNPJ: " + i.t.charAt(0).toLowerCase() + i.t.slice(1)));
     return {R, p, rb, eb, de, dc, rEb, rEv, dEV:R.dEV || 0, benef, conf, mot, nivel}; }
   const nivel = (e, R) => { try{ return impacto(e, R).nivel; }catch(er){ return "neutro"; } };
   /* catálogo do Plano B: cada medida com quando se aplica, o que fazer, base legal e cuidado */

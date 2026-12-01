@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.69 — 2026-12-01 · Reforma Tributária: dossiê na tela, dados públicos do CNPJ, objeto × operações e grupo no exterior
+- "Dossiê na tela" (Órbita, ficha da empresa): leitura completa e sempre atualizada com o que já foi preenchido — nível de impacto e motivos, números principais, dados públicos do CNPJ, objeto do CNPJ × operações, todas as preocupações com as recomendações, Plano B, controles e empresas do grupo no exterior; botões para o dossiê em PDF e a ficha.
+- Dados públicos automáticos: ao digitar o CNPJ no cadastro, a consulta à Receita Federal é feita sozinha; empresas já cadastradas sem consulta são consultadas ao abrir o dossiê na tela ou a Órbita (em segundo plano); município, nome fantasia, CNAEs e situação passam a valer para a Órbita, o diagnóstico e o dossiê.
+- Objeto do CNPJ × operações: comparação dos CNAEs (principal e secundários) e da situação cadastral com o que a empresa vende e compra (mercadorias, serviços, frete e produtos regulados como medicamentos, bebidas alcoólicas, combustíveis, fumo e armas); divergências viram red flag ou atenção (inclusive na cor da Órbita), com a orientação de atualizar o objeto social e o CNPJ e o motivo de isso importar na reforma. Nova seção no dossiê em PDF.
+- Órbita: ao tocar numa empresa com empresas do grupo no exterior, uma linha animada liga a empresa ao país (ex.: EUA, França); cadastro das empresas do exterior no dossiê na tela. Empresas-modelo com exemplos nos EUA, na França e na Coreia do Sul.
+
 ## v3.68 — 2026-12-01 · Reforma Tributária: estados por impacto na Órbita e preocupações completas nos relatórios
 - Órbita: os estados onde há empresas analisadas ficam na cor do maior impacto entre elas (vermelho, amarelo, verde ou cinza); os demais estados ficam como estão.
 - Órbita: rótulos só com o nome principal da empresa (nome fantasia ou razão social sem o tipo societário), com fundo para leitura, sem sobreposição (rótulos que se encostariam ficam ocultos; o da empresa escolhida sempre aparece) e virando para o lado esquerdo da bandeira na borda da tela.

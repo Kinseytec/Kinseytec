@@ -158,6 +158,8 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
       try{ rf = await ORG.receita(d); $("#rtn-nome").value = rf.razao || ""; $("#rtn-fant").value = rf.fantasia || ""; $("#rtn-uf").value = rf.uf || ""; $("#rtn-mun").value = rf.municipio || ""; $("#rtn-cnae").value = rf.cnae || ""; $("#rtn-sec").value = (rf.cnaesSec || []).join("\n"); if (rf.simples) $("#rtn-reg").value = "Simples Nacional"; if (rf.uf === "AM") $("#rtn-zfm").value = "total";
         mostraSegs(); inf.innerHTML = `${esc(rf.situacao || "")} · porte ${esc(rf.porte || "—")} · capital ${KT_DD.mi(rf.capital || 0)}${rf.simples ? " · <b>optante do Simples</b>" : ""} · ${(rf.socios || []).length} sócio(s)${/micro|pequeno|\bme\b|epp/i.test(rf.porte || "") ? ` · <b style="color:var(--warn)">porte abaixo do público-alvo (R$ ${PORTE} mi)</b>` : ""} · ${esc(rf.fonte || "")}`; }
       catch(e){ inf.textContent = "Consulta indisponível agora: preencha à mão."; } };
+    /* CNPJ completo: consulta pública automática (Receita Federal) */
+    $("#rtn-doc").addEventListener("change", () => { if (v("rtn-doc").replace(/\D/g, "").length === 14) $("#rtn-rf").click(); });
     mostraSegs();
     $("#rtn-ok").onclick = () => { if (!v("rtn-nome")) return toast("Informe a razão social"); const id = uid(), sec = v("rtn-sec").split(/\n/).map(x => x.trim()).filter(Boolean);
       const o = {nome:v("rtn-nome"), fantasia:v("rtn-fant"), doc:v("rtn-doc"), uf:v("rtn-uf").toUpperCase(), municipio:v("rtn-mun"), cnae:v("rtn-cnae"), cnaesSec:sec, regime:v("rtn-reg"), receita:v("rtn-rb"), ebitda:v("rtn-eb"), funcionarios:v("rtn-func"),
@@ -193,7 +195,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     const temF = !!(x.e.fiscal || x.e.rt?.fiscal);
     sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária · ${x.k === "t" ? "target da base" : "prospecção"} · ${esc(seg.n)}</div><h2>${esc(x.nome)}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
       <div class="sheet-b" id="rt-ficha" data-sem-termos style="display:flex;flex-direction:column;gap:12px">
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-dossie">Dossiê completo (PDF)</button><button type="button" class="btn sm primary" id="rt-xlsx">Memória de cálculo (Excel)</button><button type="button" class="btn sm" id="rt-prop">Proposta de trabalho (PDF)</button><button type="button" class="btn sm" id="rt-diag">Diagnóstico preliminar (PDF)</button>${x.k === "t" ? `<button type="button" class="btn sm" id="rt-dos">Abrir dossiê do target</button>` : `<button type="button" class="btn sm" id="rt-del" ${ed}>${x.e.exemplo ? "Excluir exemplo" : "Excluir (só sócio)"}</button>`}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-ler">Dossiê na tela</button><button type="button" class="btn sm primary" id="rt-dossie">Dossiê completo (PDF)</button><button type="button" class="btn sm primary" id="rt-xlsx">Memória de cálculo (Excel)</button><button type="button" class="btn sm" id="rt-prop">Proposta de trabalho (PDF)</button><button type="button" class="btn sm" id="rt-diag">Diagnóstico preliminar (PDF)</button>${x.k === "t" ? `<button type="button" class="btn sm" id="rt-dos">Abrir dossiê do target</button>` : `<button type="button" class="btn sm" id="rt-del" ${ed}>${x.e.exemplo ? "Excluir exemplo" : "Excluir (só sócio)"}</button>`}</div>
         <p class="sub" style="margin:0;font-size:12px">${temF ? "Diagnóstico com os documentos fiscais da empresa." : "Sem documentos fiscais ainda: os números usam o cadastro e as médias do segmento. Importe XML e SPED em <b>Dados fiscais</b> para o diagnóstico completo."}</p>
         <div class="dd-tabs">${FT.map(([k, l]) => `<button type="button" class="fbtn" data-rtft="${k}" aria-pressed="${ft === k}">${l}</button>`).join("")}</div>${corpo}</div>`);
     const f = $("#rt-ficha");
@@ -220,6 +222,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     if (ft === "docs") KT_RTDOC.bind(f, x, patch => salvarEmp(x, patch));
     if (ft === "split" && window.KT_RTSP) KT_RTSP.bind(f, x, patch => salvarEmp(x, patch));
     $("#rt-diag", f).onclick = () => R_.pdf(x.e).catch(e => { console.error(e); toast("Não foi possível gerar"); });
+    const ler = $("#rt-ler", f); if (ler) ler.onclick = () => window.KT_RTLEITOR && KT_RTLEITOR.abrir(x.id);
     $("#rt-dossie", f).onclick = () => RD.pdf(x).catch(e => { console.error(e); toast("Não foi possível gerar o dossiê"); });
     $("#rt-prop", f).onclick = () => window.KT_RTPROP ? KT_RTPROP.abrirPara(x) : proposta(x);
     $$("[data-rt-rel]", f).forEach(b => b.onclick = () => { const k = b.dataset.rtRel, sp = {"rt-sp-pdf":"pdf", "rt-sp-xlsx":"xlsx", "rt-sp-pptx":"pptx"}[k];

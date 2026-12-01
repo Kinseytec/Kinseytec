@@ -95,6 +95,13 @@ if (window.KT_RT && window.KT_RTF) (() => {
     if (ct && ct.n) par(`Contratos analisados: ${ct.n}; ${ct.longo} com vigência após 2027, ${ct.semReeq} sem cláusula de reequilíbrio tributário.`);
     if (window.KT_RTPB){ const rz = KT_RTPB.resumo(e, R); P.h2(`Nível de impacto: ${rz.rot}`); par(rz.txt, {size:9.5}); }
     P.h2("Pontos principais (resumo)"); (Fl.length ? Fl.slice(0, 5) : [{t:"Sem pontos de atenção relevantes com os dados atuais.", rec:""}]).forEach(f => par(`• ${f.t.replace(/→/g, "->")}${f.rec ? ` — ${f.rec}` : ""}`, {size:9}));
+    /* dados públicos, objeto do CNPJ × operações e grupo no exterior */
+    { const CN = window.KT_RTCNAE ? (() => { try{ return KT_RTCNAE.analisar(e); }catch(er){ return null; } })() : null, rf = CN?.rf || e.rf || {}, ext = window.KT_RTLEITOR ? KT_RTLEITOR.grupoExt(x) : [];
+      if (rf.razao || rf.cnae || CN){ sec("Dados públicos e objeto do CNPJ");
+        if (rf.razao || rf.cnae) tab(P, ["Item", "Receita Federal"], [["Razão social", rf.razao || e.nome || ""], ["Situação", rf.situacao || "—"], ["Abertura", rf.abertura || "—"], ["Porte e natureza", [rf.porte, rf.natureza].filter(Boolean).join(" · ") || "—"], ["Capital social", rf.capital ? miP(rf.capital) : "—"], ["Município", [rf.municipio || e.municipio, rf.uf || e.uf].filter(Boolean).join(" · ") || "—"], ["Simples ou MEI", rf.simples ? "optante do Simples" : rf.mei ? "MEI" : "não optante"]], [.3, .7]);
+        if (CN && CN.L.length) tab(P, ["CNAE", "Atividade"], CN.L.map(z => [z.c + (z.princ ? " (principal)" : ""), z.d || ""]), [.25, .75]);
+        if (CN) { (CN.I.length ? CN.I.map(i => `• ${i.nv === "red" ? "Red flag" : "Atenção"}: ${i.t}. ${i.rec}`) : [CN.semDados ? "• Importar as notas de venda e compra para comparar o objeto com as operações." : "• As atividades do CNPJ cobrem as vendas e compras analisadas."]).forEach(t => par(t, {size:9})); par(CN.IMPORTA, {size:8.5}); } }
+      if (ext.length){ P.h2("Empresas do grupo no exterior"); ext.forEach(g => par(`• ${String(g.nome || "").replace(/\s*\(exemplo\)/, "")} · ${g.pais}`, {size:9})); par("Operações com o grupo no exterior: ver a seção de preços de transferência e a reforma (importação de bens e serviços, royalties e rateios).", {size:8.5}); } }
     if (X){ sec("Base analisada");
       tab(P, ["Arquivo", "Tipo", "Período"], E.fiscal.arquivos.map(a => [a.nome, a.tipo || "", a.periodo || a.em || ""]), [.5, .3, .2]);
       par(`${E.fiscal.docs} documentos, ${X.meses} meses (${Object.keys(E.fiscal.meses).sort()[0]} a ${Object.keys(E.fiscal.meses).sort().slice(-1)[0]}). Valores anualizados pelo número de meses. Fontes: XML de NF-e, CT-e e NFS-e e SPED EFD fornecidos pelo cliente; cadastro na Receita Federal.`, {size:9});
