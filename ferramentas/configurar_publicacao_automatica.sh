@@ -26,6 +26,11 @@ gcloud services enable --project "$P" iam.googleapis.com iamcredentials.googleap
   cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com run.googleapis.com \
   eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com secretmanager.googleapis.com \
   firestore.googleapis.com firebasestorage.googleapis.com storage.googleapis.com >/dev/null
+# papéis que as funções de 2ª geração exigem dos agentes de serviço do Google (a conta de publicação não pode concedê-los)
+PN=$(gcloud projects describe "$P" --format='value(projectNumber)')
+for B in "serviceAccount:$PN-compute@developer.gserviceaccount.com=roles/run.invoker" "serviceAccount:$PN-compute@developer.gserviceaccount.com=roles/eventarc.eventReceiver" "serviceAccount:service-$PN@gcp-sa-pubsub.iam.gserviceaccount.com=roles/iam.serviceAccountTokenCreator"; do
+  gcloud projects add-iam-policy-binding "$P" --member="${B%%=*}" --role="${B#*=}" --condition=None >/dev/null || echo "Atenção: não foi possível conceder ${B#*=}"
+done
 # segredos das bases contratadas: existem com "nao configurado" até a Kinsey cadastrar a chave oficial (sem isso o deploy das funções para)
 for S in ECONODATA_TOKEN RAMPER_TOKEN LEMITTI_TOKEN; do
   gcloud secrets describe "$S" --project "$P" >/dev/null 2>&1 || printf 'nao configurado' | gcloud secrets create "$S" --project "$P" --data-file=- >/dev/null

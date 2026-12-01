@@ -119,6 +119,7 @@ A publicação **não apaga** dados, usuários nem arquivos.
 | "Publicação aguardando a configuração única" | Faltam `GCP_WIF_PROVIDER` / `GCP_SERVICE_ACCOUNT` | Passo 2 |
 | `Permission denied` / `unauthorized_client` no login do Google | Repositório ou branch fora da regra, ou valor da variável errado | Confira o nome do repositório (maiúsculas contam) e rode o script de novo |
 | `Permissions denied enabling firebaseextensions.googleapis.com` | Firebase Extensions API desativada (exigida para publicar as funções) | Dono do projeto: `gcloud services enable firebaseextensions.googleapis.com --project=kinseytec-reforma` ou ative em APIs e serviços |
+| `We failed to modify the IAM policy for the project` | Agentes de serviço sem os papéis exigidos pelas funções | Dono do projeto: rodar de novo `configurar_publicacao_automatica.sh` (concede os papéis) ou os três comandos `gcloud projects add-iam-policy-binding` indicados no log |
 | `Runtime Node.js 20 was decommissioned` | Versão antiga do Node.js nas funções | Já corrigido na v3.78 (Node.js 22) |
 | `404` ou "projeto não encontrado" | ID do Firebase diferente de `kinseytec-reforma` | Variável `PROJETOS` (passo 2) |
 | "Funções não publicadas: confira o plano Blaze" | Projeto sem faturamento | Ative o plano Blaze no Firebase |
