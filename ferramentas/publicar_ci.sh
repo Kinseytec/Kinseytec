@@ -26,6 +26,8 @@ for X in $LISTA; do
   DIR="dist/$PRODUTO/$SEG/firebase"
   # cópia de segurança do banco antes de publicar (e proteções permanentes: PITR, backup diário, lixeira do Storage)
   (cd "$DIR" && bash backup_antes_de_publicar.sh "$P") || echo "::warning::backup antes de publicar não concluído (o backup diário continua valendo)"
+  # dependências das funções instaladas antes de publicar (o firebase precisa delas para ler as funções)
+  [ -f "$DIR/functions/package.json" ] && (cd "$DIR/functions" && npm install --omit=dev --no-audit --no-fund) || echo "::warning::dependências das funções não instaladas"
   (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore,storage,functions --non-interactive --force) || \
   (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore,storage --non-interactive && echo "::warning::Funções não publicadas: veja o erro acima (versão do Node.js das funções ou plano Blaze)") || \
   (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore --non-interactive && echo "Storage não ativado: publicado sem as regras de arquivos") || { OK="✘"; FALHA=1; }

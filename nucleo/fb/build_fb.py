@@ -74,7 +74,7 @@ json.dump({"hosting": {"public": "public", "ignore": ["firebase.json", "**/.*"],
                        {"source": "**/*.mobileconfig", "headers": [{"key": "Content-Type", "value": "application/x-apple-aspen-config"}, {"key": "Cache-Control", "value": "no-cache"}]}]},
            "firestore": {"rules": "firestore.rules", "indexes": "firestore.indexes.json"},
            "functions": [{"source": "functions", "codebase": "default", "runtime": "nodejs22", "ignore": ["node_modules", ".git", "*.log"],
-                          "predeploy": ["npm --prefix \"$RESOURCE_DIR\" install --omit=dev --no-audit --no-fund"]}],
+                          "predeploy": ["npm --prefix \"$RESOURCE_DIR\" install --omit dev --no-audit --no-fund"]}],
            **({"storage": {"rules": "storage.rules"}} if USE_STORAGE else {})}, open(OUT + '/firebase.json', 'w'), indent=2)
 json.dump({"indexes": [], "fieldOverrides": []}, open(OUT + '/firestore.indexes.json', 'w'), indent=2)
 json.dump({"projects": {"default": PROJECT_ID}}, open(OUT + '/.firebaserc', 'w'), indent=2)
