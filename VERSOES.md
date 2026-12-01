@@ -2,6 +2,7 @@
 
 ## v3.68 — 2026-12-01 · Reforma Tributária: estados por impacto na Órbita e preocupações completas nos relatórios
 - Órbita: os estados onde há empresas analisadas ficam na cor do maior impacto entre elas (vermelho, amarelo, verde ou cinza); os demais estados ficam como estão.
+- Órbita: rótulos só com o nome principal da empresa (nome fantasia ou razão social sem o tipo societário), com fundo para leitura, sem sobreposição (rótulos que se encostariam ficam ocultos; o da empresa escolhida sempre aparece) e virando para o lado esquerdo da bandeira na borda da tela.
 - Dossiê completo: "Nível de impacto" com os motivos resumidos no sumário executivo; nova seção "Preocupações e recomendações" com todas as preocupações e a recomendação de cada uma, seguida do Plano B (frente, o que fazer, base legal e cuidado) e dos controles recomendados.
 - Diagnóstico da empresa (PowerPoint e PDF): slides de nível de impacto com os motivos, todas as preocupações e recomendações, Plano B e controles, com continuação automática quando a lista é longa.
 - Diagnóstico preliminar (PDF): nível de impacto e Plano B com os controles.
