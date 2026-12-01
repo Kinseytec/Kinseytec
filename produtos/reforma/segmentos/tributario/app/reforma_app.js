@@ -7,23 +7,24 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
   const SUB = [
     ["cadastro", "Cadastro", '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8v6M14 11h6"/>'],
     ["empresas", "Empresas", '<path d="M4 20V8l6-4v16"/><path d="M10 20V10l10 3v7"/><path d="M3 20h18"/>'],
+    ["documentos", "Documentos", '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13l2 2 4-4"/>'],
     ["diagnostico", "Diagnóst.", '<path d="M4 4h16v16H4z"/><path d="M8 15l3-3 2 2 4-5"/><path d="M8 8h3"/>'],
     ["splitbase", "Split", '<path d="M3 12h7"/><path d="M10 12l4-5h7"/><path d="M10 12l4 5h7"/><circle cx="3" cy="12" r="1.5"/>'],
     ["estudo", "Estudo", '<path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/>'],
     ["segmentos", "Segmentos", '<circle cx="12" cy="12" r="8"/><path d="M12 4v8l6 4"/>'],
+    ["transfer", "Transfer.", '<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>'],
+    ["controles", "Controles", '<path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="8" cy="18" r="1.6"/>'],
+    ["leis", "Leis", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>'],
     ["painel", "Prospec.", '<path d="M4 13h6V4H4z"/><path d="M14 20h6V11h-6z"/><path d="M4 20h6v-3H4z"/><path d="M14 7h6V4h-6z"/>'],
     ["comercial", "Comercial", '<path d="M4 12l5 5L20 6"/>'],
-    ["leis", "Leis", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>'],
-    ["controles", "Controles", '<path d="M5 6h14M5 12h14M5 18h14"/><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="8" cy="18" r="1.6"/>'],
-    ["noticias", "Notícias", '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>'],
-    ["transfer", "Transfer.", '<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>'],
     ["propostas", "Propostas", '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/><path d="M4 7v14h3"/>'],
     ["curso", "Curso", '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/>'],
+    ["noticias", "Notícias", '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>'],
     ["relatorios", "Relatórios", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 15v-3M12 15V9M15 15v-5"/>']];
   /* nome completo (dica ao passar o mouse e leitor de tela) e cor de cada grupo do menu */
-  const NOME = {cadastro:"Cadastro", empresas:"Empresas", diagnostico:"Diagnóstico", splitbase:"Split payment", estudo:"Estudo geral", segmentos:"Segmentos", painel:"Prospecção", comercial:"Comercial", leis:"Legislação", controles:"Controles", noticias:"Notícias", transfer:"Preços de transferência", propostas:"Propostas", curso:"Curso e vídeo", relatorios:"Relatórios"};
-  const COR = k => ["leis", "controles", "noticias", "transfer"].includes(k) ? "#F5B14C" : ["propostas", "curso"].includes(k) ? "#B69CFF" : k === "relatorios" ? "#3DDC97" : "#38B6FF";
-  const GRUPO = {"cadastro": "Análises", "leis": "Normas e notícias", "propostas": "Modelos e cursos", "relatorios": "Entregas"}; /* títulos dos grupos no menu lateral */
+  const NOME = {documentos:"Documentos", cadastro:"Cadastro", empresas:"Empresas", diagnostico:"Diagnóstico", splitbase:"Split payment", estudo:"Estudo geral", segmentos:"Segmentos", painel:"Prospecção", comercial:"Comercial", leis:"Legislação", controles:"Controles", noticias:"Notícias", transfer:"Preços de transferência", propostas:"Propostas", curso:"Curso e vídeo", relatorios:"Relatórios"};
+  const COR = k => ["cadastro", "empresas", "documentos"].includes(k) ? "#38B6FF" : ["diagnostico", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis"].includes(k) ? "#2DD4BF" : ["painel", "comercial", "propostas", "curso"].includes(k) ? "#B69CFF" : "#F5B14C";
+  const GRUPO = {"cadastro": "Cadastro e documentos", "diagnostico": "Análises", "painel": "Comercial e cursos", "noticias": "Notícias e relatórios"}; /* títulos dos grupos no menu lateral */
   const st = document.createElement("style");
   st.textContent = `nav.tabs button:not([data-go^="rt-"]){display:none!important} #pricebar,#kim-tour,.vw-top,.vw-fim{display:none!important}
     nav.tabs [data-go^="rt-"] svg{fill:none;stroke:currentColor} #rtab .dd-tabs{display:none}

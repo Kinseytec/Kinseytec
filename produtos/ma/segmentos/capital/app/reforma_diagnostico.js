@@ -47,6 +47,17 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       ${D.P.length ? `<div class="card"><h4 style="margin:0 0 6px">${comp ? "Passo a passo até 2033" : "Próximos passos"}</h4>${tb(["Quando", "Área", "O que fazer"], (comp ? D.P : D.P.slice(0, 4)).map(([q, a, t]) => [esc(q), esc(a), esc(t)]))}</div>` : ""}
       ${comp ? "" : `<button type="button" class="btn sm" data-rtdg-modo="completo" style="align-self:flex-start">Ver o diagnóstico completo</button>`}
       <p class="sub" style="margin:0;font-size:11.5px">Alíquotas de referência projetadas (resolução do Senado pendente). Números da pré-modelagem; o valor efetivo sai da apuração com os documentos da empresa.</p></div>`; }
+  /* menu "Documentos": situação dos documentos de cada empresa e atalho para incluir */
+  function vDocs(){ const L = emps(); if (!L.length) return `<div class="empty">Cadastre uma empresa para pedir e incluir os documentos.</div>`;
+    const R = L.map(x => { let st = null; try{ st = KT_RTDOC.situacao(x); }catch(er){} const ess = st ? st.falta.filter(l => l[2] === "essencial") : []; return {x, st, ess}; }).sort((a, b) => (a.st?.pct ?? 0) - (b.st?.pct ?? 0));
+    const cor = p => p >= 80 ? "var(--ok,#2fbf71)" : p >= 50 ? "var(--warn)" : "var(--bad)";
+    return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div><div class="eyebrow">Documentação das empresas · o que falta para a análise completa</div><h3 style="margin:2px 0 0">Documentos</h3></div>
+      <div class="sub" style="margin:0;font-size:12.5px">Empresas com menos documentos aparecem primeiro. "Incluir documentos" abre a ficha da empresa na aba Documentos: arraste os XML, SPED, ECD, ECF, balancetes, listas de fornecedores e produtos; cada arquivo é reconhecido e analisado na hora.</div>
+      <div class="tbl"><table><thead><tr><th>Empresa</th><th class="dd-num">Documentação</th><th>Essenciais pendentes</th><th></th></tr></thead><tbody>
+      ${R.map(({x, st, ess}) => `<tr><td data-label="Empresa"><b style="font-size:12.5px">${esc(x.e.nome || x.nome || "")}</b><div class="sub" style="font-size:11px">${esc(x.e.uf || "")}${x.e.exemplo ? " · empresa-modelo" : ""}</div></td>
+        <td class="dd-num" data-label="Documentação"><b style="color:${cor(st?.pct ?? 0)}">${st ? st.pct + "%" : "—"}</b></td>
+        <td data-label="Essenciais pendentes" style="font-size:12px">${ess.length ? esc(ess.slice(0, 3).map(l => l[1].split(" (")[0]).join("; ")) + (ess.length > 3 ? ` e mais ${ess.length - 3}` : "") : `<span style="color:var(--ok,#2fbf71)">nenhum</span>`}</td>
+        <td data-label=""><button type="button" class="btn sm primary" data-rtdocs-ab="${esc(x.id)}">Incluir documentos</button></td></tr>`).join("")}</tbody></table></div></div>`; }
   function vDiag(){ const x = atual("rtDiagId"); if (!x) return `<div class="empty">Cadastre uma empresa para ver o diagnóstico.</div>`; return corpo(x, S.rtDiagModo || "resumo", false); }
   const vFicha = x => corpo(x, S.rtDiagModo || "resumo", true);
   /* ---------- aba Split payment (base) ---------- */
@@ -108,7 +119,8 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     $$("[data-rtdg-modo]", h).forEach(b => b.onclick = () => { S.rtDiagModo = b.dataset.rtdgModo; naFicha ? KT_RTC.abrir(x.id) : renderView(); });
     $$("[data-rtdg-ir]", h).forEach(b => b.onclick = () => { S.rtFT = b.dataset.rtdgIr; KT_RTC.abrir(x.id); }); }
   const bindFicha = (h, x) => bindDiag(h, x, true);
-  function bind(h, tab){ $$("[data-rtdg-emp]", h).forEach(s => s.onchange = () => { S[s.dataset.rtdgEmp] = s.value; renderView(); });
+  function bind(h, tab){ $$("[data-rtdocs-ab]", h).forEach(b => b.onclick = () => { S.rtFT = "docs"; KT_RTC.abrir(b.dataset.rtdocsAb); });
+    $$("[data-rtdg-emp]", h).forEach(s => s.onchange = () => { S[s.dataset.rtdgEmp] = s.value; renderView(); });
     if (tab === "relatorios") return bindRel(h);
     const x = atual(tab === "diagnostico" ? "rtDiagId" : "rtSplitId"); if (!x) return; if (tab === "diagnostico") bindDiag(h, x, false);
     $$("[data-rtsb]", h).forEach(b => b.onclick = () => { b.disabled = true; Promise.resolve(KT_RTGIRO[b.dataset.rtsb](x)).catch(er).finally(() => b.disabled = false); });
@@ -128,9 +140,9 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     $$("[data-rtrel]", h).forEach(b => b.onclick = () => { const k = b.dataset.rtrel; b.disabled = true; const G = window.KT_RTGIRO;
       const p = k === "dg-pptx" ? pptx(x) : k === "dg-pdf" ? pdf(x) : k === "dossie" ? KT_RTD.pdf(x) : k === "diag" ? R_.pdf(x.e) : k === "xlsx" ? KT_RTCAD.xlsx(x) : k === "fluxo" ? KT_RTFIN.xlsx(x) : k === "irpj" ? KT_RTIRPJ.xlsx(x) : k === "fornec" ? KT_RTFORN.xlsx(x) : k === "preco" ? KT_RTPRECO.xlsx(x) : k === "conf" ? KT_RTCONF.xlsx(x) : k === "regimes" ? KT_RTREG.xlsx(x) : k === "mod-lp" ? KT_RTIRPJ.modeloLP(x.e.nome) : k === "mod-lr" ? KT_RTIRPJ.modeloLR(x.e.nome) : k === "imp" ? new Promise(ok => { const i = document.createElement("input"); i.type = "file"; i.accept = ".xlsx,.csv"; i.onchange = async () => { try{ const M = await KT_RTIRPJ.importar(i.files[0], x, p => KT_RTC.salvarEmp(x, p)); toast(`Memória de lucro ${M.tipo} ${M.ano} importada em ${x.e.nome}`); }catch(er){ toast(er.message || "Não foi possível importar", 6000); } ok(); }; i.click(); setTimeout(ok, 60000); }) : k === "sp-pdf" ? G.pdf(x) : k === "sp-xlsx" ? G.xlsx(x) : k === "sp-pptx" ? G.pptx(x) : (window.KT_RTPROP ? (KT_RTPROP.abrirPara(x), Promise.resolve()) : Promise.resolve());
       Promise.resolve(p).catch(er).finally(() => b.disabled = false); }); }
-  /* abas novas e ordem do menu: análises → legislação → modelos e cursos → relatórios */
-  const ABAS = [["diagnostico", "Diagnóstico", vDiag], ["splitbase", "Split payment", vSplit], ["relatorios", "Relatórios", vRel]];
-  const ORDEM = ["cadastro", "empresas", "diagnostico", "splitbase", "estudo", "segmentos", "painel", "comercial", "leis", "controles", "noticias", "transfer", "propostas", "curso", "relatorios"];
+  /* abas novas e ordem do menu: cadastro e documentos → análises → comercial e cursos → notícias e relatórios */
+  const ABAS = [["documentos", "Documentos", vDocs], ["diagnostico", "Diagnóstico", vDiag], ["splitbase", "Split payment", vSplit], ["relatorios", "Relatórios", vRel]];
+  const ORDEM = ["cadastro", "empresas", "documentos", "diagnostico", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis", "painel", "comercial", "propostas", "curso", "noticias", "relatorios"];
   const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
     ABAS.forEach(([k, l]) => { if (!$(`[data-rt-tab=${k}]`, tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = k; b.textContent = l; b.setAttribute("aria-pressed", String(tab === k)); b.onclick = () => { S.rtTab = k; renderView(); }; tb.appendChild(b); } });
     ORDEM.forEach(k => { const b = $(`[data-rt-tab=${k}]`, tb); if (b) tb.appendChild(b); });

@@ -4,6 +4,8 @@
 - Menu com nomes curtos (Split, Estudo, Prospec., Leis, Transfer., Diagnóst.), nome completo na dica e no leitor de tela, cor por grupo (Análises em azul, Normas e notícias em âmbar, Modelos e cursos em lilás, Entregas em verde) e o item aberto destacado com fundo e contorno na cor do grupo.
 - Barra de notícias mais lenta, com velocidade de leitura constante (cerca de 28 px por segundo) em qualquer tela; continua pausando ao passar o mouse ou tocar.
 - Celular: os cartões das tabelas (ex.: lista de empresas) ficam sempre dentro da largura da tela, inclusive com o texto ampliado ("Aa"); textos longos quebram linha em vez de empurrar o cartão para fora.
+- Menu na ordem de trabalho: Cadastro e documentos (Cadastro, Empresas e o novo Documentos), Análises (Diagnóstico, Split, Estudo, Segmentos, Preços de transferência, Controles, Leis), Comercial e cursos (Prospecção, Comercial, Propostas, Curso) e, por último, Notícias e Relatórios. Cores por grupo: azul, verde-água, lilás e âmbar.
+- Nova tela "Documentos" no menu: percentual de documentação de cada empresa, essenciais pendentes (as com menos documentos primeiro) e botão "Incluir documentos", que abre a ficha direto na aba Documentos.
 - Abas da ficha da empresa com nomes curtos (ex.: Preços, Conferência NF, Fornecedores, Regimes, Financeiro, Documentos).
 
 ## v3.63 — 2026-12-01 · Reforma Tributária: preço por produto, conferência das notas e regimes específicos
