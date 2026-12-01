@@ -46,3 +46,28 @@ Fonte VSME: [EFRAG](https://www.efrag.org/en/news-and-calendar/news/efrag-releas
 Lei 14.611/2023 (igualdade salarial e Relatório de Transparência Salarial), NR-1 (riscos psicossociais no PGR)
 **[conferir]**, LGPD, Lei Anticorrupção e Decreto 11.129/2022, licenciamento ambiental (Lei 6.938/1981, CONAMA 237/1997),
 Lei 15.042/2024 (SBCE: 10 mil e 25 mil tCO2e por ano) **[conferir regulamentação]**.
+
+## 5. Outros frameworks (aba Relatórios › Frameworks)
+
+Situação registrada em 01/12/2026. Cada framework tem a lista de itens, a sugestão automática pelas evidências do
+sistema e a confirmação do consultor (`segmentos/corporativo/app/esgc_frameworks.js`).
+
+| Framework | Situação | Itens no sistema |
+|---|---|---|
+| TNFD | Recomendações de 2023 e abordagem LEAP; em 2026 o ISSB decidiu propor a divulgação de natureza como IFRS Practice Statement com base no TNFD (minuta em consulta) **[conferir]** | 14 divulgações em governança, estratégia, gestão de riscos e impactos, métricas e metas |
+| TCFD | 11 recomendações incorporadas pela IFRS S2; o FR item 1.9 ainda pergunta pela TCFD | 11 recomendações |
+| Taxonomia Sustentável Brasileira | Uso voluntário e gradual (Decreto 12.705/2025); MRV pela Portaria MF 1.039/2026; a obrigatoriedade de 2026 do plano de 2023 não foi mantida **[conferir cadernos setoriais e prazos]** | elegibilidade, contribuição substancial, não causar dano significativo, salvaguardas mínimas, relato e verificação |
+| CDP | Questionário corporativo único (clima, florestas e água pontuados separadamente), alinhado à IFRS S2 desde 2024 **[conferir ciclo]** | 11 módulos |
+| SBTi | Corporate Net-Zero Standard: v1.3.1 aceita pedidos até 31/01/2028; v2.0 com validação a partir de 2027 **[conferir critérios de escopo 3]** | 7 itens (inventário, metas de curto e longo prazo, compromisso, relato) |
+| Pacto Global da ONU | 10 Princípios; Comunicação de Progresso (CoP) anual obrigatória para participantes **[conferir prazo do ciclo]** | 10 princípios + CoP |
+| Princípios do Equador | EP4 (outubro de 2020) em vigor; revisão desde 2024, sem EP5 publicado; no Brasil valem também os Padrões de Desempenho da IFC | 10 princípios (ligado por padrão só quando há projeto de carbono) |
+
+Fontes: [Ministério da Fazenda · Decreto da TSB](https://www.gov.br/fazenda/pt-br/assuntos/noticias/2025/novembro/governo-publica-decreto-que-institui-a-taxonomia-sustentavel-brasileira),
+[TNFD · alinhamento com o ISSB](https://tnfd.global/standards-alignment/), [SBTi · critérios v2](https://files.sciencebasedtargets.org/production/files/Corporate-Net-Zero-Standard-V2-Criteria.pdf),
+[CDP · 2026](https://www.cdp.net/en/disclosure-2026), [Pacto Global · CoP](https://unglobalcompact.org/library/6141), [Equator Principles](https://equator-principles.com/about-us/).
+
+## 6. Partes interessadas (aba Materialidade › Stakeholders)
+
+GRI 2-29 (engajamento) e 2-25 (remediação e mecanismo de queixas), GRI 3-1 e ESRS 1 (consulta na materialidade),
+AA1000SES (mapa de influência × interesse), Princípios do Equador 5 e 6, TNFD Governança C, Convenção 169 da OIT
+(consulta livre, prévia e informada).

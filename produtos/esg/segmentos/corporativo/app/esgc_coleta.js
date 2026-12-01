@@ -25,7 +25,7 @@ const ESGC_COL = (() => {
     const cad = () => `Cadeia mapeada: ${a.c.n} fornecedores (N1 ${a.c.porNivel.N1}, N2 ${a.c.porNivel.N2}, N3 ${a.c.porNivel.N3}); nota ESG média ${ESGC.n0(a.c.nota)}; ${a.c.faixas.critico} com nota crítica; rastreio até a origem em ${a.c.rastreio.n1ComCadeiaAteN3} de ${a.c.rastreio.n1} fornecedores diretos.`;
     const ghg = () => G && G.total().temDados ? G.texto() : null;
     const M = {"s1-base-fontes": matTxt, "s1-est-ro": matTxt, "gri-3-1": matTxt, "fr-asg-mat": matTxt, "c1": null,
-      "gri-2-29": () => `Consulta às partes interessadas (${C.PARTES.map(p => p[1]).join(", ")}) registrada por tema na matriz de materialidade${ESGC_MAT && ESGC_MAT.validada() ? ", validada pela administração" : ""}.`,
+      "gri-2-29": () => `Consulta às partes interessadas (${C.PARTES.map(p => p[1]).join(", ")}) registrada por tema na matriz de materialidade${ESGC_MAT && ESGC_MAT.validada() ? ", validada pela administração" : ""}.${window.ESGC_PARTES ? (s => s.n || s.eng ? ` ${s.n} stakeholder(s) mapeado(s) por influência e interesse; ${s.resp} resposta(s) de ${s.gruposResp.length} grupo(s); ${s.eng} engajamento(s) registrado(s)${s.queixas ? `, incluindo ${s.queixas} reclamação(ões)` : ""}.` : "")(ESGC_PARTES.status()) : ""}`,
       "fr-asg-ods": () => { const o = [...new Set(mat.flatMap(t => t.ods))].sort((x, y) => x - y); return o.length ? `ODS ligados aos temas materiais: ${o.map(n => `${n} (${C.ODS[n - 1]})`).join("; ")}.` : null; },
       "s1-est-cadeia": cad, "gri-2-6": cad, "b3": ghg, "s2-met-ghg": ghg, "fr-asg-gee": ghg, "b3-ico2": ghg, "br-sbce": ghg,
       "c4": () => G ? G.riscosTexto() : null, "s2-est-ro": () => G ? G.riscosTexto() : null,

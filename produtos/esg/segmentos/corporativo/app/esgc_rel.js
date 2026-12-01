@@ -79,6 +79,7 @@
       P.table([{t: "Tema", w: .36}, {t: "Impacto", w: .1}, {t: "Financeira", w: .11}, {t: "Lente", w: .2}, {t: "Material", w: .23}], MAT.map(t => [{t: t.nome, b: t.material}, fmt(t.impacto, 1), fmt(t.fin, 1), t.lente, {t: t.material ? `Sim · ${t.quadrante}` : "Não", b: t.material, c: t.material ? VERM : MUT}]), {size: 7.8});
       const v = ESGC.doc("esg_mat").validacao; P.para(v?.em ? `Validada pela administração em ${new Date(v.em).toLocaleDateString("pt-BR")}${v.ata ? ` (${v.ata})` : ""}.` : "Matriz ainda não validada pela administração.", {size: 8.5, color: MUT});
       if (window.ESGC_IA) ESGC_IA.temas(P);   /* gestão dos temas materiais aprovada (GRI 3-3) */
+      if (window.ESGC_PARTES) ESGC_PARTES.relatorio(P, H);   /* engajamento das partes interessadas (GRI 2-29) */
       if (pme){
         /* VSME: blocos */
         H("Informações gerais e práticas (B1, B2)"); blocoReq(req(/^Base$/));
@@ -127,6 +128,7 @@
       if (R.capitais){ H("Criação de valor e capitais (Relato Integrado)");
         P.table([{t: "Capital", w: .22}, {t: "O que mostra", w: .48}, {t: "Indicadores deste relatório", w: .3}], [["Financeiro", "recursos financeiros e como são aplicados", FN ? `receita R$ ${fmt(FN.K.recLiq / 1e6, 1)} mi; valor distribuído` : "base financeira"], ["Manufaturado", "unidades, equipamentos e infraestrutura", "unidades e perímetro"], ["Intelectual", "conhecimento, marcas, sistemas e processos", "inovação e produtos sustentáveis"], ["Humano", "competências e bem-estar das pessoas", `${I.empregados || "—"} empregados; acidentes; treinamento`], ["Social e de relacionamento", "comunidades, fornecedores, clientes e confiança", `${a.c.n} fornecedores monitorados; consulta às partes interessadas`], ["Natural", "água, energia, clima, biodiversidade e resíduos", `${e12 != null ? fmt(e12, 0) + " tCO2e (1+2); " : ""}água, resíduos, biodiversidade`]], {size: 7.8}); }
       /* red flags */
+      if (window.ESGC_FW) ESGC_FW.relatorio(P, H);   /* aderência a TNFD, TCFD, TSB, CDP, SBTi, Pacto Global, Equador */
       H("Pontos de atenção e plano de ação");
       if (a.flags.length) P.table([{t: "Nível", w: .08}, {t: "Ponto", w: .44}, {t: "Ação", w: .36}, {t: "Origem", w: .12}], a.flags.map(f => [{t: f.lvl === "alto" ? "Alta" : "Média", b: true, c: f.lvl === "alto" ? VERM : AMB}, f.txt, f.acao, f.origem]), {size: 7.6});
       else P.para("Nenhum ponto de atenção relevante na data do relatório.");

@@ -298,6 +298,40 @@ for c in CASOS:
 for c in CASOS:
     col = c["config"].setdefault("esg_coleta", {}); req = col.setdefault("req", {})
     req.update(respostas(c["id"], c["config"]["esg_empresa"]["porte"], MATERIAIS[c["id"]], set(req)))
+# ---------- stakeholders: mapa, consulta (respostas por grupo) e registro de engajamento ----------
+SH = {"alfa": [("inv", "EXEMPLO Fundos ESG e bancos financiadores", 5, 4), ("cli", "EXEMPLO Redes varejistas e importadores europeus", 5, 5), ("col", "EXEMPLO Empregados das fábricas", 3, 4), ("forn", "EXEMPLO Cooperativas de grãos e café", 3, 4), ("com", "EXEMPLO Comunidades vizinhas às origens no Cerrado", 2, 5), ("gov", "EXEMPLO Órgãos ambientais estaduais", 4, 3)],
+      "beta": [("cli", "EXEMPLO Indústrias de alimentos (clientes)", 5, 4), ("col", "EXEMPLO Empregados", 3, 4), ("forn", "EXEMPLO Cooperativas de catadores", 2, 5), ("com", "EXEMPLO Associação de moradores do distrito industrial", 2, 3), ("gov", "EXEMPLO Prefeitura e CETESB", 4, 2)],
+      "gama": [("inv", "EXEMPLO Acionistas e debenturistas", 5, 4), ("com", "EXEMPLO Comunidade quilombola do entorno da mina", 4, 5), ("com", "EXEMPLO Associação de pescadores do rio", 3, 5), ("col", "EXEMPLO Empregados e terceirizados", 3, 5), ("gov", "EXEMPLO Agência Nacional de Mineração e órgão ambiental", 5, 4), ("cli", "EXEMPLO Siderúrgicas compradoras", 4, 3)],
+      "delta": [("inv", "EXEMPLO Investidores de títulos verdes", 5, 5), ("com", "EXEMPLO Comunidades dos parques eólicos", 3, 4), ("cli", "EXEMPLO Consumidores livres de energia", 4, 4), ("gov", "EXEMPLO ANEEL e órgãos ambientais", 5, 3), ("col", "EXEMPLO Empregados", 3, 4), ("forn", "EXEMPLO Fabricantes de aerogeradores", 3, 3)],
+      "epsilon": [("cli", "EXEMPLO Consumidores e marcas parceiras", 4, 4), ("forn", "EXEMPLO Oficinas de costura terceirizadas", 2, 5), ("col", "EXEMPLO Empregados das lojas", 2, 4), ("com", "EXEMPLO ONGs de direitos trabalhistas", 3, 5), ("gov", "EXEMPLO Ministério do Trabalho", 4, 3)]}
+ENG = {"alfa": [("2025-03-12", "pesquisa", "cli", "concluido", ["biod", "clima"], "EXEMPLO: questionário de clientes europeus sobre rastreabilidade e desmatamento (EUDR).", "EXEMPLO: plano de rastreio até a origem apresentado aos clientes."),
+                ("2025-06-05", "oficina", "com", "concluido", ["biod", "comun"], "EXEMPLO: oficina com lideranças das comunidades das origens.", "EXEMPLO: canal de escuta e visitas semestrais."),
+                ("2025-09-18", "reclamacao", "com", "respondido", ["agua"], "EXEMPLO: reclamação sobre uso de água de irrigação em fornecedor.", "EXEMPLO: vistoria feita e outorga do fornecedor conferida.")],
+       "beta": [("2025-05-10", "reuniao", "forn", "concluido", ["resid"], "EXEMPLO: reunião com cooperativas sobre preço e segurança.", "EXEMPLO: contrato com preço mínimo e kit de EPI.")],
+       "gama": [("2025-02-20", "audiencia", "com", "concluido", ["comun", "agua"], "EXEMPLO: audiência pública sobre ampliação da barragem.", "EXEMPLO: estudo de ruptura apresentado e plano de emergência discutido."),
+                ("2025-08-02", "reclamacao", "com", "aberto", ["agua", "comun"], "EXEMPLO: comunidade quilombola relata turbidez no rio após chuvas.", ""),
+                ("2025-10-14", "reuniao", "inv", "concluido", ["sst", "agua"], "EXEMPLO: reunião com investidores sobre segurança de barragens.", "EXEMPLO: cronograma de descaracterização divulgado.")],
+       "delta": [("2025-04-08", "visita", "com", "concluido", ["comun", "biod"], "EXEMPLO: visita às comunidades dos parques eólicos.", "EXEMPLO: programa de arrendamento e investimento social mantido."),
+                 ("2025-07-21", "pesquisa", "inv", "concluido", ["clima"], "EXEMPLO: consulta a investidores de títulos verdes.", "EXEMPLO: relatório de alocação publicado.")],
+       "epsilon": [("2025-09-30", "denuncia", "forn", "andamento", ["dhcad", "trab"], "EXEMPLO: denúncia de jornada exaustiva em oficina terceirizada.", "EXEMPLO: auditoria contratada.")]}
+import hashlib
+def _h(*x): return int(hashlib.md5("|".join(map(str, x)).encode()).hexdigest()[:8], 16)
+for c in CASOS:
+    cid = c["id"]; L = [{"id": f"sh{i+1}", "nome": n, "grupo": g, "inf": str(inf), "int": str(it), "canal": ["reunião trimestral", "pesquisa anual", "canal de denúncias", "visitas semestrais"][i % 4]} for i, (g, n, inf, it) in enumerate(SH[cid])]
+    E = [{"id": f"en{i+1}", "data": d_, "tipo": t, "grupo": g, "quem": next((x["id"] for x in L if x["grupo"] == g), ""), "st": st, "temas": tm, "resumo": r, "enc": e_, "em": d_ + "T12:00:00.000Z"} for i, (d_, t, g, st, tm, r, e_) in enumerate(ENG[cid])]
+    c["config"]["esg_partes"] = {"lista": L, "eng": E}
+    mat = c["config"]["esg_mat"]; T = mat.setdefault("temas", {}); grupos = [g for g in ["inv", "col", "cli", "forn", "com", "gov"] if any(x["grupo"] == g for x in L)][:4]
+    for t in list(T):
+        if T[t].get("inc") is False or (T[t].get("val") == "nao" and not T[t].get("tipo") and not T[t].get("impSimples")): continue
+        P = dict(T[t].get("partes") or {}); R = {}
+        for g in grupos:
+            base = float(P.get(g) or (2 + _h(cid, t, g) % 7 / 2))   # 2 a 5
+            n = 3 + _h(cid, g) % 6
+            R[g] = [max(0, min(5, round(base + ((_h(cid, t, g, k) % 5) - 2) / 2, 1))) for k in range(n)]
+            P[g] = str(round(sum(R[g]) / n, 1))
+        T[t]["partes"] = P; T[t]["partesResp"] = R
+    mat["pesoPartes"] = "20" if cid in ("alfa", "gama", "delta") else "10"
+
 js = "/* ================= 5 CASOS DE DEMONSTRAÇÃO DE PONTA A PONTA (gerado por ferramentas/gerar_casos.py) =================\n" \
      "   Todos FICTÍCIOS e marcados EXEMPLO. Painel › Casos de exemplo troca a empresa avaliada no modo local. */\n"
 js += "window.ESG_CASOS = " + json.dumps(CASOS, ensure_ascii=False).replace("</", "<\\/") + ";\n"

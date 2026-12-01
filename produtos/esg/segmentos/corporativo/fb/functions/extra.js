@@ -161,7 +161,7 @@ module.exports = ({db, logger, ADMINS = [], F}) => {
      Antes de apagar, grava um backup JSON completo no Storage (auditoria/backups/…); toda tentativa, aceita ou negada, fica
      na coleção auditoria (que ninguém altera pelo navegador). Os usuários ligados ao cliente perdem o vínculo (sem acesso). */
   const COLS_CLIENTE = ["suppliers", "evidences", "contracts", "pareceres", "operacoes", "prospects", "ativos", "ddbal", "esg_links", "fichas", "fichaFiles", "invites"];
-  const CFGS = ["geral", "precos", "relatorio", "relatorio_log", "personalizado", "portal", "consultas", "esg_cadeias", "esg_validacao", "esg_empresa", "esg_mat", "esg_coleta", "esg_ghg", "esg_fin", "esg_docs", "esg_viab", "esg_carbono", "esg_resumo", "cliente"];
+  const CFGS = ["geral", "precos", "relatorio", "relatorio_log", "personalizado", "portal", "consultas", "esg_cadeias", "esg_validacao", "esg_empresa", "esg_mat", "esg_coleta", "esg_ghg", "esg_fin", "esg_docs", "esg_viab", "esg_carbono", "esg_resumo", "esg_partes", "esg_frameworks", "cliente"];
   const normNome = t => String(t || "").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
   async function ehSocio(email){ if (ADMINS.includes(email)) return true; const d = await db.doc("socios/" + email).get(); return d.exists && d.data().ativo !== false; }
   async function ehAdmin(uid, email){ if (ADMINS.includes(email)) return true; const u = await db.doc("users/" + uid).get(); return u.exists && u.data().role === "admin"; }

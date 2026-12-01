@@ -1,5 +1,21 @@
 # Registro de versões
 
+## v3.64 — 2026-12-01 · Stakeholders e frameworks
+
+- **Stakeholders** (flag Materialidade): mapa de influência × interesse (gerenciar de perto, manter satisfeito, manter
+  informado, monitorar), cadastro com grupo, canal e contato e mensagem pronta de convite; consulta por grupo (link ou
+  questionário) com respostas e taxa de resposta, e lançamento de oficina presencial; resultado com a visão da empresa ×
+  a de cada grupo e as maiores divergências; registro de engajamento e reclamações (mecanismo de queixas), com ponto de
+  atenção quando uma reclamação fica mais de 30 dias sem resposta. Seção no relatório (sem nomes) e texto automático do
+  GRI 2-29. A consulta aos stakeholders agora vale também no modo pequenas e médias.
+- **Frameworks** (flag Relatórios): cobertura dos que estruturam o sistema (CBPS/IFRS S1 e S2, VSME, GRI, FR 1.9 e B3,
+  ESRS, SASB, ODS) e aderência a **TNFD, TCFD, Taxonomia Sustentável Brasileira, CDP, SBTi, Pacto Global e Princípios do
+  Equador**, item a item, com sugestão automática pelas evidências e confirmação do consultor; liga e desliga por empresa;
+  PDF, planilha e quadro-resumo no relatório. Situação de cada framework registrada em NORMAS.md com as fontes.
+- Os 5 exemplos ganharam stakeholders, respostas de consulta e registros de engajamento.
+- Correção: notas decimais com ponto ("4.5", do campo numérico e das respostas do link) eram lidas como 45 e viravam 5
+  na materialidade; agora são lidas como 4,5.
+
 ## v3.63 — 2026-11-30 · Globo mais limpo
 
 - Rótulos do globo mostram só o primeiro nome da empresa (sem "EXEMPLO", sem o nível e sem o município); a empresa

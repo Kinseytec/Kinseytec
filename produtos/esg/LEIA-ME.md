@@ -48,8 +48,8 @@ Sugestão automática: listada, receita bruta acima de R$ 300 milhões ou 250 em
 | E · Ambiental | visão ambiental (notas, red flags, temas, perguntas, indicadores, requisitos, documentos, cadeia, normas, PDF) e Clima e GEE |
 | S · Social | visão social (o mesmo, para o pilar social) |
 | G · Governança | visão de governança, Governança e B3 (grandes), Financeiro e valuation, Viabilidade econômica (VPL, TIR, payback, custo de abatimento, MACC) |
-| Materialidade | dupla materialidade com todas as bases |
-| Relatórios | relatório de sustentabilidade pela norma escolhida (CBPS 01/02, GRI 2021, VSME, Relato Integrado), índices, versão congelada e pacote do auditor |
+| Materialidade | dupla materialidade com todas as bases; Stakeholders: mapa de influência × interesse, consulta por grupo, resultado (empresa × stakeholders) e registro de engajamento e reclamações |
+| Relatórios | relatório de sustentabilidade pela norma escolhida (CBPS 01/02, GRI 2021, VSME, Relato Integrado), índices, Frameworks (cobertura e aderência a TNFD, TCFD, Taxonomia Sustentável Brasileira, CDP, SBTi, Pacto Global e Princípios do Equador), versão congelada e pacote do auditor |
 | Dados da empresa | perfil e modo, documentos, coleta de requisitos, links e respostas |
 
 Base normativa, situação regulatória e fontes: [NORMAS.md](NORMAS.md).
