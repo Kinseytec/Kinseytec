@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.76 — 2026-12-01 · Reforma Tributária: curso e vídeo da Kim atualizados
+- Vídeo da Kim refeito com o sistema atual, em 14 capítulos e cerca de 8 minutos: Órbita, cadastro com dados públicos e filiais, documentos que alimentam todas as análises, empresas e ficha, análises fiscais (conferência das notas, fornecedores, IRPJ/CSLL com a LC 239), preços, split payment, red flags e Plano B com o dossiê na tela, estudo geral e comercial, notícias e legislação, valuation e, por último, relatórios. Voz da Kim com trilha de orquestra suave.
+- Curso: novos slides "Serviços profissionais: redução, créditos e Simples" e "O sistema KinseyTec, na ordem das abas".
+
 ## v3.75 — 2026-12-01 · Reforma Tributária: valuation no dossiê, relatório completo de valuation e dossiê em R$ mil
 - Dossiê (Órbita, dossiê na tela e PDF): bloco "Valor da empresa, dívidas e impactos" com o valor pelo fluxo de caixa descontado (com e sem a reforma), por múltiplos de mercado, o impacto da reforma no valor (R$ e %), a dívida líquida total e a tributária, o valor para os sócios, o EBITDA, a margem e o lucro de 2033 e os tributos sobre consumo. Mesmo cálculo da aba Valuation.
 - Dossiê em PDF em milhares de reais (R$ mil); quando uma linha usa outra unidade (R$ ou R$ mi), ela vem indicada.
