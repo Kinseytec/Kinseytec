@@ -16,9 +16,10 @@ if (window.KT_RT && window.RT_BASE) (() => {
     "ex-rt-ind":[{id:"f-ind-1", nome:"Unidade de estampados", cnpj:"00.000.104/0002-00", uf:"MG", municipio:"BETIM", tipo:"Fábrica", share:25, seg:"ind", icms:"14", benef:"", obs:"Produz peças estampadas para montadoras de MG (vendas B2B)."},
       {id:"f-ind-2", nome:"Centro de distribuição Nordeste", cnpj:"00.000.104/0003-00", uf:"PE", municipio:"JABOATAO DOS GUARARAPES", tipo:"Centro de distribuição", share:15, seg:"atac", icms:"9", benef:"40", obs:"Revenda para o Nordeste com crédito presumido de ICMS do estado (benefício que acaba até 2032)."}],
     "ex-rt-alim":[{id:"f-alim-1", nome:"Unidade de queijos", cnpj:"00.000.103/0002-00", uf:"GO", municipio:"RIO VERDE", tipo:"Fábrica", share:30, seg:"alim", icms:"6", benef:"50", obs:"Laticínio com benefício de ICMS de Goiás (crédito outorgado)."}],
+    "ex-rt-prof":[{id:"f-prof-1", nome:"Unidade de BPO", cnpj:"00.000.101/0002-00", uf:"SP", municipio:"SAO PAULO", tipo:"Comércio e serviços", share:37.5, seg:"serv", icms:"", benef:"", obs:"BPO financeiro e de folha em CNPJ próprio: não é profissão intelectual regulamentada, sem a redução de 30% da auditoria e da contabilidade."}],
     "ex-rt-zfm":[{id:"f-zfm-1", nome:"Assistência técnica e peças", cnpj:"00.000.106/0002-00", uf:"SP", municipio:"SAO PAULO", tipo:"Comércio e serviços", share:8, seg:"serv", icms:"", benef:"", obs:"Venda de peças e serviço de assistência técnica fora da Zona Franca."}]};
   /* cidade da matriz das empresas-modelo (para o nome da unidade) */
-  const CIDM = {"ex-rt-ind":"Campinas", "ex-rt-alim":"Juiz de Fora", "ex-rt-zfm":"Manaus"};
+  const CIDM = {"ex-rt-prof":"São Paulo", "ex-rt-ind":"Campinas", "ex-rt-alim":"Juiz de Fora", "ex-rt-zfm":"Manaus"};
   const cidade = e => String(e.municipio || e.rf?.municipio || CIDM[e.id] || "").trim();
   const TIPOS = ["Fábrica", "Centro de distribuição", "Loja", "Comércio e serviços", "Escritório", "Depósito", "Outra"];
   const proprias = e => (ehSup(e) ? e.rt?.filiais : e.filiais);

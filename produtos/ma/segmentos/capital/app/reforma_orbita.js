@@ -9,9 +9,9 @@ if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() =
   const R_ = KT_RT, miP = R_.miP, pcs = R_.pcs, pp = R_.pp;
   const COR = {red:"#E5484D", aten:"#F5B14C", oport:"#2FBF71", neutro:"#9AA7BD"}, NOME = {red:"Red flag", aten:"Atenção", oport:"Economia", neutro:"Neutro"};
   /* empresas-modelo: município de cada uma, para o globo ficar realista */
-  const EXMUN = {"ex-rt-ind":"CAMPINAS", "ex-rt-atac":"ANAPOLIS", "ex-rt-alim":"JUIZ DE FORA", "ex-rt-prof":"SAO PAULO", "ex-rt-saude":"BELO HORIZONTE", "ex-rt-zfm":"MANAUS", "ex-rt-zfmmix":"MANAUS", "ex-rt-farmadist":"LONDRINA", "ex-rt-bebdist":"ITAJAI", "ex-rt-split":"RIBEIRAO PRETO"};
+  const EXMUN = {"ex-rt-ind":"CAMPINAS", "ex-rt-atac":"ANAPOLIS", "ex-rt-alim":"JUIZ DE FORA", "ex-rt-prof":"SAO PAULO", "ex-rt-saude":"BELO HORIZONTE", "ex-rt-zfm":"MANAUS", "ex-rt-zfmmix":"MANAUS", "ex-rt-farmadist":"LONDRINA", "ex-rt-bebdist":"ITAJAI", "ex-rt-soft":"SAO PAULO", "ex-rt-cobr":"BARUERI", "ex-rt-split":"RIBEIRAO PRETO"};
   /* nome curto no globo: nome fantasia; nas empresas-modelo, o nome principal; senão, a razão social sem o tipo societário */
-  const CURTO = {"ex-rt-ind":"Metalúrgica Forte", "ex-rt-atac":"Centro-Oeste Alimentos", "ex-rt-alim":"Vale Verde", "ex-rt-prof":"Contábil Auditoria", "ex-rt-saude":"Hospital Dia", "ex-rt-zfm":"Eletrônicos Amazônia", "ex-rt-zfmmix":"Norte-Sul", "ex-rt-farmadist":"Medicamentos Sul", "ex-rt-bebdist":"Bebidas Litoral", "ex-rt-split":"Ponto Certo"};
+  const CURTO = {"ex-rt-ind":"Metalúrgica Forte", "ex-rt-atac":"Centro-Oeste Alimentos", "ex-rt-alim":"Vale Verde", "ex-rt-prof":"Auditoria e BPO", "ex-rt-soft":"Software e Compliance", "ex-rt-cobr":"Recupera Créditos", "ex-rt-saude":"Hospital Dia", "ex-rt-zfm":"Eletrônicos Amazônia", "ex-rt-zfmmix":"Norte-Sul", "ex-rt-farmadist":"Medicamentos Sul", "ex-rt-bebdist":"Bebidas Litoral", "ex-rt-split":"Ponto Certo"};
   const curto = x => { const f = String(x.e.fantasia || x.e.rf?.fantasia || "").trim(); if (CURTO[x.id]) return CURTO[x.id]; if (f) return f.slice(0, 22);
     const n = String(x.e.nome || "").replace(/^EXEMPLO\s+/i, "").replace(/^.*·\s*/, "").replace(/\s+(LTDA|S\.?\/?A\.?|EIRELI|ME|EPP|SOCIEDADE ANONIMA)\.?$/i, "").trim(); return n.split(/\s+/).slice(0, 3).join(" ").slice(0, 22); };
   /* empresas-modelo com empresa do grupo no exterior (para a demonstração das ligações) */
