@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.66 — 2026-12-01 · Reforma Tributária: Órbita com bandeiras por impacto
+- Novo item "Órbita" no menu (grupo Análises): globo com o Brasil em destaque e uma bandeirinha tremulando no município de cada empresa, na cor do nível de impacto (vermelha = red flag, amarela = atenção, verde = economia, cinza = neutro). Arrastar gira, roda do mouse ou pinça aproxima; filtros por cor com a contagem, busca e lista de empresas; tocar na bandeira ou no nome mostra carga hoje → 2033, EBITDA, valor da empresa, motivo e as primeiras medidas do Plano B, com os botões "Abrir diagnóstico" e "Dossiê (PDF)". Posição pelo município (coordenadas públicas do IBGE); sem município, perto da capital do estado.
+- Atalhos "Análises da empresa" no Diagnóstico com o mesmo nome, ordem e cor das abas da ficha.
+
 ## v3.65 — 2026-12-01 · Reforma Tributária: red flag, filtro de impacto e Plano B
 - Lista de empresas com ordenação por maior aumento de carga, maior redução de carga, maior perda ou ganho no EBITDA e maior impacto no valor da empresa, e filtro por nível de impacto (red flag, atenção, oportunidade, neutro); selo RED FLAG ou OPORTUNIDADE ao lado do nome.
 - Red flag automática para impacto muito alto: perda de 10% ou mais do EBITDA, carga sobre o consumo subindo 3 p.p. ou mais da receita, queda de 10% ou mais no valor da empresa ou benefício de ICMS relevante que acaba até 2032; notas de 2026 com erro ou risco geram "atenção".

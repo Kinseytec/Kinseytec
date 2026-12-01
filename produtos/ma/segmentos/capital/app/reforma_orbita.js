@@ -1,0 +1,99 @@
+/* ================= REFORMA TRIBUTÁRIA · ÓRBITA (GLOBO COM AS EMPRESAS) =================
+   Item "Órbita" do menu: globo com o Brasil em destaque e uma bandeirinha tremulando no município de cada empresa,
+   na cor do nível de impacto da reforma (KT_RTPB):
+     vermelha = red flag (impacto muito alto) · amarela = atenção · verde = redução de carga (economia) · cinza = neutro.
+   Arrastar gira, roda do mouse ou pinça aproxima; tocar na bandeira ou no nome abre o resumo da empresa, com o
+   Plano B e os botões do diagnóstico e do dossiê. Posição pelo município (base pública do IBGE, RT_MUN); sem município,
+   na capital do estado, com um pequeno deslocamento para as bandeiras não se sobreporem. */
+if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
+  const R_ = KT_RT, miP = R_.miP, pcs = R_.pcs, pp = R_.pp;
+  const COR = {red:"#E5484D", aten:"#F5B14C", oport:"#2FBF71", neutro:"#9AA7BD"}, NOME = {red:"Red flag", aten:"Atenção", oport:"Economia", neutro:"Neutro"};
+  /* empresas-modelo: município de cada uma, para o globo ficar realista */
+  const EXMUN = {"ex-rt-ind":"CAMPINAS", "ex-rt-atac":"ANAPOLIS", "ex-rt-alim":"JUIZ DE FORA", "ex-rt-prof":"SAO PAULO", "ex-rt-saude":"BELO HORIZONTE", "ex-rt-zfm":"MANAUS", "ex-rt-zfmmix":"MANAUS", "ex-rt-farmadist":"LONDRINA", "ex-rt-bebdist":"ITAJAI"};
+  const nrm = t => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/['-]/g, " ").replace(/\s+/g, " ").trim();
+  const hash = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 100003; return h / 100003; };
+  function local(x){ const e = x.e, uf = String(e.uf || e.rf?.uf || e.receita?.uf || "").toUpperCase(), mun = nrm(e.municipio || e.rf?.municipio || e.receita?.municipio || EXMUN[x.id] || ""), M = window.RT_MUN;
+    const c = M && uf && mun && M.m[uf]?.[mun]; if (c) return {lat:c[0] + (hash(x.id) - .5) * .06, lng:c[1] + (hash(x.id + "x") - .5) * .06, onde:`${mun} · ${uf}`, exato:true};
+    const k = M && M.cap[uf]; if (k) return {lat:k[0] + (hash(x.id) - .5) * 1.2, lng:k[1] + (hash(x.id + "x") - .5) * 1.2, onde:uf, exato:false};
+    return {lat:-15.8 + (hash(x.id) - .5) * 2, lng:-47.9 + (hash(x.id + "x") - .5) * 2, onde:"sem endereço", exato:false}; }
+  function dados(){ const L = window.KT_RTC ? KT_RTC.empresas() : []; return L.map(x => { let I = null; try{ I = KT_RTPB.impacto(x.e, x.R); }catch(er){} return {x, I, n:I?.nivel || "neutro", ...local(x)}; }); }
+  /* ---------- globo ---------- */
+  let G = null, raf = 0;
+  function geo(){ if (G?.geo) return G.geo; try{ const w = JSON.parse($("#geo-world").textContent), b = JSON.parse($("#geo-bra").textContent), C = topojson.feature(w, w.objects.countries).features;
+      return {C, br:C.find(f => f.id === "076"), mesh:topojson.mesh(b, b.objects.bra, (a, c) => a !== c), est:topojson.feature(b, b.objects.bra).features, grat:d3.geoGraticule10()}; }catch(er){ return null; } }
+  function iniciar(cv, D){ const g = geo(); if (!g || !window.d3){ cv.replaceWith(Object.assign(document.createElement("div"), {className:"empty", textContent:"Globo indisponível neste navegador (mapa não carregado)."})); return; }
+    G = {cv, ctx:cv.getContext("2d"), geo:g, proj:d3.geoOrthographic().clipAngle(90).precision(.4), rot:[52, 14, 0], k:1.6, D, hits:[], sel:S.rtOrbSel || null, anim:null};
+    G.path = d3.geoPath(G.proj, G.ctx); let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; G.stars = Array.from({length:160}, () => ({x:rnd(), y:rnd(), r:rnd() * 1.1 + .2, a:rnd() * .6 + .2}));
+    const tam = () => { const r = cv.getBoundingClientRect(); G.dpr = Math.min(devicePixelRatio || 1, 2); G.w = r.width; G.h = r.height; cv.width = r.width * G.dpr; cv.height = r.height * G.dpr; }; tam(); new ResizeObserver(tam).observe(cv);
+    const P = new Map(); let mv = 0, pin = null;
+    cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, {x:e.clientX, y:e.clientY}); mv = 0; G.anim = null; if (P.size === 2){ const [a, b] = [...P.values()]; pin = {d:Math.hypot(a.x - b.x, a.y - b.y), k:G.k}; } });
+    cv.addEventListener("pointermove", e => { const p = P.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; mv += Math.abs(dx) + Math.abs(dy);
+      if (P.size === 1){ const f = .3 / G.k; G.rot[0] += dx * f; G.rot[1] = Math.max(-85, Math.min(85, G.rot[1] - dy * f)); } else if (P.size === 2 && pin){ const [a, b] = [...P.values()]; G.k = Math.max(.8, Math.min(40, pin.k * Math.hypot(a.x - b.x, a.y - b.y) / pin.d)); } });
+    const up = e => { const n = P.size; P.delete(e.pointerId); if (P.size < 2) pin = null; if (n === 1 && mv < 8 && e.type === "pointerup"){ const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; let best = null, bd = 26; G.hits.forEach(h => { const d = Math.min(Math.hypot(h.x - x, h.y - y), Math.hypot(h.fx - x, h.fy - y)); if (d < bd){ bd = d; best = h; } }); if (best) escolher(best.id, false); } };
+    cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+    cv.addEventListener("wheel", e => { e.preventDefault(); G.anim = null; G.k = Math.max(.8, Math.min(40, G.k * Math.exp(-e.deltaY * .0016))); }, {passive:false});
+    cancelAnimationFrame(raf); const loop = t => { if (!cv.isConnected){ G = null; return; } if (G.anim){ const u = Math.min(1, (t - G.anim.t0) / 1200), q = d3.easeCubicInOut(u); G.rot = [G.anim.r0[0] + (G.anim.r1[0] - G.anim.r0[0]) * q, G.anim.r0[1] + (G.anim.r1[1] - G.anim.r0[1]) * q, 0]; G.k = Math.exp(Math.log(G.anim.k0) + (Math.log(G.anim.k1) - Math.log(G.anim.k0)) * q); if (u >= 1) G.anim = null; } desenhar(t); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop); }
+  function voar(lng, lat, k){ if (!G) return; const r0 = G.rot.slice(), r1 = [-lng, -lat, 0]; while (r1[0] - r0[0] > 180) r1[0] -= 360; while (r1[0] - r0[0] < -180) r1[0] += 360; G.anim = {t0:performance.now(), r0, r1, k0:G.k, k1:k}; }
+  const visivel = (lng, lat) => { const c = G.proj.invert([G.w / 2, G.h / 2]); return c && d3.geoDistance([lng, lat], c) < Math.PI / 2 - .02; };
+  /* bandeirinha tremulando: mastro, pano com ondas (seno) e sombreamento pela inclinação de cada faixa */
+  function bandeira(c, x, y, cor, t, fase, esc, sel){ const H = 26 * esc, W = 17 * esc, Hf = 11 * esc, N = 10, top = y - H;
+    c.save(); c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.ellipse(x + 2 * esc, y, 4 * esc, 1.6 * esc, 0, 0, 7); c.fill();
+    const gp = c.createLinearGradient(x - 1, 0, x + 1.5, 0); gp.addColorStop(0, "#e9eef7"); gp.addColorStop(1, "#7d8799"); c.fillStyle = gp; c.fillRect(x - .9 * esc, top - 2 * esc, 1.8 * esc, H + 2 * esc);
+    c.fillStyle = "#f4f6fb"; c.beginPath(); c.arc(x, top - 2.2 * esc, 1.7 * esc, 0, 7); c.fill();
+    const onda = i => { const u = i / N; return Math.sin(t * 5.2 - u * 5.5 + fase) * 2.4 * esc * u + Math.sin(t * 8.3 - u * 9 + fase * 1.7) * .7 * esc * u; };
+    const px = i => x + .9 * esc + (i / N) * W * (1 - .05 * Math.abs(Math.sin(t * 2 + fase)) * i / N);
+    for (let i = 0; i < N; i++){ const y0 = onda(i), y1 = onda(i + 1), incl = (y1 - y0) / (W / N), luz = Math.max(-.32, Math.min(.32, -incl * .55));
+      c.beginPath(); c.moveTo(px(i), top + y0); c.lineTo(px(i + 1), top + y1); c.lineTo(px(i + 1), top + Hf + y1); c.lineTo(px(i), top + Hf + y0); c.closePath();
+      c.fillStyle = cor; c.fill(); c.fillStyle = luz > 0 ? `rgba(255,255,255,${luz})` : `rgba(0,0,0,${-luz})`; c.fill(); }
+    c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = .6; c.beginPath(); for (let i = 0; i <= N; i++) c.lineTo(px(i), top + onda(i)); for (let i = N; i >= 0; i--) c.lineTo(px(i), top + Hf + onda(i)); c.closePath(); c.stroke();
+    if (sel){ c.strokeStyle = "#ffffff"; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, 9 * esc, 0, 7); c.stroke(); }
+    c.restore(); return {fx:x + W / 2, fy:top + Hf / 2}; }
+  function desenhar(t0){ const {ctx:c, w, h, dpr} = G; if (!w) return; const t = t0 / 1000, R = Math.min(w, h) * .42 * G.k, cx = w / 2, cy = h / 2;
+    G.proj.scale(R).translate([cx, cy]).rotate(G.rot); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const bg = c.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h)); bg.addColorStop(0, "#03163a"); bg.addColorStop(1, "#000814"); c.fillStyle = bg; c.fillRect(0, 0, w, h);
+    G.stars.forEach(s => { c.globalAlpha = s.a; c.fillStyle = "#cfe3ff"; c.fillRect(((s.x * w + G.rot[0] * .4) % w + w) % w, ((s.y * h - G.rot[1] * .4) % h + h) % h, s.r, s.r); }); c.globalAlpha = 1;
+    if (R < Math.max(w, h) * 1.4){ const at = c.createRadialGradient(cx, cy, R * .92, cx, cy, R * 1.2); at.addColorStop(0, "rgba(56,182,255,.5)"); at.addColorStop(1, "rgba(4,115,195,0)"); c.fillStyle = at; c.beginPath(); c.arc(cx, cy, R * 1.2, 0, 7); c.fill(); }
+    const oc = c.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R); oc.addColorStop(0, "#0b3d7e"); oc.addColorStop(.7, "#05224f"); oc.addColorStop(1, "#021433");
+    c.beginPath(); G.path({type:"Sphere"}); c.fillStyle = oc; c.fill(); c.beginPath(); G.path(G.geo.grat); c.strokeStyle = "rgba(120,180,255,.10)"; c.lineWidth = .7; c.stroke();
+    c.beginPath(); G.geo.C.forEach(f => { if (f !== G.geo.br) G.path(f); }); c.fillStyle = "#123f73"; c.fill(); c.strokeStyle = "rgba(160,200,255,.22)"; c.lineWidth = .6; c.stroke();
+    c.save(); c.shadowColor = "rgba(56,182,255,.8)"; c.shadowBlur = 14; c.beginPath(); G.path(G.geo.br); c.fillStyle = "#16589c"; c.fill(); c.restore();
+    c.beginPath(); G.path(G.geo.br); c.strokeStyle = "rgba(170,215,255,.85)"; c.lineWidth = 1.1; c.stroke();
+    if (G.k > 1.5){ c.beginPath(); G.path(G.geo.mesh); c.strokeStyle = `rgba(170,215,255,${Math.min(.5, (G.k - 1.5) * .3)})`; c.lineWidth = .7; c.stroke();
+      if (G.k > 2.4){ c.font = "600 10px Montserrat, Arial, sans-serif"; c.textAlign = "center"; c.fillStyle = "rgba(200,225,255,.5)"; G.geo.est.forEach(f => { const ce = d3.geoCentroid(f); if (!visivel(ce[0], ce[1])) return; const p = G.proj(ce); c.fillText((f.id || "").split(".")[1] || "", p[0], p[1] + 14); }); } }
+    G.hits = []; const esc = Math.max(.75, Math.min(1.35, .7 + G.k * .08)), F = filtro();
+    G.D.filter(d => F(d) && visivel(d.lng, d.lat)).sort((a, b) => G.proj([a.lng, a.lat])[1] - G.proj([b.lng, b.lat])[1]).forEach(d => { const [x, y] = G.proj([d.lng, d.lat]), sel = G.sel === d.x.id;
+      const f = bandeira(c, x, y, COR[d.n], t, hash(d.x.id) * 6.28, sel ? esc * 1.3 : esc, sel); G.hits.push({id:d.x.id, x, y, ...f});
+      if (G.k > 4 || sel){ c.font = `${sel ? 700 : 500} 10.5px Montserrat, Arial, sans-serif`; c.textAlign = "left"; c.fillStyle = sel ? "#fff" : "rgba(230,236,246,.85)"; c.fillText(String(d.x.e.nome || "").replace(/^EXEMPLO /, "").slice(0, 28), x + 21 * esc, y - 18 * esc); } }); }
+  /* ---------- tela ---------- */
+  const filtro = () => { const f = S.rtOrbF || {}, q = nrm(f.q || ""); return d => (!f.n || d.n === f.n) && (!q || nrm(d.x.e.nome).includes(q)); };
+  function painel(D){ const d = D.find(z => z.x.id === (G?.sel || S.rtOrbSel)); if (!d) return `<div class="sub" style="margin:0;font-size:12.5px">Toque numa bandeira ou no nome de uma empresa para ver o resumo e o Plano B.</div>`;
+    const I = d.I, x = d.x; let M = []; try{ M = KT_RTPB.planoB(x.e, x.R).M.slice(0, 3); }catch(er){}
+    return `<div style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="background:${COR[d.n]};color:${d.n === "aten" ? "#1b1300" : "#fff"};font-weight:800;font-size:11px;padding:3px 9px;border-radius:99px">${NOME[d.n]}</span><b style="font-size:14px">${esc(x.e.nome || "")}</b></div>
+      <div class="sub" style="margin:0;font-size:11.5px">${esc(d.onde)}${d.exato ? "" : " (posição aproximada)"} · ${esc(x.R?.p.seg?.n || "")}</div>
+      ${I ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:12px"><div><span class="sub" style="margin:0;font-size:10.5px">Carga hoje → 2033</span><div><b>${pcs(I.R.atual)} → ${pcs(I.R.fim.c)}</b></div></div><div><span class="sub" style="margin:0;font-size:10.5px">EBITDA 2033</span><div><b style="color:${I.de < 0 ? "var(--bad)" : "var(--ok,#2fbf71)"}">${miP(I.de)}</b></div></div><div><span class="sub" style="margin:0;font-size:10.5px">Valor da empresa</span><div><b style="color:${I.dEV < 0 ? "var(--bad)" : "var(--ok,#2fbf71)"}">${miP(I.dEV)}</b></div></div></div>` : ""}
+      ${I?.mot?.length ? `<div style="font-size:12px"><b>Motivo:</b> ${esc(I.mot.join("; "))}</div>` : ""}
+      ${M.length ? `<div style="font-size:12px"><b>${d.n === "oport" ? "Como preservar o ganho" : "Plano B"}:</b><ul style="margin:4px 0 0;padding-left:18px">${M.map(m => `<li>${esc(m.tema)}</li>`).join("")}</ul></div>` : ""}
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-rtorb-diag="${esc(x.id)}">Abrir diagnóstico</button><button type="button" class="btn sm" data-rtorb-dos="${esc(x.id)}">Dossiê (PDF)</button></div></div>`; }
+  function view(){ const D = dados(), f = S.rtOrbF || {}, cnt = k => D.filter(d => d.n === k).length;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><div class="eyebrow">Órbita · impacto da reforma em cada empresa</div><h3 style="margin:2px 0 0">Órbita</h3></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">${["red", "aten", "oport", "neutro"].map(k => `<button type="button" class="btn sm" data-rtorb-n="${k}" aria-pressed="${f.n === k}" style="${f.n === k ? `background:${COR[k]};color:${k === "aten" ? "#1b1300" : "#fff"};border-color:${COR[k]}` : `border-color:${COR[k]}`}"><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${COR[k]};margin-right:5px"></span>${NOME[k]} · ${cnt(k)}</button>`).join("")}<button type="button" class="btn sm" id="rtorb-casa">Brasil</button></div></div>
+      <div class="rtorb-g" style="display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px"><canvas id="rtorb-cv" style="width:100%;height:min(68vh,620px);border-radius:14px;touch-action:none;cursor:grab;background:#000814"></canvas>
+        <div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="card" id="rtorb-pn" style="padding:12px;background:var(--bg-2,transparent)">${painel(D)}</div>
+          <input id="rtorb-q" placeholder="Buscar empresa" value="${esc(f.q || "")}">
+          <div style="display:flex;flex-direction:column;gap:4px;max-height:300px;overflow:auto">${D.filter(filtro()).sort((a, b) => ["red", "aten", "oport", "neutro"].indexOf(a.n) - ["red", "aten", "oport", "neutro"].indexOf(b.n)).map(d => `<button type="button" class="btn sm" data-rtorb-sel="${esc(d.x.id)}" style="justify-content:flex-start;text-align:left;gap:6px"><span style="width:9px;height:9px;border-radius:2px;flex:none;background:${COR[d.n]}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(d.x.e.nome || "").replace(/^EXEMPLO /, ""))}</span><span class="sub" style="margin:0 0 0 auto;font-size:10.5px">${esc(d.onde.split(" · ").pop())}</span></button>`).join("") || `<div class="empty">Nenhuma empresa no filtro.</div>`}</div></div></div>
+      <p class="sub" style="margin:0;font-size:11.5px">Vermelha: red flag (impacto muito alto). Amarela: atenção. Verde: redução de carga (economia). Cinza: neutro. Arraste para girar, use a roda do mouse ou a pinça para aproximar. Posição pelo município da empresa (base pública do IBGE); sem município cadastrado, perto da capital do estado.</p></div>
+      <style>@media (max-width:860px){.rtorb-g{grid-template-columns:1fr!important}#rtorb-cv{height:56vh!important}}</style>`; }
+  function escolher(id, voa){ S.rtOrbSel = id; if (G) G.sel = id; const D = G ? G.D : dados(), d = D.find(z => z.x.id === id), pn = $("#rtorb-pn"); if (pn){ pn.innerHTML = painel(D); ligarPainel(pn); } if (voa && d) voar(d.lng, d.lat, 7); }
+  function ligarPainel(h){ $$("[data-rtorb-diag]", h).forEach(b => b.onclick = () => { S.rtFT = "resumo"; KT_RTC.abrir(b.dataset.rtorbDiag); });
+    $$("[data-rtorb-dos]", h).forEach(b => b.onclick = () => { const x = KT_RTC.empresas().find(y => y.id === b.dataset.rtorbDos); if (x && window.KT_RTD) Promise.resolve(KT_RTD.pdf(x)).catch(er => { console.error(er); toast("Não foi possível gerar o dossiê"); }); }); }
+  function bind(h){ const cv = $("#rtorb-cv", h); if (cv) iniciar(cv, dados()); if (G && S.rtOrbSel) G.sel = S.rtOrbSel;
+    $$("[data-rtorb-n]", h).forEach(b => b.onclick = () => { const f = S.rtOrbF || {}; S.rtOrbF = {...f, n:f.n === b.dataset.rtorbN ? "" : b.dataset.rtorbN}; renderView(); });
+    const q = $("#rtorb-q", h); if (q) q.onchange = () => { S.rtOrbF = {...(S.rtOrbF || {}), q:q.value}; renderView(); };
+    $$("[data-rtorb-sel]", h).forEach(b => b.onclick = () => escolher(b.dataset.rtorbSel, true));
+    const ca = $("#rtorb-casa", h); if (ca) ca.onclick = () => voar(-52, -14, 1.6); ligarPainel(h); }
+  /* aba própria no módulo da reforma */
+  const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
+    if (!$("[data-rt-tab=orbita]", tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = "orbita"; b.textContent = "Órbita"; b.setAttribute("aria-pressed", String(tab === "orbita")); b.onclick = () => { S.rtTab = "orbita"; renderView(); }; const ref = $("[data-rt-tab=diagnostico]", tb); ref ? tb.insertBefore(b, ref) : tb.appendChild(b); }
+    if (tab === "orbita"){ const c = tb.nextElementSibling; if (c){ c.innerHTML = view(); bind(c); } } };
+  window.KT_RTORB = {dados, local, view};
+})();
