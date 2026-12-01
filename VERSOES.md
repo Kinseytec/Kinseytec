@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.65 — 2026-12-01 · Reforma Tributária: red flag, filtro de impacto e Plano B
+- Lista de empresas com ordenação por maior aumento de carga, maior redução de carga, maior perda ou ganho no EBITDA e maior impacto no valor da empresa, e filtro por nível de impacto (red flag, atenção, oportunidade, neutro); selo RED FLAG ou OPORTUNIDADE ao lado do nome.
+- Red flag automática para impacto muito alto: perda de 10% ou mais do EBITDA, carga sobre o consumo subindo 3 p.p. ou mais da receita, queda de 10% ou mais no valor da empresa ou benefício de ICMS relevante que acaba até 2032; notas de 2026 com erro ou risco geram "atenção".
+- Plano B na ficha (aba Diagnóstico) e no alerta do diagnóstico e do dossiê: medidas lícitas escolhidas pelos motivos de cada empresa (preço e repasse, contratos, crédito amplo, fornecedores do Simples, enquadramento dos produtos, profissões intelectuais, regimes específicos, Simples × regime regular, benefícios de ICMS e fundo de compensação, saldos credores, IRPJ/CSLL, exportação, caixa e split), cada uma com base legal e cuidado, e os controles recomendados; para quem ganha com a reforma, "como preservar o ganho". Só alternativas com previsão legal e substância econômica (art. 116, parágrafo único, do CTN).
+
 ## v3.64 — 2026-12-01 · Reforma Tributária: menu e abas mais curtos e com destaque por cor
 - Menu com nomes curtos (Split, Estudo, Prospec., Leis, Transfer., Diagnóst.), nome completo na dica e no leitor de tela, cor por grupo (Análises em azul, Normas e notícias em âmbar, Modelos e cursos em lilás, Entregas em verde) e o item aberto destacado com fundo e contorno na cor do grupo.
 - Barra de notícias mais lenta, com velocidade de leitura constante (cerca de 28 px por segundo) em qualquer tela; continua pausando ao passar o mouse ou tocar.
