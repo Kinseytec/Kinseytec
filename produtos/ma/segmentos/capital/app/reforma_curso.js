@@ -1,6 +1,6 @@
 /* ================= REFORMA TRIBUTÁRIA · CURSO EM 10 MINUTOS E VÍDEO PARA O YOUTUBE =================
    Aba "Curso" na Reforma tributária: 10 capítulos (cerca de 1 minuto cada) com slide, roteiro de narração e legenda.
-   - Assistir no sistema: os slides avançam sozinhos e a narração é lida pela voz do navegador (pt-BR), com legenda.
+   - Assistir no sistema: os slides avançam sozinhos e a narração usa a voz única da Kim, com legenda.
    - Vídeo para o YouTube: grava os slides com legendas em vídeo WebM 1280×720 (aceito pelo YouTube), mais a legenda
      .srt, o roteiro em texto e título, descrição, capítulos e tags prontos. Para não gerar vídeo de versão em
      andamento, o botão só é liberado no sistema publicado (endereço https do Firebase Hosting ou domínio próprio),
@@ -31,7 +31,7 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       "A Kinsey transforma a lei em número. Com as notas fiscais e o SPED da sua empresa, fazemos a apuração comparada entre o modelo atual e o novo, ano a ano de dois mil e vinte e seis a dois mil e trinta e três, com os créditos de hoje e de amanhã, os erros e oportunidades de recálculo, a análise dos contratos e o efeito no resultado, no caixa e no valor da empresa. A pergunta não é se muda. É quanto muda, no seu produto, no seu estado e no seu contrato. Fale com a Kinsey."]];
   const frases = t => t.match(/[^.!?]+[.!?]+/g).map(s => s.trim());
   const dur = t => Math.max(3, t.split(/\s+/).length / WPS);
-  const tempos = () => { let t = 0; return CAP.map(c => { const fs = frases(c[2]).map(f => { const o = {f, i:t, d:dur(f)}; t += o.d; return o; }); return {fs, ini:fs[0].i, fim:t}; }); };
+  const tempos = () => { let t = 0; return CAP.map(c => { const fs = frases(c[2]).map(f => { const o = {f, i:t, d:(window.KT_KIMVOZ && KT_KIMVOZ.dur(f)) || dur(f)}; t += o.d; return o; }); return {fs, ini:fs[0].i, fim:t}; }); };
   const total = () => tempos().slice(-1)[0].fim;
   const hms = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const publicado = () => location.protocol === "https:" && !/^(localhost|127\.|0\.0\.0\.0)/.test(location.hostname);
@@ -46,14 +46,13 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     if (leg){ ctx.fillStyle = "rgba(0,0,0,.62)"; ctx.fillRect(0, H - 128, W, 128); ctx.font = "500 27px Arial, sans-serif"; ctx.fillStyle = "#FFFFFF"; wrap(ctx, leg, W - 140).slice(0, 3).forEach((l, k) => ctx.fillText(l, 70, H - 88 + k * 34)); }
     ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(0, H - 6, W, 6); ctx.fillStyle = "#38B6FF"; ctx.fillRect(0, H - 6, W * (prog || 0), 6);
     ctx.font = "600 16px Arial, sans-serif"; ctx.fillStyle = "rgba(230,232,236,.7)"; ctx.fillText("Kinsey Allen Brasil · Audit | Consulting | M&A | BPO | ESG", 70, H - (leg ? 140 : 24)); }
-  /* ---------- player no sistema (voz do navegador) ---------- */
+  /* ---------- player no sistema (voz única da Kim) ---------- */
   let tocando = null;
-  function parar(){ tocando = null; try{ speechSynthesis.cancel(); }catch(e){} }
+  function parar(){ tocando = null; window.KT_KIMVOZ && KT_KIMVOZ.parar(); }
   function tocar(cv, de = 0){ parar(); const ctx = cv.getContext("2d"), T = tempos(), tot = T.slice(-1)[0].fim, id = {}; tocando = id; let i = de;
-    const voz = () => (speechSynthesis.getVoices() || []).find(v => /pt[-_]BR/i.test(v.lang)) || null;
     const passo = (k = 0) => { if (tocando !== id || i >= CAP.length){ if (tocando === id) tocando = null; return; } const f = T[i].fs[k]; if (!f){ i++; passo(0); return; }
-      slide(ctx, i, f.f, f.i / tot); const u = new SpeechSynthesisUtterance(f.f); u.lang = "pt-BR"; const v = voz(); if (v) u.voice = v; u.rate = 1.02;
-      let foi = false; const prox = () => { if (foi) return; foi = true; passo(k + 1); }; u.onend = prox; u.onerror = prox; setTimeout(prox, f.d * 1000 + 2500); try{ speechSynthesis.speak(u); }catch(e){ setTimeout(prox, f.d * 1000); } };
+      slide(ctx, i, f.f, f.i / tot); let foi = false; const prox = () => { if (foi) return; foi = true; if (tocando === id) passo(k + 1); };
+      if (window.KT_KIMVOZ) KT_KIMVOZ.falar(f.f, {onend:prox}); else setTimeout(prox, f.d * 1000); };
     passo(0); }
   /* ---------- vídeo (só no sistema publicado) ---------- */
   async function gravar(cv, onProg){ if (!publicado()) throw new Error("O vídeo só é gerado no sistema publicado.");

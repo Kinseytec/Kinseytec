@@ -1,11 +1,11 @@
 /* ================= REFORMA TRIBUTÁRIA · VÍDEO DA KIM: COMO O SISTEMA FUNCIONA (CERCA DE 10 MINUTOS) =================
    No fim da aba "Curso e vídeo": a Kim apresenta o sistema na ordem do passo a passo, com voz feminina suave
-   (a melhor voz pt-BR disponível no navegador, mais lenta e um pouco mais aguda) e trilha orquestral
+   (a voz única da Kim, gravada, a mesma em todo o sistema) e trilha orquestral
    animada composta no próprio navegador (cordas, pizzicato, metais, tímpanos e pratos). A trilha cresce a cada
    capítulo, acompanhando a evolução do sistema, e abaixa de volume sempre que a Kim fala (volta nas pausas).
    - Assistir: slides + foto da Kim com anel animado enquanto fala + legenda + voz + trilha.
    - Vídeo (só no sistema publicado): grava slides, legendas e trilha (já com o volume baixando nas falas).
-     A voz do navegador não pode ser gravada pela página; para o vídeo final, use a narração gravada
+     A voz única da Kim entra no vídeo gravado; se quiser, substitua por outra narração gravada
      (arquivo de áudio, seguindo o roteiro e a legenda .srt), que é misturada ao vídeo junto com a trilha.
      Também é possível trocar a trilha composta por uma gravação licenciada (arquivo de música). */
 if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
@@ -44,7 +44,7 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   const PAUSA = .6, ENTRE = 1.4; /* respiro entre frases e entre capítulos, quando a trilha sobe */
   let DUR = null; /* durações reais de cada fala, em segundos, na ordem do roteiro */
   let INI = null; /* início de cada capítulo na gravação do sistema (treinamento com a tela real) */
-  const tempos = () => { let t = 1.5, n = 0; return CAP.map((c, ci) => { if (INI && INI[ci] != null) t = Math.max(t, INI[ci]); const fs = frases(c[2]).map(f => { const o = {f, i:t, d:DUR && DUR[n] ? DUR[n] : dur(f)}; n++; t += o.d + PAUSA; return o; }); const r = {fs, ini:fs[0].i, fim:t}; t += ENTRE; return r; }); };
+  const tempos = () => { let t = 1.5, n = 0; return CAP.map((c, ci) => { if (INI && INI[ci] != null) t = Math.max(t, INI[ci]); const fs = frases(c[2]).map(f => { const o = {f, i:t, d:DUR && DUR[n] ? DUR[n] : (window.KT_KIMVOZ && KT_KIMVOZ.dur(f)) || dur(f)}; n++; t += o.d + PAUSA; return o; }); const r = {fs, ini:fs[0].i, fim:t}; t += ENTRE; return r; }); };
   const total = () => tempos().slice(-1)[0].fim + 2.5;
   const hms = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const { publicado } = KT_RTCURSO;
@@ -143,13 +143,8 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
     w(0, "RIFF"); v.setUint32(4, 36 + n * 4, true); w(8, "WAVE"); w(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 4, true);
     for (let i = 0, o = 44; i < n; i++, o += 4){ v.setInt16(o, Math.max(-1, Math.min(1, L[i] * k)) * 32767, true); v.setInt16(o + 2, Math.max(-1, Math.min(1, R[i] * k)) * 32767, true); }
     return {blob:new Blob([buf], {type:"audio/wav"}), pico:pk}; }
-  /* ---------- voz suave ---------- */
+  /* ---------- preferências (volume da trilha) ---------- */
   const LS = k => { try{ return localStorage.getItem(k); }catch(e){ return null; } }, LSs = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
-  const vozesPt = () => { try{ return (speechSynthesis.getVoices() || []).filter(v => /^pt[-_]BR/i.test(v.lang)); }catch(e){ return []; } };
-  const PREF = [/Francisca/i, /Thalita/i, /Leila/i, /Yara/i, /Luciana/i, /Natural/i, /Online/i, /Google português/i, /Maria/i, /female|feminina/i];
-  const MASC = /Daniel|Ant[oô]nio|Ricardo|Felipe|Donato|F[aá]bio|J[uú]lio|Humberto|Val[eé]rio|Nicolau|Macerio/i;
-  function melhorVoz(){ const V = vozesPt(), esc = LS("kt-kimv-voz"); const e = esc && V.find(v => v.name === esc); if (e) return e;
-    for (const r of PREF){ const v = V.find(x => r.test(x.name) && !MASC.test(x.name)); if (v) return v; } return V.find(v => !MASC.test(v.name)) || V[0] || null; }
   /* ---------- quadro ---------- */
   let FOTO = null; const foto = () => { if (!FOTO && window.KT_KIMR && KT_KIMR.foto){ FOTO = new Image(); FOTO.src = KT_KIMR.foto; } return FOTO && FOTO.complete && FOTO.naturalWidth ? FOTO : null; };
   function wrap(ctx, t, mw){ const L = []; let l = ""; t.split(" ").forEach(w => { const x = l ? l + " " + w : w; if (ctx.measureText(x).width > mw && l){ L.push(l); l = w; } else l = x; }); if (l) L.push(l); return L; }
@@ -198,18 +193,14 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
   /* ---------- assistir ---------- */
   let sess = null, raf = 0, estado = {i:0, leg:"", prog:0, fala:false};
   const animar = cv => { cancelAnimationFrame(raf); const ctx = cv.getContext("2d"); const loop = () => { quadro(ctx, estado.i, estado.leg, estado.prog, estado.fala); if (sess || estado.fala) raf = requestAnimationFrame(loop); }; loop(); };
-  function parar(){ sess = null; estado.fala = false; try{ speechSynthesis.cancel(); }catch(e){} TR.parar(); }
-  function assistir(cv, de = 0){ parar(); try{ speechSynthesis.getVoices(); }catch(e){} const id = {}; sess = id; const T = tempos(), tot = total(); let i = de;
+  function parar(){ sess = null; estado.fala = false; window.KT_KIMVOZ && KT_KIMVOZ.parar(); TR.parar(); }
+  function assistir(cv, de = 0){ parar(); const id = {}; sess = id; const T = tempos(), tot = total(); let i = de;
     TR.intensidade(i / (CAP.length - 1)); TR.tocar(); estado = {i, leg:"", prog:T[i].ini / tot, fala:false}; animar(cv);
     const passo = k => { if (sess !== id) return; if (i >= CAP.length){ estado.leg = ""; estado.prog = 1; setTimeout(() => { if (sess === id){ TR.parar(); sess = null; } }, 3500); return; }
       const f = T[i].fs[k]; if (!f){ i++; if (i < CAP.length){ TR.intensidade(i / (CAP.length - 1)); estado.i = i; estado.leg = ""; } setTimeout(() => passo(0), ENTRE * 1000); return; }
       estado.i = i; estado.leg = f.f; estado.prog = f.i / tot;
       let foi = false; const fim = () => { if (foi) return; foi = true; estado.fala = false; TR.falar(false); setTimeout(() => passo(k + 1), PAUSA * 1000); };
-      let u = null; try{ u = new SpeechSynthesisUtterance(f.f); }catch(e){}
-      if (!u){ estado.fala = true; TR.falar(true); setTimeout(fim, f.d * 1000); return; }
-      u.lang = "pt-BR"; const v = melhorVoz(); if (v) u.voice = v; u.rate = .94; u.pitch = 1.12; u.volume = 1;
-      u.onstart = () => { estado.fala = true; TR.falar(true); }; u.onend = fim; u.onerror = () => setTimeout(fim, f.d * 1000); TR.falar(true); estado.fala = true;
-      setTimeout(fim, f.d * 1000 * 1.6 + 3000); try{ speechSynthesis.speak(u); }catch(e){ setTimeout(fim, f.d * 1000); } };
+      estado.fala = true; TR.falar(true); KT_KIMVOZ.falar(f.f, {onend:fim}); };
     setTimeout(() => passo(0), 1500); }
   /* ---------- vídeo (só no sistema publicado) ---------- */
   async function gravar(cv, narr, onProg){ if (!publicado()) throw new Error("O vídeo só é gerado no sistema publicado.");
@@ -219,6 +210,7 @@ if (window.KT_RTCURSO && typeof EXT_VIEWS !== "undefined") (() => {
     const L0 = narr ? [...narr].sort((a, b) => a.name.localeCompare(b.name)) : [], nF = CAP.flatMap(c => frases(c[2])).length; let bufs = null;
     if (L0.length > 1){ if (L0.length !== nF) throw new Error(`A narração por fala precisa de ${nF} arquivos (001 a ${String(nF).padStart(3, "0")}); foram escolhidos ${L0.length}.`);
       onProg && onProg("Lendo a voz da Kim…"); bufs = []; for (const f of L0) bufs.push(await ac.decodeAudioData(await f.arrayBuffer())); DUR = bufs.map(b => b.duration); }
+    else if (!L0.length && window.KT_KIMVOZ){ onProg && onProg("Carregando a voz da Kim…"); bufs = await KT_KIMVOZ.buffers(ac, CAP.flatMap(c => frases(c[2]))); if (bufs) DUR = bufs.map(b => b.duration); }
     else if (L0.length === 1){ DUR = null; nEl = new Audio(URL.createObjectURL(L0[0])); nSrc = ac.createMediaElementSource(nEl); nSrc.connect(d); nSrc.connect(ac.destination); }
     const st = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...d.stream.getAudioTracks()]);
     const rec = new MediaRecorder(st, {mimeType:mime, videoBitsPerSecond:2.5e6, audioBitsPerSecond:160000}), pd = []; rec.ondataavailable = e => e.data.size && pd.push(e.data);
@@ -271,18 +263,17 @@ TEMPOS ESTIMADOS POR CAPÍTULO
 ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
 `; }
   /* ---------- tela ---------- */
-  function view(){ const T = tempos(), tot = total(), ok = publicado(), V = vozesPt(), mv = melhorVoz();
-    return `<div class="card" id="kimv" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Vídeo da Kim: como o sistema funciona</h3><p class="sub" style="margin:2px 0 0;font-size:12px">${CAP.length} capítulos · ${hms(tot)} · voz suave da Kim com trilha orquestral animada que cresce a cada etapa e abaixa quando ela fala.</p><p class="sub" style="margin:2px 0 0;font-size:12px"><b>Treinamento com a tela real:</b> a versão para a equipe e o YouTube mostra o próprio sistema sendo usado (indicador apontando e clicando cada passo), com a Kim ao lado; é gerada pela equipe técnica com as empresas-modelo e a voz original.</p></div>
+  function view(){ const T = tempos(), tot = total(), ok = publicado();
+    return `<div class="card" id="kimv" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Vídeo da Kim: como o sistema funciona</h3><p class="sub" style="margin:2px 0 0;font-size:12px">${CAP.length} capítulos · ${hms(tot)} · voz única da Kim (a mesma em todo o sistema) com trilha de orquestra suave que abaixa quando ela fala.</p><p class="sub" style="margin:2px 0 0;font-size:12px"><b>Treinamento com a tela real:</b> a versão para a equipe e o YouTube mostra o próprio sistema sendo usado (indicador apontando e clicando cada passo), com a Kim ao lado; é gerada pela equipe técnica com as empresas-modelo e a voz original.</p></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="kimv-play">Assistir</button><button type="button" class="btn sm" id="kimv-stop">Parar</button></div></div>
       <div id="kimv-slot"></div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px">
-        <label style="display:flex;gap:6px;align-items:center">Voz <select id="kimv-voz" style="max-width:260px">${V.length ? V.map(v => `<option value="${esc(v.name)}" ${mv && v.name === mv.name ? "selected" : ""}>${esc(v.name)}</option>`).join("") : `<option value="">voz pt-BR do navegador</option>`}</select></label>
         <label style="display:flex;gap:6px;align-items:center">Trilha <input type="range" id="kimv-vol" min="0" max="100" value="${Math.round(+(LS("kt-kimv-vol") || 55))}" style="width:120px"></label>
         <button type="button" class="btn sm" id="kimv-ouvir">Ouvir a voz</button></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${CAP.map((c, i) => `<button type="button" class="fbtn" data-kimv="${i}">${hms(T[i].ini)} · ${esc(c[0])}</button>`).join("")}</div>
       <h4 style="margin:6px 0 0">Gerar o vídeo</h4>
-      ${ok ? `<p class="sub" style="margin:0;font-size:12.5px">Grava em tempo real (${hms(tot)}) slides, legendas e trilha, com o volume da música baixando em cada fala. A voz do navegador não entra no arquivo: anexe a voz original da Kim, de preferência um arquivo por fala (001, 002…, ver o tutorial), e o vídeo sai num arquivo só, com slides, legenda, trilha e voz. Para usar uma gravação orquestral licenciada no lugar da trilha composta, anexe o arquivo de música.</p>` : `<p style="margin:0;font-size:12.5px;color:var(--warn)">O vídeo só é gerado depois da publicação, no endereço publicado do sistema. Aqui você assiste, escolhe a voz e revisa o roteiro.</p>`}
-      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px"><label>Voz da Kim: um arquivo por fala (001, 002…) ou uma narração única <input type="file" id="kimv-narr" accept="audio/*" multiple></label><label>Música própria (opcional) <input type="file" id="kimv-mus" accept="audio/*"></label></div>
+      ${ok ? `<p class="sub" style="margin:0;font-size:12.5px">Grava em tempo real (${hms(tot)}) slides, legendas e trilha, com o volume da música baixando em cada fala. A voz única da Kim já entra no arquivo; só anexe outra narração se quiser substituí-la (um arquivo por fala: 001, 002…, ver o tutorial). Para usar uma gravação orquestral licenciada no lugar da trilha composta, anexe o arquivo de música.</p>` : `<p style="margin:0;font-size:12.5px;color:var(--warn)">O vídeo só é gerado depois da publicação, no endereço publicado do sistema. Aqui você assiste e revisa o roteiro.</p>`}
+      <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px"><label>Outra narração (opcional): um arquivo por fala (001, 002…) ou uma única <input type="file" id="kimv-narr" accept="audio/*" multiple></label><label>Música própria (opcional) <input type="file" id="kimv-mus" accept="audio/*"></label></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="kimv-gerar" ${ok ? "" : "disabled"}>Gerar vídeo da Kim</button><button type="button" class="btn sm" id="kimv-srt">Legenda (.srt)</button><button type="button" class="btn sm" id="kimv-txt">Roteiro da Kim (.txt)</button><button type="button" class="btn sm" id="kimv-wav">Trilha com as pausas (.wav)</button><button type="button" class="btn sm" id="kimv-tut">Tutorial da voz original (.txt)</button></div><span id="kimv-prog" class="sub" style="margin:0;font-size:12px"></span>
       <details><summary style="cursor:pointer;font-weight:700;font-size:13px">Roteiro da Kim</summary>${CAP.map((c, i) => `<p style="font-size:12.5px;margin:8px 0 0"><b>${hms(T[i].ini)} · ${esc(c[0])}</b><br>${esc(c[2])}</p>`).join("")}</details></div>`; }
   const CV = document.createElement("canvas"); CV.width = W; CV.height = H; CV.style.cssText = "width:100%;max-width:960px;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line-2);background:#011F4B;display:block";
@@ -292,9 +283,8 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
     TR.volume((+(LS("kt-kimv-vol") || 55)) / 100);
     $("#kimv-play", h).onclick = () => assistir(CV, 0); $("#kimv-stop", h).onclick = () => { parar(); estado.fala = false; animar(CV); };
     $$("[data-kimv]", h).forEach(b => b.onclick = () => assistir(CV, +b.dataset.kimv));
-    $("#kimv-voz", h).onchange = e => LSs("kt-kimv-voz", e.target.value);
     $("#kimv-vol", h).oninput = e => { LSs("kt-kimv-vol", e.target.value); TR.volume(e.target.value / 100); };
-    $("#kimv-ouvir", h).onclick = () => { try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance("Olá, eu sou a Kim. Vou te mostrar como o sistema funciona."); u.lang = "pt-BR"; const v = melhorVoz(); if (v) u.voice = v; u.rate = .94; u.pitch = 1.12; speechSynthesis.speak(u); }catch(e){ toast("Este navegador não tem voz em português", 4000); } };
+    $("#kimv-ouvir", h).onclick = () => KT_KIMVOZ.falar("Olá, eu sou a Kim. Vou te mostrar como o sistema funciona.");
     $("#kimv-narr", h).onchange = e => { narr = e.target.files.length ? [...e.target.files] : null; };
     $("#kimv-mus", h).onchange = e => { const f = e.target.files[0]; TR.musica(f ? new Audio(URL.createObjectURL(f)) : null); };
     $("#kimv-srt", h).onclick = () => baixar(new Blob([srt()], {type:"text/plain"}), "Kinsey_Kim_como_funciona.srt");
@@ -302,10 +292,9 @@ ${CAP.map((c, i) => `${hms(T[i].ini)}  ${c[0]}`).join("\n")}
     $("#kimv-tut", h).onclick = () => baixar(new Blob([tutorial()], {type:"text/plain"}), "Kinsey_Kim_tutorial_voz_original.txt");
     $("#kimv-wav", h).onclick = async e => { const b = e.target, pg = $("#kimv-prog", h); b.disabled = true; pg.textContent = "Compondo a trilha completa…"; try{ const r = await trilhaWav(); baixar(r.blob, "Kinsey_Kim_trilha_orquestra.wav"); pg.textContent = "Trilha pronta: a música abaixa nos mesmos tempos da legenda .srt."; }catch(er){ console.error(er); toast("Não foi possível gerar a trilha", 5000); pg.textContent = ""; } b.disabled = false; };
     const g = $("#kimv-gerar", h), pg = $("#kimv-prog", h); if (g) g.onclick = async () => { if (!publicado()) return; g.disabled = true; try{ const v = await gravar(CV, narr, t => { pg.textContent = t; }); baixar(v, "Kinsey_Kim_como_funciona.webm"); pg.textContent = "Vídeo gerado. Envie o .webm ao YouTube com a legenda .srt."; }catch(e){ console.error(e); toast(e.message || "Não foi possível gerar o vídeo", 6000); pg.textContent = ""; } g.disabled = false; animar(CV); }; }
-  try{ speechSynthesis.onvoiceschanged = () => { const s = $("#kimv-voz"); if (s && vozesPt().length && s.options.length < 2){ const mv = melhorVoz(); s.innerHTML = vozesPt().map(v => `<option value="${esc(v.name)}" ${mv && v.name === mv.name ? "selected" : ""}>${esc(v.name)}</option>`).join(""); } }; }catch(e){}
   /* no fim da aba "Curso e vídeo" */
   const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ if (S.rtTab !== "curso") parar(); _v.apply(this, arguments);
     if (S.rtTab !== "curso") return; const h = $("#rtab"), tb = h && $(".dd-tabs", h), c = tb && tb.nextElementSibling; if (!c || $("#kimv", c)) return;
     c.insertAdjacentHTML("beforeend", view()); bind(c); };
-  window.KT_KIMV = {moldura, painel, setIni:a => { INI = a && a.length ? a : null; }, tutorial, setDur:a => { DUR = a && a.length ? a : null; }, frases:() => CAP.flatMap(c => frases(c[2])), trilhaWav, CAP, tempos, total, srt, roteiro, quadro, Trilha, melhorVoz, assistir, parar};
+  window.KT_KIMV = {moldura, painel, setIni:a => { INI = a && a.length ? a : null; }, tutorial, setDur:a => { DUR = a && a.length ? a : null; }, frases:() => CAP.flatMap(c => frases(c[2])), trilhaWav, CAP, tempos, total, srt, roteiro, quadro, Trilha, assistir, parar};
 })();

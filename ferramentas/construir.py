@@ -99,6 +99,10 @@ def construir(produto, seg):
     env = dict(os.environ, KT_TRAB=W.rstrip('/'), KT_SAIDA=OUT, KT_PROJETO=cfg['projeto'], KT_PROIBIDOS=json.dumps(PROIBIDOS))
     for cmd in [['python3', W + 'build.py'], ['python3', W + 'portal/build.py'], ['python3', W + 'fb/build_fb.py']]:
         subprocess.run(cmd, check=True, env=env, stdout=subprocess.DEVNULL)
+    # voz única da Kim (falas gravadas), quando o sistema tiver
+    for src in ([BD] if BD else []) + [SD]:
+        if os.path.isdir(src + 'voz'):
+            for dst in (OUT + '/firebase/public/voz', OUT + '/voz'): shutil.copytree(src + 'voz', dst, dirs_exist_ok=True)
     # links de mapa (satélite e Earth 3D) não podem ter sido alterados pela troca de unidades do segmento
     import re as _re
     h = open(OUT + '/kinseytec.html').read()

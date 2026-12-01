@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.77 — 2026-12-01 · Reforma Tributária: voz única da Kim em todo o sistema
+- A Kim fala sempre com a mesma voz (gravada) no curso, no treinamento e no vídeo "como o sistema funciona", em qualquer navegador ou aparelho; a voz do navegador deixou de ser usada e a escolha de voz saiu da tela.
+- As falas ficam na pasta voz/ do site (210 falas, cerca de 25 minutos), com a duração real de cada uma sincronizando legenda e slides. O vídeo gerado no sistema publicado já sai com a voz da Kim.
+- Fala nova ou editada no sistema aparece na legenda até a voz ser gravada de novo: node ferramentas/falas_kim.js e python3 ferramentas/voz_kim.py (só grava o que mudou).
+
 ## v3.76 — 2026-12-01 · Reforma Tributária: curso e vídeo da Kim atualizados
 - Vídeo da Kim refeito com o sistema atual, em 14 capítulos e cerca de 8 minutos: Órbita, cadastro com dados públicos e filiais, documentos que alimentam todas as análises, empresas e ficha, análises fiscais (conferência das notas, fornecedores, IRPJ/CSLL com a LC 239), preços, split payment, red flags e Plano B com o dossiê na tela, estudo geral e comercial, notícias e legislação, valuation e, por último, relatórios. Voz da Kim com trilha de orquestra suave.
 - Curso: novos slides "Serviços profissionais: redução, créditos e Simples" e "O sistema KinseyTec, na ordem das abas".

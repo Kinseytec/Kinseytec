@@ -93,7 +93,7 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
   const revisoes = () => doc().treino?.rev || [];
   const frases = t => (String(t || "").match(/[^.!?]+[.!?]+/g) || [String(t || "")]).map(s => s.trim()).filter(Boolean);
   const WPS = 2.3, PAUSA = .55, ENTRE = 1.6; let DUR = null;
-  const tempos = () => { let t = 1.5, n = 0; return noVideo().map(sl => { const fs = frases(sl.n).map(f => { const o = {f, i:t, d:DUR && DUR[n] ? DUR[n] : Math.max(2.5, f.split(/\s+/).length / WPS)}; n++; t += o.d + PAUSA; return o; }); const r = {fs, ini:fs[0]?.i ?? t, fim:t}; t += ENTRE; return r; }); };
+  const tempos = () => { let t = 1.5, n = 0; return noVideo().map(sl => { const fs = frases(sl.n).map(f => { const o = {f, i:t, d:DUR && DUR[n] ? DUR[n] : (window.KT_KIMVOZ && KT_KIMVOZ.dur(f)) || Math.max(2.5, f.split(/\s+/).length / WPS)}; n++; t += o.d + PAUSA; return o; }); const r = {fs, ini:fs[0]?.i ?? t, fim:t}; t += ENTRE; return r; }); };
   const total = () => { const T = tempos(); return (T.length ? T[T.length - 1].fim : 0) + 3; };
   const hms = s => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   const ts = s => { const ms = Math.round(s * 1000); return `${String(Math.floor(ms / 3.6e6)).padStart(2, "0")}:${String(Math.floor(ms / 6e4) % 60).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")},${String(ms % 1000).padStart(3, "0")}`; };
@@ -215,17 +215,15 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     for (let i = 0, o = 44; i < n; i++, o += 4){ v.setInt16(o, Math.max(-1, Math.min(1, A[i] * k)) * 32767, true); v.setInt16(o + 2, Math.max(-1, Math.min(1, Bc[i] * k)) * 32767, true); }
     return new Blob([buf], {type:"audio/wav"}); }
 
-  /* ---------- assistir no sistema: slides, voz do navegador e trilha baixa ---------- */
+  /* ---------- assistir no sistema: slides, voz única da Kim e trilha baixa ---------- */
   let sess = null, raf = 0, est = {i:0, leg:"", prog:0, fala:false}, TR = null;
   const CV = document.createElement("canvas"); CV.width = 1920; CV.height = 1080; CV.style.cssText = "width:100%;max-width:960px;aspect-ratio:16/9;border-radius:12px;border:1px solid var(--line-2);background:#011F4B;display:block";
   const animar = () => { cancelAnimationFrame(raf); const ctx = CV.getContext("2d"); const loop = () => { quadro(ctx, est.i, est.leg, est.prog, est.fala, null, est.fx ? {...est.fx, ti:performance.now() / 1000 - est.fx.t0} : null); if (sess) raf = requestAnimationFrame(loop); }; loop(); };
-  function parar(){ sess = null; est.fala = false; try{ speechSynthesis.cancel(); }catch(e){} TR && TR.parar(); }
-  const voz = () => { try{ const V = (speechSynthesis.getVoices() || []).filter(v => /^pt[-_]BR/i.test(v.lang)); return V.find(v => /Francisca|Thalita|Leila|Yara|Luciana|Natural|Online|Google português|Maria/i.test(v.name) && !/Daniel|Ant[oô]nio|Ricardo|Felipe|F[aá]bio|J[uú]lio/i.test(v.name)) || V[0] || null; }catch(e){ return null; } };
+  function parar(){ sess = null; est.fala = false; window.KT_KIMVOZ && KT_KIMVOZ.parar(); TR && TR.parar(); }
   function assistir(de = 0){ parar(); const id = {}; sess = id; const T = tempos(), tot = total(); let i = de; if (!TR && window.KT_KIMV) TR = KT_KIMV.Trilha(null, "suave"); if (TR){ TR.volume(.3); TR.intensidade(.3); TR.tocar(); } est = {i, leg:"", prog:T[i]?.ini / tot || 0, fala:false}; animar();
     const passo = k => { if (sess !== id) return; if (i >= T.length){ est.leg = ""; est.prog = 1; setTimeout(() => sess === id && parar(), 3000); return; } const f = T[i].fs[k]; if (!f){ i++; if (i < T.length){ est.i = i; est.leg = ""; TR && TR.intensidade(.2 + .6 * i / T.length); } setTimeout(() => passo(0), ENTRE * 1000); return; }
       est.i = i; est.leg = f.f; est.prog = f.i / tot; est.fx = {k, m:T[i].fs.length, t0:performance.now() / 1000}; let foi = false; const fim = () => { if (foi) return; foi = true; est.fala = false; TR && TR.falar(false); setTimeout(() => passo(k + 1), PAUSA * 1000); };
-      let u = null; try{ u = new SpeechSynthesisUtterance(f.f); }catch(e){} est.fala = true; TR && TR.falar(true); if (!u){ setTimeout(fim, f.d * 1000); return; }
-      u.lang = "pt-BR"; const v = voz(); if (v) u.voice = v; u.rate = .94; u.pitch = 1.12; u.onend = fim; u.onerror = () => setTimeout(fim, f.d * 1000); setTimeout(fim, f.d * 1600 + 3000); try{ speechSynthesis.speak(u); }catch(e){ setTimeout(fim, f.d * 1000); } };
+      est.fala = true; TR && TR.falar(true); KT_KIMVOZ.falar(f.f, {onend:fim}); };
     setTimeout(() => passo(0), 1200); }
 
   /* ---------- tela: vídeo, downloads e editor do conteúdo ---------- */
