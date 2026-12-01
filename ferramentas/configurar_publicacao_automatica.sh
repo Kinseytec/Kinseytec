@@ -4,14 +4,14 @@
 #   bash configurar_publicacao_automatica.sh PROJETO_PRINCIPAL REPOSITORIO [OUTROS_PROJETOS...]
 #   ex.: bash configurar_publicacao_automatica.sh kinseytec-reforma Kinseytec/Kinseytec
 # Não cria nem guarda chave: o GitHub entra no Google Cloud pela federação de identidade (Workload Identity),
-# e só este repositório (branch main e as branches de desenvolvimento claude/...) tem permissão de publicar.
+# e só este repositório (branch main e as branches de desenvolvimento, com barra no nome) tem permissão de publicar.
 set -e
 PROJ=${1:-kinseytec-reforma}
 REPO=${2:-Kinseytec/Kinseytec}  # exatamente como aparece no GitHub (maiusculas contam)
 shift 2 2>/dev/null || shift $#
 OUTROS="$*"                     # opcional: outros projetos que a mesma conta pode publicar
 SA=publicador-github@$PROJ.iam.gserviceaccount.com
-COND="assertion.repository=='$REPO' && (assertion.ref=='refs/heads/main' || assertion.ref.startsWith('refs/heads/claude/'))"
+COND="assertion.repository=='$REPO' && (assertion.ref=='refs/heads/main' || assertion.ref.startsWith('refs/heads/'))"
 
 gcloud config set project "$PROJ" >/dev/null
 NUM=$(gcloud projects describe "$PROJ" --format='value(projectNumber)')

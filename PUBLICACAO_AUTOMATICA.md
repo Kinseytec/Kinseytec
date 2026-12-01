@@ -58,7 +58,7 @@ bash configurar_publicacao_automatica.sh kinseytec-reforma Kinseytec/Kinseytec
 O script, que pode ser rodado de novo sem problema:
 - ativa as APIs necessárias (Firebase, Firestore, Storage, Functions, Cloud Run, Cloud Build, Secret Manager etc.);
 - cria a conta de serviço **publicador-github** com os papéis de publicação e de backup;
-- cria o pool de identidade **github**, que aceita **somente** este repositório e **somente** as branches `main` e `claude/...`;
+- cria o pool de identidade **github**, que aceita **somente** este repositório e **somente** a branch `main` e as branches de desenvolvimento;
 - no final, **mostra os dois valores** que vão para o GitHub no passo 2. Copie-os.
 
 > Se aparecer erro de **política da organização** (ex.: `iam.workloadIdentityPoolProviders` ou `iam.allowedPolicyMemberDomains`), o administrador da organização no Google Cloud precisa liberar o provedor `https://token.actions.githubusercontent.com` para o projeto. Depois, rode o script de novo.
@@ -127,7 +127,7 @@ A publicação **não apaga** dados, usuários nem arquivos.
 
 ## Segurança
 
-- Nenhuma chave é criada nem guardada: o acesso vale só durante a execução, para este repositório e para as branches `main` e `claude/...`.
+- Nenhuma chave é criada nem guardada: o acesso vale só durante a execução, para este repositório e para a branch `main` e as branches de desenvolvimento.
 - Para **cortar o acesso** a qualquer momento: Google Cloud → IAM → Workload Identity Federation → pool **github** → desativar o provedor (ou apagar as variáveis no GitHub).
 - Com o ambiente `producao` protegido (passo 3), nada vai ao ar sem aprovação de uma pessoa da Kinsey.
 - Antes de cada publicação há backup do banco; o backup diário e a recuperação a um ponto no tempo (PITR) continuam valendo.
