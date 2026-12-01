@@ -22,12 +22,12 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
     ["propostas", "Propostas", '<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4"/><path d="M10 12h6M10 16h6"/><path d="M4 7v14h3"/>'],
     ["curso", "Curso", '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/>'],
     ["noticias", "Notícias", '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>'],
-    ["relatorios", "Relatórios", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 15v-3M12 15V9M15 15v-5"/>'],
-    ["valuation", "Valuation", '<path d="M4 19h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.6"/>']];
+    ["valuation", "Valuation", '<path d="M4 19h16"/><path d="M6 16l4-5 3 3 5-7"/><circle cx="18" cy="7" r="1.6"/>'],
+    ["relatorios", "Relatórios", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 15v-3M12 15V9M15 15v-5"/>']];
   /* nome completo (dica ao passar o mouse e leitor de tela) e cor de cada grupo do menu */
   const NOME = {precos:"Preços e repasse", valuation:"Valuation (consulta)", orbita:"Órbita", documentos:"Documentos", cadastro:"Cadastro", empresas:"Empresas", diagnostico:"Diagnóstico", splitbase:"Split payment", estudo:"Estudo geral", segmentos:"Segmentos", painel:"Prospecção", comercial:"Comercial", leis:"Legislação", controles:"Controles", noticias:"Notícias", transfer:"Preços de transferência", propostas:"Propostas", curso:"Curso e vídeo", relatorios:"Relatórios"};
   const COR = k => k === "orbita" ? "#38B6FF" : k === "valuation" ? "#F2C14E" : ["cadastro", "empresas", "documentos"].includes(k) ? "#38B6FF" : ["diagnostico", "precos", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis"].includes(k) ? "#2DD4BF" : ["painel", "comercial", "propostas", "curso"].includes(k) ? "#B69CFF" : "#F5B14C";
-  const GRUPO = {"orbita": "KinseyTec", "cadastro": "Cadastro e documentos", "diagnostico": "Análises", "painel": "Comercial e cursos", "noticias": "Notícias e relatórios", "valuation": "Consulta"}; /* títulos dos grupos no menu lateral */
+  const GRUPO = {"orbita": "KinseyTec", "cadastro": "Cadastro e documentos", "diagnostico": "Análises", "painel": "Comercial e cursos", "noticias": "Notícias", "valuation": "Consulta e relatórios"}; /* títulos dos grupos no menu lateral */
   const st = document.createElement("style");
   st.textContent = `nav.tabs button:not([data-go^="rt-"]){display:none!important} #pricebar,#kim-tour,.vw-top,.vw-fim{display:none!important}
     nav.tabs [data-go^="rt-"] svg{fill:none;stroke:currentColor} #rtab .dd-tabs{display:none}

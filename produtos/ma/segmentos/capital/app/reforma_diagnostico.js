@@ -154,7 +154,7 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       Promise.resolve(p).catch(er).finally(() => b.disabled = false); }); }
   /* abas novas e ordem do menu: cadastro e documentos → análises → comercial e cursos → notícias e relatórios */
   const ABAS = [["documentos", "Documentos", vDocs], ["diagnostico", "Diagnóstico", vDiag], ["splitbase", "Split payment", vSplit], ["relatorios", "Relatórios", vRel]];
-  const ORDEM = ["orbita", "cadastro", "documentos", "empresas", "diagnostico", "precos", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis", "painel", "comercial", "propostas", "curso", "noticias", "relatorios", "valuation"];
+  const ORDEM = ["orbita", "cadastro", "documentos", "empresas", "diagnostico", "precos", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis", "painel", "comercial", "propostas", "curso", "noticias", "valuation", "relatorios"];
   const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
     ABAS.forEach(([k, l]) => { if (!$(`[data-rt-tab=${k}]`, tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = k; b.textContent = l; b.setAttribute("aria-pressed", String(tab === k)); b.onclick = () => { S.rtTab = k; renderView(); }; tb.appendChild(b); } });
     ORDEM.forEach(k => { const b = $(`[data-rt-tab=${k}]`, tb); if (b) tb.appendChild(b); });

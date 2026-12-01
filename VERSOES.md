@@ -4,6 +4,7 @@
 - Dossiê (Órbita, dossiê na tela e PDF): bloco "Valor da empresa, dívidas e impactos" com o valor pelo fluxo de caixa descontado (com e sem a reforma), por múltiplos de mercado, o impacto da reforma no valor (R$ e %), a dívida líquida total e a tributária, o valor para os sócios, o EBITDA, a margem e o lucro de 2033 e os tributos sobre consumo. Mesmo cálculo da aba Valuation.
 - Dossiê em PDF em milhares de reais (R$ mil); quando uma linha usa outra unidade (R$ ou R$ mi), ela vem indicada.
 - Relatórios › Valuation: "Valuation completo com os impactos da reforma (PDF)", também na aba Valuation. Traz dados da empresa, informações financeiras históricas e balanço de referência, indicadores históricos e projetados, comparativo com e sem a reforma (com gráfico), fluxo de caixa descontado, ponte de impactos no valor (tributos e EBITDA, capital de giro, perpetuidade), outros impactos, múltiplos, dívida com as tributárias em destaque, capital de giro com o split payment, premissas e metodologia. Valores em R$ mil.
+- Menu: Relatórios passa a ser a última aba, depois de Valuation (grupo "Consulta e relatórios").
 - Órbita: retirado um município da base de coordenadas cujo nome acionava o verificador de termos da publicação (sem efeito nas empresas).
 
 ## v3.74 — 2026-12-01 · Reforma Tributária: 10 empresas-modelo, com serviços de auditoria/BPO, software com compliance e cobrança
