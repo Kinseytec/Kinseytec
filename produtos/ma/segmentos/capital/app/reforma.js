@@ -213,8 +213,10 @@ if (window.RT_BASE && window.KT_DD) (() => {
     if (window.KT_RTEST) KT_RTEST.secaoPdf(P, {id:e.id, R}, h2);
     h2("Efeito no valor");
     P.para(`Valor presente do efeito no EBITDA após IR até 2033: ${miP(R.vp)}; perpetuidade a partir de 2033: ${miP(R.perp)}; total no enterprise value: ${miP(R.dEV)} (${R.x.fonte}, em moeda constante).${R.hIcms + R.hPc > 0 ? ` Deságio dos saldos credores a valor presente: ${miP(R.hIcms + R.hPc)} (ICMS em 240 parcelas a partir de 2033; PIS/Cofins contra a CBS).` : ""}`, {size:9});
+    if (window.KT_RTPB){ const rz = KT_RTPB.resumo(e, R); h2(`Nível de impacto: ${rz.rot}`); P.para(rz.txt, {size:9.5}); }
     h2("Pontos de atenção e recomendações");
     F.length ? rr.tab(P, ["Nível", "Ponto", "Recomendação"], F.map(f => [f.lvl === "alto" ? "alto" : f.lvl === "medio" ? "médio" : "oportunidade", f.t.replace(/→/g, "->"), f.rec]), [.1, .48, .42]) : P.para("Nenhum ponto de atenção com os dados atuais.", {size:9});
+    if (window.KT_RTPB) KT_RTPB.secaoPdf(P, e, R, h2);
     const pr = preparo(e); if (pr.n){ h2(`Preparação para a reforma · ${pr.nota}/100`); const A = (ehSup(e) ? e.rt?.q : e.q) || {}, rot = {sim:"Sim", parcial:"Parcial", nao:"Não", na:"Não se aplica"};
       rr.tab(P, ["Área", "Pergunta", "Resposta"], Q.map(([id, txt, , area]) => [area, txt, (rot[(typeof A[id] === "string" ? A[id] : A[id]?.v)] || "não respondida") + (A[id]?.n ? ` · ${A[id].n}` : "") + (A[id]?.doc ? ` · doc.: ${A[id].doc}` : "")]), [.16, .66, .18]); }
     h2("Segmento: impactos de redução e de aumento");

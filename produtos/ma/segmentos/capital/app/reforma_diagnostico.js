@@ -98,7 +98,15 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     { const FC = window.KT_RTFIN ? (() => { try{ return KT_RTFIN.calcular(x.e, R); }catch(er){ return null; } })() : null;
       if (FC){ const s = pagina("Impacto no valuation"); kps(s, 96, [["Valor sem a reforma", miP(FC.evS), "fluxo de caixa descontado"], ["Valor com a reforma", miP(FC.evC), FC.pct != null ? `${FC.pct >= 0 ? "+" : ""}${pcs(FC.pct)}` : "", FC.dEV < 0 ? VERM : VERDE], ["Múltiplo de EBITDA", `${miP(FC.mS)} → ${miP(FC.mC)}`, `${String(FC.P.mult).replace(".", ",")}× · ${FC.pctM >= 0 ? "+" : ""}${pcs(FC.pctM)}`, FC.dM < 0 ? VERM : VERDE], ["EBITDA", `${miP(FC.eb0)} → ${miP(FC.ebP)}`, "hoje × efeito pleno de 2033"]]);
         lista(s, 250, [`${FC.pct < 0 ? "Com mais imposto sobre o consumo" : "Com a economia de imposto"}, a empresa que vale ${miP(FC.evS)} sem a reforma passa a valer ${miP(FC.evC)} ${FC.pct != null ? `(${FC.pct >= 0 ? "+" : ""}${pcs(FC.pct)}) ` : ""}pelo fluxo de caixa descontado.`, `Pelo múltiplo de ${String(FC.P.mult).replace(".", ",")}× EBITDA: de ${miP(FC.mS)} para ${miP(FC.mC)}.`, `Caixa acumulado até 2033: ${FC.difAcum >= 0 ? "+" : ""}${miP(FC.difAcum)} com a reforma e o split payment.`, `Crescimento real de ${pcs(FC.P.cresc)} ao ano (${FC.P.crescFonte}); taxa real de ${pcs(FC.P.wr)}.`]); } }
-    if (D.F.length){ const s = pagina("Pontos de atenção"); lista(s, 96, D.F.slice(0, 8).map(f => `${f.t} — ${f.rec}`), 14); }
+    /* listas longas continuam na página seguinte */
+    const listaPag = (tit, L, sz = 14) => { if (!L.length) return; let s = pagina(tit), y = 96; L.forEach(t => { const e2 = T(70, y, 1160, t, {sz}); if (y + e2.h > 650){ s = pagina(tit + " (continuação)"); y = 96; } const e3 = T(70, y, 1160, t, {sz}); add(s, Rr(44, y + 7, 12, 12, AZUL), e3); y += e3.h + 12; }); };
+    if (window.KT_RTPB){ const rz = KT_RTPB.resumo(x.e, R), cor = {red:VERM, aten:"F5B14C", oport:VERDE, neutro:CINZA}[rz.nivel] || CINZA, s = pagina(`Nível de impacto: ${rz.rot}`);
+      add(s, Rr(40, 100, 14, 120, cor)); const t1 = T(70, 100, 1160, rz.txt, {sz:20, b:true}); add(s, t1);
+      lista(s, 130 + t1.h, D.F.filter(f => !/^Red flag:/.test(f.t)).slice(0, 4).map(f => f.t), 15); }
+    listaPag("Preocupações e recomendações", D.F.map(f => `${f.t} — ${f.rec}`));
+    if (window.KT_RTPB){ const B0 = (() => { try{ return KT_RTPB.planoB(x.e, R); }catch(er){ return null; } })();
+      if (B0 && B0.M.length) listaPag(B0.I.nivel === "oport" ? "Como preservar o ganho" : "Plano B: reduzir o impacto dentro da lei", B0.M.map(m => `${m.tema}: ${m.medida} (${m.lei}) Cuidado: ${m.cuidado}`), 13);
+      if (B0) listaPag("Controles recomendados", (B0.I.nivel === "red" ? KT_RTPB.CONTROLES : KT_RTPB.CONTROLES.slice(0, 5)).map(([t, d]) => `${t}: ${d}`), 15); }
     if (D.P.length){ const s = pagina("Passo a passo até 2033"); lista(s, 96, D.P.slice(0, 10).map(([q, a, t]) => `${q} · ${a}: ${t}`), 14); }
     { const s = novo(NAVY); add(s, Rr(0, 0, 1280, 720, NAVY), IM(530, 230, 220, 220 * 257 / 1000, "branco"), T(140, 350, 1000, "Próximo passo: diagnóstico com os documentos fiscais da empresa", {sz:24, b:true, c:"FFFFFF", al:"ctr"}), T(140, 420, 1000, "www.kinsey.com.br  ·  contato@kinsey.com.br", {sz:15, c:CLARO, al:"ctr"})); }
     return {SL, D}; }

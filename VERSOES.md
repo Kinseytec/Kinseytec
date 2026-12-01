@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.68 — 2026-12-01 · Reforma Tributária: estados por impacto na Órbita e preocupações completas nos relatórios
+- Órbita: os estados onde há empresas analisadas ficam na cor do maior impacto entre elas (vermelho, amarelo, verde ou cinza); os demais estados ficam como estão.
+- Dossiê completo: "Nível de impacto" com os motivos resumidos no sumário executivo; nova seção "Preocupações e recomendações" com todas as preocupações e a recomendação de cada uma, seguida do Plano B (frente, o que fazer, base legal e cuidado) e dos controles recomendados.
+- Diagnóstico da empresa (PowerPoint e PDF): slides de nível de impacto com os motivos, todas as preocupações e recomendações, Plano B e controles, com continuação automática quando a lista é longa.
+- Diagnóstico preliminar (PDF): nível de impacto e Plano B com os controles.
+
 ## v3.67 — 2026-12-01 · Reforma Tributária: Órbita como tela inicial, exemplo de split payment e empresas-modelo no fim
 - Órbita é o primeiro item do menu (marca KinseyTec) e a tela que abre o sistema.
 - Empresas-modelo (teste) sempre no fim das listas: Empresas, Documentos e Órbita; as empresas reais aparecem primeiro.

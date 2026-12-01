@@ -59,5 +59,14 @@ if (window.KT_RT && window.RT_BASE) (() => {
   const _b = R_.bandeiras; R_.bandeiras = (e, R) => { const F = _b(e, R); try{ const a = alerta(e, R); if (a) F.unshift(a); }catch(er){} return F; };
   /* seção no diagnóstico da ficha */
   if (window.KT_RTDIAG){ const _f = KT_RTDIAG.vFicha; KT_RTDIAG.vFicha = x => _f(x) + vSecao(x); }
-  window.KT_RTPB = {impacto, nivel, planoB, vSecao, alerta, NIV, CONTROLES};
+  /* resumo de uma linha (motivos da red flag ou da atenção) e seções completas para o dossiê e o diagnóstico */
+  function resumo(e, R){ const I = impacto(e, R), n = NIV[I.nivel]; return {nivel:I.nivel, rot:n[0], txt:`${n[0]} · ${n[2]}${I.mot.length ? ": " + I.mot.join("; ") : ""}.`}; }
+  function secaoPdf(P, e, R, h2, par){ const rr = window.KT_REL; let B0; try{ B0 = planoB(e, R); }catch(er){ return; } const {I, M} = B0; par = par || ((t, o) => P.para(t, o || {size:9}));
+    h2(I.nivel === "oport" ? "Como preservar o ganho" : "Plano B: como reduzir o impacto dentro da lei");
+    par(resumo(e, R).txt, {size:9.5});
+    if (M.length && rr) rr.tab(P, ["Frente", "O que fazer", "Base legal", "Cuidado"], M.map(m => [m.tema + (m.ganho ? ` (${m.ganho})` : ""), m.medida, m.lei, m.cuidado]), [.16, .4, .22, .22]);
+    else if (!M.length) par("Sem medidas de mitigação necessárias pelos números atuais.", {size:9});
+    h2("Controles recomendados"); (I.nivel === "red" ? CONTROLES : I.nivel === "aten" ? CONTROLES.slice(0, 5) : CONTROLES.slice(1, 4)).forEach(([t, d]) => par(`• ${t}: ${d}`, {size:8.5}));
+    par("Só alternativas com previsão na legislação brasileira e substância econômica; nenhuma operação sem propósito negocial (art. 116, parágrafo único, do CTN). Cada medida é validada com os documentos da empresa antes de ser aplicada.", {size:8}); }
+  window.KT_RTPB = {impacto, nivel, planoB, vSecao, alerta, NIV, CONTROLES, resumo, secaoPdf};
 })();

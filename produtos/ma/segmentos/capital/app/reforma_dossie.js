@@ -93,7 +93,8 @@ if (window.KT_RT && window.KT_RTF) (() => {
     if (X){ const op = X.ops.filter(o => o.nivel === "oportunidade"), er = X.ops.filter(o => o.nivel !== "oportunidade");
       par(`Créditos: ${miP(Object.values(X.cred).reduce((a, c) => a + c.hoje, 0) * fa)} por ano hoje e ${miP(Object.values(X.cred).reduce((a, c) => a + c.novo, 0) * fa)} no modelo novo. ${window.KT_RTSP?.noDossie(e) ? `Split payment (simulação): cerca de ${miP(giroSp(e, R))} de capital de giro em 2033. ` : ""}${op.length} oportunidade(s) de recálculo (${miP(op.reduce((a, o) => a + (o.v || 0), 0))} estimados) e ${er.length} erro(s) ou risco(s) no cálculo atual.`); }
     if (ct && ct.n) par(`Contratos analisados: ${ct.n}; ${ct.longo} com vigência após 2027, ${ct.semReeq} sem cláusula de reequilíbrio tributário.`);
-    P.h2("Pontos principais"); (Fl.length ? Fl.slice(0, 8) : [{t:"Sem pontos de atenção relevantes com os dados atuais.", rec:""}]).forEach(f => par(`• ${f.t.replace(/→/g, "->")}${f.rec ? ` — ${f.rec}` : ""}`, {size:9}));
+    if (window.KT_RTPB){ const rz = KT_RTPB.resumo(e, R); P.h2(`Nível de impacto: ${rz.rot}`); par(rz.txt, {size:9.5}); }
+    P.h2("Pontos principais (resumo)"); (Fl.length ? Fl.slice(0, 5) : [{t:"Sem pontos de atenção relevantes com os dados atuais.", rec:""}]).forEach(f => par(`• ${f.t.replace(/→/g, "->")}${f.rec ? ` — ${f.rec}` : ""}`, {size:9}));
     if (X){ sec("Base analisada");
       tab(P, ["Arquivo", "Tipo", "Período"], E.fiscal.arquivos.map(a => [a.nome, a.tipo || "", a.periodo || a.em || ""]), [.5, .3, .2]);
       par(`${E.fiscal.docs} documentos, ${X.meses} meses (${Object.keys(E.fiscal.meses).sort()[0]} a ${Object.keys(E.fiscal.meses).sort().slice(-1)[0]}). Valores anualizados pelo número de meses. Fontes: XML de NF-e, CT-e e NFS-e e SPED EFD fornecidos pelo cliente; cadastro na Receita Federal.`, {size:9});
@@ -133,6 +134,9 @@ if (window.KT_RT && window.KT_RTF) (() => {
       ["Valor da empresa", miP(R.dEV), `valor presente até 2033 e perpetuidade (${R.x.fonte})`], ...(X && window.KT_RTSP?.noDossie(e) ? [["Capital de giro (split payment, simulação)", miP(-giroSp(e, R)), "simulação da aba Split payment: prazo de recebimento × prazo de recolhimento de hoje (2033)"]] : []),
       ...(R.hIcms + R.hPc > 0 ? [["Deságio dos saldos credores", miP(-(R.hIcms + R.hPc)), "valor presente do ressarcimento"]] : [])], [.3, .18, .52]);
     rr.tab(P, ["Ano", "Carga", "Variação", "EBITDA"], R.anos.map(a => [String(a.y), pcs(a.c), R_.ppP(a.dc), miP(a.de)]), [.25, .25, .25, .25]);
+    sec("Preocupações e recomendações");
+    Fl.length ? tab(P, ["Nível", "Preocupação", "Recomendação"], Fl.map(f => [f.lvl === "alto" ? "alto" : f.lvl === "medio" ? "médio" : f.lvl === "info" ? "oportunidade" : f.lvl, f.t.replace(/→/g, "->"), f.rec || ""]), [.1, .45, .45]) : par("Nenhuma preocupação relevante com os dados atuais.");
+    if (window.KT_RTPB) KT_RTPB.secaoPdf(P, e, R, t => P.h2(t), par);
     sec("Passo a passo até 2033"); tab(P, ["Quando", "Área", "Ação"], passos(e, X, R, ct), [.18, .17, .65]);
     P.h2("Controles que a empresa precisa ter"); [...seg.controles, ...B.CONTROLES.map(c => `${c[0]}: ${c[1]}`)].forEach(t => par("• " + t, {size:8.5}));
     sec("Base normativa e limitações");

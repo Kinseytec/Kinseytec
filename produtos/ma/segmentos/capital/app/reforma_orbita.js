@@ -16,7 +16,7 @@ if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() =
     const c = M && uf && mun && M.m[uf]?.[mun]; if (c) return {lat:c[0] + (hash(x.id) - .5) * .06, lng:c[1] + (hash(x.id + "x") - .5) * .06, onde:`${mun} · ${uf}`, exato:true};
     const k = M && M.cap[uf]; if (k) return {lat:k[0] + (hash(x.id) - .5) * 1.2, lng:k[1] + (hash(x.id + "x") - .5) * 1.2, onde:uf, exato:false};
     return {lat:-15.8 + (hash(x.id) - .5) * 2, lng:-47.9 + (hash(x.id + "x") - .5) * 2, onde:"sem endereço", exato:false}; }
-  function dados(){ const L = window.KT_RTC ? KT_RTC.empresas() : []; return L.map(x => { let I = null; try{ I = KT_RTPB.impacto(x.e, x.R); }catch(er){} return {x, I, n:I?.nivel || "neutro", ...local(x)}; }); }
+  function dados(){ const L = window.KT_RTC ? KT_RTC.empresas() : []; return L.map(x => { let I = null; try{ I = KT_RTPB.impacto(x.e, x.R); }catch(er){} const lo = local(x); return {x, I, n:I?.nivel || "neutro", uf:String(x.e.uf || x.e.rf?.uf || x.e.receita?.uf || "").toUpperCase(), ...lo}; }); }
   /* ---------- globo ---------- */
   let G = null, raf = 0;
   function geo(){ if (G?.geo) return G.geo; try{ const w = JSON.parse($("#geo-world").textContent), b = JSON.parse($("#geo-bra").textContent), C = topojson.feature(w, w.objects.countries).features;
@@ -58,6 +58,9 @@ if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() =
     c.beginPath(); G.geo.C.forEach(f => { if (f !== G.geo.br) G.path(f); }); c.fillStyle = "#123f73"; c.fill(); c.strokeStyle = "rgba(160,200,255,.22)"; c.lineWidth = .6; c.stroke();
     c.save(); c.shadowColor = "rgba(56,182,255,.8)"; c.shadowBlur = 14; c.beginPath(); G.path(G.geo.br); c.fillStyle = "#16589c"; c.fill(); c.restore();
     c.beginPath(); G.path(G.geo.br); c.strokeStyle = "rgba(170,215,255,.85)"; c.lineWidth = 1.1; c.stroke();
+    /* estados onde há empresas analisadas: cor do pior nível de impacto entre elas (os demais ficam como estão) */
+    { const PI = {red:3, aten:2, oport:1, neutro:0}, UFN = {}; G.D.filter(filtro()).forEach(d => { if (d.uf && (UFN[d.uf] == null || PI[d.n] > PI[UFN[d.uf]])) UFN[d.uf] = d.n; });
+      G.geo.est.forEach(f => { const uf = (f.id || "").split(".")[1] || f.properties?.sigla || ""; const n = UFN[uf]; if (!n) return; c.beginPath(); G.path(f); c.fillStyle = COR[n] + (n === "neutro" ? "26" : "40"); c.fill(); c.strokeStyle = COR[n] + "CC"; c.lineWidth = 1.2; c.stroke(); }); }
     if (G.k > 1.5){ c.beginPath(); G.path(G.geo.mesh); c.strokeStyle = `rgba(170,215,255,${Math.min(.5, (G.k - 1.5) * .3)})`; c.lineWidth = .7; c.stroke();
       if (G.k > 2.4){ c.font = "600 10px Montserrat, Arial, sans-serif"; c.textAlign = "center"; c.fillStyle = "rgba(200,225,255,.5)"; G.geo.est.forEach(f => { const ce = d3.geoCentroid(f); if (!visivel(ce[0], ce[1])) return; const p = G.proj(ce); c.fillText((f.id || "").split(".")[1] || "", p[0], p[1] + 14); }); } }
     G.hits = []; const esc = Math.max(.75, Math.min(1.35, .7 + G.k * .08)), F = filtro();
@@ -81,7 +84,7 @@ if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() =
         <div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="card" id="rtorb-pn" style="padding:12px;background:var(--bg-2,transparent)">${painel(D)}</div>
           <input id="rtorb-q" placeholder="Buscar empresa" value="${esc(f.q || "")}">
           <div style="display:flex;flex-direction:column;gap:4px;max-height:300px;overflow:auto">${D.filter(filtro()).sort((a, b) => (a.x.e.exemplo ? 1 : 0) - (b.x.e.exemplo ? 1 : 0) || ["red", "aten", "oport", "neutro"].indexOf(a.n) - ["red", "aten", "oport", "neutro"].indexOf(b.n)).map(d => `<button type="button" class="btn sm" data-rtorb-sel="${esc(d.x.id)}" style="justify-content:flex-start;text-align:left;gap:6px"><span style="width:9px;height:9px;border-radius:2px;flex:none;background:${COR[d.n]}"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(String(d.x.e.nome || "").replace(/^EXEMPLO /, ""))}</span><span class="sub" style="margin:0 0 0 auto;font-size:10.5px">${esc(d.onde.split(" · ").pop())}</span></button>`).join("") || `<div class="empty">Nenhuma empresa no filtro.</div>`}</div></div></div>
-      <p class="sub" style="margin:0;font-size:11.5px">Vermelha: red flag (impacto muito alto). Amarela: atenção. Verde: redução de carga (economia). Cinza: neutro. Arraste para girar, use a roda do mouse ou a pinça para aproximar. Posição pelo município da empresa (base pública do IBGE); sem município cadastrado, perto da capital do estado.</p></div>
+      <p class="sub" style="margin:0;font-size:11.5px">Vermelha: red flag (impacto muito alto). Amarela: atenção. Verde: redução de carga (economia). Cinza: neutro. Os estados com empresas analisadas ficam na cor do maior impacto entre elas. Arraste para girar, use a roda do mouse ou a pinça para aproximar. Posição pelo município da empresa (base pública do IBGE); sem município cadastrado, perto da capital do estado.</p></div>
       <style>@media (max-width:860px){.rtorb-g{grid-template-columns:1fr!important}#rtorb-cv{height:56vh!important}}</style>`; }
   function escolher(id, voa){ S.rtOrbSel = id; if (G) G.sel = id; const D = G ? G.D : dados(), d = D.find(z => z.x.id === id), pn = $("#rtorb-pn"); if (pn){ pn.innerHTML = painel(D); ligarPainel(pn); } if (voa && d) voar(d.lng, d.lat, 7); }
   function ligarPainel(h){ $$("[data-rtorb-diag]", h).forEach(b => b.onclick = () => { S.rtFT = "resumo"; KT_RTC.abrir(b.dataset.rtorbDiag); });
