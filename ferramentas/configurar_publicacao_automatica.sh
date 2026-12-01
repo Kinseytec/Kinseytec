@@ -1,7 +1,7 @@
 #!/bin/bash
 # Configuração única da publicação automática do KinseyTec (GitHub Actions -> Firebase).
 # Rode no Cloud Shell (console.cloud.google.com, ícone >_ no topo), logado como dono dos projetos.
-#   bash configurar_publicacao_automatica.sh PROJETO_PRINCIPAL REPOSITORIO [OUTROS_PROJETOS...]
+#   bash configurar_publicacao_automatica.sh kinseytec-reforma REPOSITORIO   (somente o sistema da Reforma Tributária)
 #   ex.: bash configurar_publicacao_automatica.sh kinseytec-reforma Kinseytec/Kinseytec
 # Não cria nem guarda chave: o GitHub entra no Google Cloud pela federação de identidade (Workload Identity),
 # e só este repositório (branch main e as branches de desenvolvimento, com barra no nome) tem permissão de publicar.
@@ -9,7 +9,7 @@ set -e
 PROJ=${1:-kinseytec-reforma}
 REPO=${2:-Kinseytec/Kinseytec}  # exatamente como aparece no GitHub (maiusculas contam)
 shift 2 2>/dev/null || shift $#
-OUTROS="$*"                     # opcional: outros projetos que a mesma conta pode publicar
+OUTROS=""                       # este repositório publica somente a Reforma Tributária
 SA=publicador-github@$PROJ.iam.gserviceaccount.com
 COND="assertion.repository=='$REPO' && (assertion.ref=='refs/heads/main' || assertion.ref.startsWith('refs/heads/'))"
 
@@ -58,5 +58,5 @@ echo
 echo "Pronto. No GitHub (Settings > Secrets and variables > Actions > Variables), crie:"
 echo "  GCP_WIF_PROVIDER    = projects/$NUM/locations/global/workloadIdentityPools/github/providers/github"
 echo "  GCP_SERVICE_ACCOUNT = $SA"
-echo "Opcional: PUBLICAR_SISTEMAS = reforma/tributario (o que publicar na ordem [publicar]) e PROJETOS = reforma/tributario=$PROJ"
+echo "Opcional: PROJETOS = reforma/tributario=$PROJ (só se o ID do Firebase for diferente de kinseytec-reforma)"
 echo "Depois de criar as variáveis, avise na conversa: cada ordem de publicar passa a ir ao ar sozinha. Acompanhe em GitHub > Actions."

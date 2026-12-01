@@ -1,5 +1,7 @@
 # KinseyTec – Reforma Tributária · Publicação automática no Firebase (passo a passo para a equipe de tecnologia)
 
+> Este repositório publica **somente o KinseyTec – Reforma Tributária** (https://kinseytec-reforma.web.app). Outros sistemas da Kinsey têm repositório e publicação próprios.
+
 **Objetivo:** acabar com a publicação manual (subir o zip no Cloud Shell a cada versão). Depois desta configuração única,
 cada alteração feita na conversa de desenvolvimento vai para o GitHub, é montada e testada sozinha e, **quando a Kinsey der a ordem
 de publicar**, substitui o sistema que está no ar no Firebase Hosting — com cópia de segurança do banco antes.
@@ -23,7 +25,7 @@ Há três formas de dar a ordem de publicar:
 | Forma | Quem faz | O que publica |
 |---|---|---|
 | Dizer **"publique"** na conversa de desenvolvimento | Kinsey (usuário do sistema) | A versão é enviada com a marca `[publicar]` e vai ao ar sozinha |
-| GitHub → **Actions → Publicar KinseyTec → Run workflow** | Tecnologia | Escolhe o sistema e, se quiser, uma versão (ex.: `v3.60`) |
+| GitHub → **Actions → Publicar KinseyTec → Run workflow** | Tecnologia | Publica a Reforma Tributária; se quiser, informe uma versão (ex.: `v3.60`) |
 | Juntar a versão na branch **main** | Tecnologia | Publica a versão da main |
 
 Marcas aceitas na mensagem da versão: `[publicar]` ou `[publicar reforma]`.
@@ -74,7 +76,6 @@ GitHub → repositório **Kinseytec/Kinseytec** → **Settings → Secrets and v
 | `GCP_WIF_PROVIDER` | `projects/NÚMERO/locations/global/workloadIdentityPools/github/providers/github` (mostrado pelo script) | Sim |
 | `GCP_SERVICE_ACCOUNT` | `publicador-github@kinseytec-reforma.iam.gserviceaccount.com` (mostrado pelo script) | Sim |
 | `PROJETOS` | `reforma/tributario=ID_REAL` (só se o ID do Firebase for diferente de `kinseytec-reforma`) | Não |
-| `PUBLICAR_SISTEMAS` | `reforma/tributario` (o que a ordem `[publicar]` publica) | Não |
 
 São **variáveis**, não segredos: nenhum desses valores dá acesso sozinho.
 
@@ -91,7 +92,7 @@ São **variáveis**, não segredos: nenhum desses valores dá acesso sozinho.
 
 ## Passo 4 · Primeiro teste
 
-1. GitHub → **Actions → Publicar KinseyTec → Run workflow** → sistema `reforma/tributario` → **Run**.
+1. GitHub → **Actions → Publicar KinseyTec → Run workflow** → **Run** (publica a Reforma Tributária).
 2. Acompanhe os dois blocos: **testar** (monta o sistema) e **publicar** (backup, deploy e conferência).
 3. Ao final, o **resumo** mostra uma tabela com: endereço, publicação, site no ar, banco de dados e função de leitura de arquivos, cada um com ✔ ou ✘.
 4. Abra **https://kinseytec-reforma.web.app** (ou o endereço do resumo) e confira a versão nova.
@@ -117,6 +118,8 @@ A publicação **não apaga** dados, usuários nem arquivos.
 |---|---|---|
 | "Publicação aguardando a configuração única" | Faltam `GCP_WIF_PROVIDER` / `GCP_SERVICE_ACCOUNT` | Passo 2 |
 | `Permission denied` / `unauthorized_client` no login do Google | Repositório ou branch fora da regra, ou valor da variável errado | Confira o nome do repositório (maiúsculas contam) e rode o script de novo |
+| `Permissions denied enabling firebaseextensions.googleapis.com` | Firebase Extensions API desativada (exigida para publicar as funções) | Dono do projeto: `gcloud services enable firebaseextensions.googleapis.com --project=kinseytec-reforma` ou ative em APIs e serviços |
+| `Runtime Node.js 20 was decommissioned` | Versão antiga do Node.js nas funções | Já corrigido na v3.78 (Node.js 22) |
 | `404` ou "projeto não encontrado" | ID do Firebase diferente de `kinseytec-reforma` | Variável `PROJETOS` (passo 2) |
 | "Funções não publicadas: confira o plano Blaze" | Projeto sem faturamento | Ative o plano Blaze no Firebase |
 | "banco não criado" | Firestore não foi criado | Firebase → Firestore Database → Criar (São Paulo) |

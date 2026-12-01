@@ -1,23 +1,16 @@
 #!/bin/bash
-# Constrói e publica no Firebase os sistemas escolhidos (ou os afetados pelo último commit) e confere cada um no ar.
-# Usado pelo GitHub Actions (.github/workflows/publicar.yml). ESCOLHA: "todos" ou "cadeias/soja cadeias/metal ..."
+# Constrói e publica no Firebase somente o KinseyTec – Reforma Tributária e confere no ar.
+# Usado pelo GitHub Actions (.github/workflows/publicar.yml). Outros sistemas não são publicados por este repositório.
 set -u
-todos() { for p in produtos/*/segmentos/*/seg.json; do echo "$p" | sed 's#produtos/\([^/]*\)/segmentos/\([^/]*\)/seg.json#\1/\2#'; done; }
-if [ -n "${ESCOLHA:-}" ]; then
-  [ "$ESCOLHA" = "todos" ] && LISTA=$(todos) || LISTA="$ESCOLHA"
-else
-  MUDOU=$(git diff --name-only HEAD^ HEAD 2>/dev/null || echo "nucleo/")
-  if echo "$MUDOU" | grep -q '^nucleo/\|^ferramentas/construir.py'; then LISTA=$(todos)      # núcleo mudou: todos os sistemas
-  else LISTA=$(echo "$MUDOU" | sed -n 's#^produtos/\([^/]*\)/segmentos/\([^/]*\)/.*#\1/\2#p' | sort -u); fi
-fi
-[ -z "$(echo $LISTA | tr -d ' ')" ] && { echo "Nenhum sistema alterado."; exit 0; }
+LISTA="reforma/tributario"
+[ -n "${ESCOLHA:-}" ] && [ "$ESCOLHA" != "reforma/tributario" ] && echo "::warning::Este repositório publica somente a Reforma Tributária (pedido: $ESCOLHA)"
 
 RES="## Publicação KinseyTec\n\n| Sistema | Endereço | Publicação | Site | Banco de dados | Função de leitura |\n|---|---|---|---|---|---|\n"; FALHA=0
 for X in $LISTA; do
   PRODUTO=${X%%/*}; SEG=${X##*/}; CFG="produtos/$PRODUTO/segmentos/$SEG/seg.json"
   [ -f "$CFG" ] || { RES+="| $X | — | ✘ segmento não encontrado | | |\n"; FALHA=1; continue; }
   P=$(python3 -c "import json;print(json.load(open('$CFG'))['projeto'])")
-  # ID real do projeto no Firebase, se diferente do seg.json (variável PROJETOS: "reforma/tributario=kinseytec-reforma-a1b2c ma/capital=...")
+  # ID real do projeto no Firebase, se diferente do seg.json (variável PROJETOS: "reforma/tributario=kinseytec-reforma-a1b2c")
   for PR in ${PROJETOS:-}; do [ "${PR%%=*}" = "$X" ] && P="${PR#*=}"; done
   N=$(python3 -c "import json;print(json.load(open('$CFG'))['name'])")
   echo "::group::$N → $P"

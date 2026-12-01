@@ -1,11 +1,12 @@
 name: Publicar KinseyTec
 
+# Este repositório publica somente o KinseyTec – Reforma Tributária (projeto kinseytec-reforma).
+
 # Como funciona:
 # - Cada versão enviada ao repositório é montada e testada (job "testar"). Não vai ao ar sozinha.
 # - Vai ao ar quando há ordem de publicar:
-#     a) a mensagem da versão contém [publicar]  -> publica o(s) sistema(s) da variável PUBLICAR_SISTEMAS (padrão: reforma/tributario)
-#        [publicar todos] publica todos; [publicar ma] publica só o M&A; [publicar reforma] só a Reforma;
-#     b) botão "Run workflow" em GitHub > Actions > Publicar KinseyTec (escolhe sistema e, se quiser, a versão);
+#     a) a mensagem da versão contém [publicar];
+#     b) botão "Run workflow" em GitHub > Actions > Publicar KinseyTec (se quiser, informando a versão);
 #     c) a versão entra na branch main.
 # - Voltar a uma versão anterior: "Run workflow" informando a versão (ex.: v3.59). O banco e os arquivos não mudam.
 # - Aprovação opcional: em Settings > Environments > producao, marque "Required reviewers" para exigir um clique de aprovação.
@@ -24,10 +25,6 @@ on:
         description: 'Versão a publicar (ex.: v3.59). Em branco: a versão mais recente'
         required: false
         default: ""
-      sistemas:
-        description: 'Sistema a publicar: reforma/tributario, ma/capital, os dois separados por espaço, ou todos'
-        required: true
-        default: "reforma/tributario"
 
 permissions:
   contents: read
@@ -43,10 +40,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: "20" }
+        with: { node-version: "22" }
       - run: pip install pillow
-      - name: Construir a Reforma Tributária e o M&A (confere se nada quebrou)
-        run: python3 ferramentas/construir.py reforma tributario && python3 ferramentas/construir.py ma capital
+      - name: Construir a Reforma Tributária (confere se nada quebrou)
+        run: python3 ferramentas/construir.py reforma tributario
 
   publicar:
     needs: testar
@@ -83,12 +80,12 @@ jobs:
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
       - uses: actions/setup-node@v4
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
-        with: { node-version: "20" }
+        with: { node-version: "22" }
       - run: pip install pillow && npm install -g firebase-tools@13
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
       - name: Construir, fazer o backup, publicar e conferir
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
         env:
-          ESCOLHA: ${{ github.event.inputs.sistemas || (contains(github.event.head_commit.message, '[publicar todos]') && 'todos') || (contains(github.event.head_commit.message, '[publicar ma]') && 'ma/capital') || (contains(github.event.head_commit.message, '[publicar reforma]') && 'reforma/tributario') || vars.PUBLICAR_SISTEMAS || 'reforma/tributario' }}
+          ESCOLHA: reforma/tributario
           PROJETOS: ${{ vars.PROJETOS }}
         run: bash ferramentas/publicar_ci.sh

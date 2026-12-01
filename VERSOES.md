@@ -3,6 +3,8 @@
 ## v3.78 — 2026-12-01 · Publicação: funções do servidor em Node.js 22
 - As funções do servidor (leitura de arquivos, convites, consulta de CNPJ, prospecção, atualização de notícias) passam a usar Node.js 22: o Google desativou o Node.js 20 em 31/10/2026 e a publicação das funções estava sendo recusada.
 - O log da publicação passa a indicar o motivo quando as funções não sobem (versão do Node.js ou plano Blaze).
+- Publicação exclusiva da Reforma Tributária: o fluxo do GitHub, o script de publicação, o script de configuração e o manual deixam de oferecer outros sistemas (M&A ou "todos"); o teste monta só a Reforma.
+- Manual e tutorial: passo único de ativar a Firebase Extensions API, exigida para publicar as funções.
 
 ## v3.77 — 2026-12-01 · Reforma Tributária: voz única da Kim em todo o sistema
 - A Kim fala sempre com a mesma voz (gravada) no curso, no treinamento e no vídeo "como o sistema funciona", em qualquer navegador ou aparelho; a voz do navegador deixou de ser usada e a escolha de voz saiu da tela.
