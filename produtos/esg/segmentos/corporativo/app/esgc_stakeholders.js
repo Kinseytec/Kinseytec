@@ -6,7 +6,9 @@
 const ESGC_PARTES = (() => {
   if (typeof ESGC === "undefined" || !ESGC) return null;
   const C = ESGCAT, d = () => ESGC.doc("esg_partes"), sv = p => ESGC.grava("esg_partes", p), dm = () => ESGC.doc("esg_mat");
-  const M_ = ESGC.FLAGS.find(f => f[0] === "mat"); if (M_ && !M_[3].includes("stakeholders")) M_[3].push("stakeholders");
+  /* flag própria, logo depois da Materialidade (fora da análise de materialidade) */
+  { const F = ESGC.FLAGS; F.forEach(f => { const i = f[3].indexOf("stakeholders"); if (i >= 0 && f[0] !== "stk") f[3].splice(i, 1); });
+    if (!F.some(f => f[0] === "stk")){ const i = F.findIndex(f => f[0] === "mat"); F.splice(i < 0 ? F.length - 1 : i + 1, 0, ["stk", "Stakeholders", "#FF8A8A", ["stakeholders"]]); } }
   const COR = {inv: "#D4A72C", col: "#3DDC97", cli: "#38B6FF", forn: "#F2B33D", com: "#FF8A8A", gov: "#B58CFF"};
   const GRUPO = Object.fromEntries(C.PARTES.map(([k, n]) => [k, n]));
   const TIPOS_ENG = [["reuniao", "Reunião ou entrevista"], ["pesquisa", "Pesquisa ou consulta"], ["oficina", "Oficina ou painel"], ["audiencia", "Audiência pública"], ["visita", "Visita de campo"], ["reclamacao", "Reclamação ou queixa"], ["denuncia", "Denúncia (canal)"], ["comunicado", "Comunicado ou relatório"]];
@@ -177,7 +179,7 @@ const ESGC_PARTES = (() => {
     .sh-mw{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.sh-mapa{width:100%;max-width:560px;color:var(--fog)}.sh-mapa .q{font-size:10px;font-weight:800;letter-spacing:.08em}.sh-mapa .t{font-size:10px;fill:var(--muted)}.sh-mapa .ax{font-size:11px;fill:var(--muted)}.sh-mapa .n{font-size:10px;font-weight:800;fill:#06281D}
     .sh-leg{display:flex;flex-direction:column;gap:6px;font-size:12.5px}.sh-leg i,.sh-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
     .sh-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:2px}.sh-bar i{display:block;height:100%}.sh-heat .sh-c{text-align:center;font-family:var(--f-mono,monospace);font-size:12px}.sh-atr td{background:rgba(255,107,107,.06)}</style>`;
-  ESGC.aba({id: "stakeholders", nome: "Stakeholders", ordem: 3.1, render});
+  ESGC.aba({id: "stakeholders", nome: "Stakeholders e engajamento", ordem: 3.1, render});
   return {lista, status, comparativo, respondentes, relatorio, eng};
 })();
 window.ESGC_PARTES = ESGC_PARTES;

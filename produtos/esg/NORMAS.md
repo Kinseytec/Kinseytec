@@ -66,7 +66,7 @@ Fontes: [Ministério da Fazenda · Decreto da TSB](https://www.gov.br/fazenda/pt
 [TNFD · alinhamento com o ISSB](https://tnfd.global/standards-alignment/), [SBTi · critérios v2](https://files.sciencebasedtargets.org/production/files/Corporate-Net-Zero-Standard-V2-Criteria.pdf),
 [CDP · 2026](https://www.cdp.net/en/disclosure-2026), [Pacto Global · CoP](https://unglobalcompact.org/library/6141), [Equator Principles](https://equator-principles.com/about-us/).
 
-## 6. Partes interessadas (aba Materialidade › Stakeholders)
+## 6. Partes interessadas (flag Stakeholders)
 
 GRI 2-29 (engajamento) e 2-25 (remediação e mecanismo de queixas), GRI 3-1 e ESRS 1 (consulta na materialidade),
 AA1000SES (mapa de influência × interesse), Princípios do Equador 5 e 6, TNFD Governança C, Convenção 169 da OIT

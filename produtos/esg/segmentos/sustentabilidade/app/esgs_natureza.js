@@ -60,6 +60,7 @@
     const letra = (l, c) => `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" style="stroke:${c};fill:${c}22"/><text x="12" y="16.3" text-anchor="middle" style="font:800 12px Montserrat,Arial;fill:${c};stroke:none">${l}</text></svg>`;
     const IT = [["painel", "Painel", "Painel", `<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>`],
       ["mat", "Materialidade", "Matriz", `<svg viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><circle cx="9" cy="14" r="2"/><circle cx="15" cy="9" r="2.6"/><circle cx="17.5" cy="15.5" r="1.6"/></svg>`],
+      ["stk", "Stakeholders", "Stakeh.", `<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="2.8"/><circle cx="5.2" cy="10" r="2.2"/><circle cx="18.8" cy="10" r="2.2"/><path d="M7.5 20c0-3 2-5.2 4.5-5.2s4.5 2.2 4.5 5.2"/><path d="M1.8 18.5c0-2.3 1.4-4 3.4-4M22.2 18.5c0-2.3-1.4-4-3.4-4"/></svg>`],
       ["E", "Ambiental", "Amb.", letra("E", COR.verde)], ["S", "Social", "Social", letra("S", COR.ouro)], ["G", "Governança", "Gov.", letra("G", COR.ciano)],
       ["val", "Valuation", "Valuat.", `<svg viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M6.5 16V11M11 16V7.5M15.5 16v-5.5M20 16V5"/><path d="M5 8.5l5-4 4 3 5.5-4"/></svg>`],
       ["carb", "Crédito de carbono", "Carbono", `<svg viewBox="0 0 24 24"><path d="M12 21c-5-2.5-7-6.5-7-11 4 0 7 1.5 7 5 0-3.5 3-7 7-7 0 6.5-2.5 10.5-7 13z"/><path d="M12 21v-6"/></svg>`],

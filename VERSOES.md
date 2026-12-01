@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.65 — 2026-12-01 · Stakeholders em flag própria
+
+- **Stakeholders** saiu de dentro da Materialidade e virou flag própria na barra de navegação, logo depois da Matriz
+  (no celular, "Stakeh."); a Materialidade fica só com a análise de dupla materialidade. A consulta continua alimentando
+  a matriz com o peso definido em Materialidade › Parâmetros.
+
 ## v3.64 — 2026-12-01 · Stakeholders e frameworks
 
 - **Stakeholders** (flag Materialidade): mapa de influência × interesse (gerenciar de perto, manter satisfeito, manter
