@@ -22,7 +22,7 @@ gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 || \
 
 preparar() { local P=$1; echo "Preparando $P..."
 gcloud services enable --project "$P" iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com \
-  cloudresourcemanager.googleapis.com firebase.googleapis.com serviceusage.googleapis.com \
+  cloudresourcemanager.googleapis.com firebase.googleapis.com firebaseextensions.googleapis.com serviceusage.googleapis.com \
   cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com run.googleapis.com \
   eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com secretmanager.googleapis.com \
   firestore.googleapis.com firebasestorage.googleapis.com storage.googleapis.com >/dev/null
