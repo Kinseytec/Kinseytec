@@ -49,6 +49,10 @@ const CURSOR = () => { const ini = () => { if (document.getElementById("__cur"))
   /* a tela do sistema é gravada um pouco menor e ampliada no vídeo, para os textos ficarem legíveis */
   const VW = Math.round(SW * .8), VH = Math.round(SH * .8);
   const ctx = await b.newContext({viewport:{width:VW, height:VH}, recordVideo:{dir:GRAV, size:{width:VW, height:VH}}, acceptDownloads:true});
+  /* bibliotecas do globo da Órbita servidas do próprio pacote (a gravação roda sem internet) */
+  const LIB = path.join(RAIZ, "dist/reforma/tributario/firebase/public/libs/");
+  await ctx.route(/d3(@|\.min)/, r => r.fulfill({body:fs.readFileSync(LIB + "d3.min.js"), contentType:"text/javascript"}));
+  await ctx.route(/topojson-client/, r => r.fulfill({body:fs.readFileSync(LIB + "topojson-client.min.js"), contentType:"text/javascript"}));
   await ctx.addInitScript(CURSOR); const tCria = Date.now(); const pg = await ctx.newPage();
   await pg.goto("file://" + HTML); await pg.waitForFunction(() => window.KT_RTC && window.KT_KIMR && document.querySelector("nav.tabs [data-go=rt-cadastro]"), null, {timeout:30000}); await pg.waitForTimeout(2500);
   await pg.evaluate(() => { try{ localStorage.setItem("kt-rt-ex", "1"); }catch(e){} });
