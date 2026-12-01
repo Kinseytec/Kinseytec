@@ -53,6 +53,8 @@ if (window.RT_BASE && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (()
     const item = n => `<a data-rtn-url="${esc(n.url || "")}" title="${esc(n.t)}">${n.alerta ? `<em class="rtn-at">ATENÇÃO</em>` : ""}<b style="font-weight:600">${esc(n.t)}</b><span>${esc(n.f || "")}</span></a>`;
     const um = L.map(item).join("");
     bar.innerHTML = `<button type="button" class="rtn-tag" id="rtn-ir" title="Abrir o portal de notícias">● Notícias</button><div class="rtn-vp"><div class="rtn-tr" style="--rtn-dur:${Math.max(40, L.length * 7)}s">${um}${um}</div></div>`;
+    /* velocidade de leitura constante (cerca de 28 px por segundo), qualquer que seja o tamanho dos textos */
+    const tr = $(".rtn-tr", bar); requestAnimationFrame(() => { const w = tr.scrollWidth / 2; if (w > 0) tr.style.setProperty("--rtn-dur", Math.max(60, Math.round(w / 28)) + "s"); });
     $("#rtn-ir", bar).onclick = () => abrirPortal();
     $$("[data-rtn-url]", bar).forEach(a => a.onclick = () => abrirPortal(a.dataset.rtnUrl)); }
   function abrirPortal(url){ S.rtTab = "noticias"; S.rtnFoco = url || null; if (window.KT_SO_REFORMA) go("rt-noticias"); else go("reforma"); }

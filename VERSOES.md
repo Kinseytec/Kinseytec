@@ -2,6 +2,7 @@
 
 ## v3.64 — 2026-12-01 · Reforma Tributária: menu e abas mais curtos e com destaque por cor
 - Menu com nomes curtos (Split, Estudo, Prospec., Leis, Transfer., Diagnóst.), nome completo na dica e no leitor de tela, cor por grupo (Análises em azul, Normas e notícias em âmbar, Modelos e cursos em lilás, Entregas em verde) e o item aberto destacado com fundo e contorno na cor do grupo.
+- Barra de notícias mais lenta, com velocidade de leitura constante (cerca de 28 px por segundo) em qualquer tela; continua pausando ao passar o mouse ou tocar.
 - Abas da ficha da empresa com nomes curtos (ex.: Preços, Conferência NF, Fornecedores, Regimes, Financeiro, Documentos).
 
 ## v3.63 — 2026-12-01 · Reforma Tributária: preço por produto, conferência das notas e regimes específicos
