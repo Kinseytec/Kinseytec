@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.64 — 2026-12-01 · Reforma Tributária: menu e abas mais curtos e com destaque por cor
+- Menu com nomes curtos (Split, Estudo, Prospec., Leis, Transfer., Diagnóst.), nome completo na dica e no leitor de tela, cor por grupo (Análises em azul, Normas e notícias em âmbar, Modelos e cursos em lilás, Entregas em verde) e o item aberto destacado com fundo e contorno na cor do grupo.
+- Abas da ficha da empresa com nomes curtos (ex.: Preços, Conferência NF, Fornecedores, Regimes, Financeiro, Documentos).
+
 ## v3.63 — 2026-12-01 · Reforma Tributária: preço por produto, conferência das notas e regimes específicos
 - Nova aba "3. Preços e repasse": para cada produto da lista do cliente (Excel/CSV: código, descrição, NCM, preço, custo, quantidade, ICMS) ou para cada linha de produto das notas, o preço sem CBS/IBS que mantém a margem de hoje em reais, o preço final ao consumidor em 2027, 2029 e 2033 (com a redução do NCM e o ICMS/ISS residual da transição), o custo para o cliente contribuinte e a margem se o preço de hoje for mantido; premissas editáveis (margem bruta, ganho de crédito no custo) e Excel com fórmulas.
 - Nova aba "5. Conferência das notas": a leitura dos XML passa a guardar o grupo IBSCBS de cada item vendido (CST, cClassTrib, base, alíquotas e valores) e o sistema aponta, por produto, nota sem o grupo, cClassTrib incompatível com o CST, redução sem amparo (risco), redução não aplicada (oportunidade), alíquotas de teste erradas, cálculo divergente e base a conferir, com o que fazer; alerta no diagnóstico e no dossiê; Excel. Empresas-modelo com notas simuladas para demonstração.
