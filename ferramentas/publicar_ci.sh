@@ -27,7 +27,7 @@ for X in $LISTA; do
   # cópia de segurança do banco antes de publicar (e proteções permanentes: PITR, backup diário, lixeira do Storage)
   (cd "$DIR" && bash backup_antes_de_publicar.sh "$P") || echo "::warning::backup antes de publicar não concluído (o backup diário continua valendo)"
   (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore,storage,functions --non-interactive --force) || \
-  (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore,storage --non-interactive && echo "Funções não publicadas: confira o plano Blaze") || \
+  (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore,storage --non-interactive && echo "::warning::Funções não publicadas: veja o erro acima (versão do Node.js das funções ou plano Blaze)") || \
   (cd "$DIR" && firebase deploy --project "$P" --only hosting,firestore --non-interactive && echo "Storage não ativado: publicado sem as regras de arquivos") || { OK="✘"; FALHA=1; }
   # endereços reais do site (o site padrão pode ter outro nome, ex.: kinseytec-ma.web.app)
   SITES=$(firebase hosting:sites:list --project "$P" --json 2>/dev/null | python3 -c "import sys,json
