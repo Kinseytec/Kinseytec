@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.72 — 2026-12-01 · Reforma Tributária: valuation com o impacto da reforma e o fluxo de caixa na tela
+- Valuation: quadro "Impacto da reforma tributária no valuation" (valor sem × com a reforma, em vermelho quando reduz e em verde quando aumenta); indicadores hoje × 2033 sem e com a reforma (EBITDA, margem EBITDA, lucro líquido estimado, margem líquida, custos, carga sobre consumo e valor da empresa).
+- Fluxo de caixa projetado como demonstrativo (itens nas linhas, anos nas colunas, também no celular): receita, carga e tributos sobre consumo, EBITDA sem e com a reforma, depreciação, EBIT, IRPJ/CSLL, lucro líquido, investimentos, capital de giro com o split, fluxo livre, desconto e valor presente, com a ponte até o valor para os sócios. O mesmo demonstrativo, com fórmulas, no Excel.
+- Consulta da empresa por nome ou CNPJ dentro da base do sistema.
+- Dívida líquida com subtotais por grupo (financeira, caixa, tributária, crédito tributário e outras), as dívidas tributárias em destaque dentro do total e "das quais tributárias" no resumo.
+
 ## v3.71 — 2026-12-01 · Reforma Tributária: Valuation (consulta) com o método do M&A
 - Novo item "Valuation" no fim do menu (consulta, para enriquecer o estudo da reforma): valor da empresa pelo fluxo de caixa descontado de 2026 a 2033 com a reforma, usando o WACC apurado pela mesma base do valuation de M&A (CAPM em dólar convertido para reais, beta do setor, risco-país, prêmio de tamanho e Selic projetada), perpetuidade pelo PIB do setor projetado no Focus e múltiplos de mercado (companhias abertas do setor na CVM/B3; sem base, referência Kinsey por setor).
 - Premissas automáticas: crescimento = inflação + PIB do setor + metade do crescimento real histórico (balancetes, ECD ou ECF de 2 ou 3 exercícios); margem = média histórica do EBITDA; investimentos, depreciação e capital de giro pelo perfil e pelo balanço, com o split payment.
