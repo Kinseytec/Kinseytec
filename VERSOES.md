@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.41 — 2026-12-01 · Valuation com os impactos da reforma tributária (2026 a 2033)
+- Nova aba "Reforma tributária" no Valuation: efeito econômico estimado da troca de PIS/Cofins, IPI, ICMS e ISS por CBS, IBS e Imposto Seletivo (EC 132/2023 e LC 214/2025) no EBITDA e no valor, ano a ano de 2026 a 2033, com o cronograma da transição. Não é análise tributária: usa o balancete da data-base e o cadastro.
+- FCD estendido até 2033 para a reforma (a perpetuidade segue o regime pleno); o impacto no valor é a diferença entre o FCD até 2033 com e sem os efeitos, somada ao FCD moderado.
+- Carga tributária atual tirada das deduções do balancete (PIS/Cofins, IPI, ICMS, ISS), com créditos estimados pelo regime (lucro real, presumido, Simples); carga nova com crédito amplo sobre custos e despesas com crédito.
+- Sugestões pelo CNAE: tratamento (geral, redução de 30% ou 60%, alíquota zero, regime específico), Imposto Seletivo e setor (custos com crédito e clientes empresas). Premissas editáveis com fonte: alíquotas de referência estimadas de CBS (8,8%) e IBS (17,7%), repasse ao preço, aproveitamento e alíquota média dos créditos.
+- Síntese e relatórios: novo método "FCD com impactos da reforma tributária (até 2033)", com o impacto no valor e no EBITDA do regime pleno. A faixa moderada recomendada não muda.
+
 ## v3.40 — 2026-11-29 · ESG com foco no target em consulta
 - Aba ESG focada no target em consulta: cada tabela mostra só ele (destacado e sempre em 1º); "Ver os demais targets" expande e "Mostrar só ..." volta.
 - Lista de investidores que exigem ESG mostra só os ligados ao target em consulta pela tese ESG; "Ver os demais investidores" expande.

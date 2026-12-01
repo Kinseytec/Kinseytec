@@ -188,23 +188,23 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     const pt = ponte(s, bp), dl = pt.total;
     return {Bs, H, vl, bp, perBase, histL, total, mgHist, mgMax, W, capex, ncgp, dl, pt, nomes, y0:bp.ano};
   }
-  function cenario(X, tipo, dw = 0){
+  function cenario(X, tipo, dw = 0, op = {}){ /* op.ate: último ano explícito (ex.: 2033 na reforma tributária); op.aj(ano, receita, ebitda): ajuste no EBITDA */
     const {Bs, bp, vl, histL, W} = X, fRL = div(bp.rl, bp.rb) || 1, g = (1 + gPerp(W.seg, Bs, vl).v / 100) * (1 + Bs.P.infBR.v / 100) - 1, w = W.wacc + dw;
     let rec = {...bp.lin}; if (!Object.keys(rec).length) rec = {Receita:bp.rb};
     const mg = tipo === "mod" ? X.mgHist : (vl.margemOt != null ? vl.margemOt / 100 : div(bp.eb, bp.rl));
-    const anos = []; let rlAnt = bp.rl, vp = 0, daExtra = 0;
-    for (let t = 1; t <= 5; t++){ const y = X.y0 + t, inf = ipcaAno(Bs, y); let rb = 0;
+    const anos = [], N = op.ate ? Math.max(5, op.ate - X.y0) : 5; let rlAnt = bp.rl, vp = 0, daExtra = 0;
+    for (let t = 1; t <= N; t++){ const y = X.y0 + t, inf = ipcaAno(Bs, y); let rb = 0;
       Object.keys(rec).forEach(l => { const gr = tipo === "mod" ? (vl.premMod?.[l]?.real != null ? vl.premMod[l].real / 100 : cl(histL[l]?.real ?? 0, -.1, .15)) : Math.max(vl.prem?.[l]?.real != null ? vl.prem[l].real / 100 : cl(histL[l]?.real ?? 0, -.1, .15), vl.premMod?.[l]?.real != null ? vl.premMod[l].real / 100 : -1); /* o otimista nunca fica abaixo do moderado */ rec[l] = rec[l] * (1 + gr) * (1 + inf); rb += rec[l]; });
       let rl = rb * fRL, eb = rl * mg, novos = 0;
       if (tipo === "ot") Object.values(vl.novos || {}).filter(Boolean).forEach(nv => { const ini = +nv.inicio || 1; if (t < ini) return; let r = (+nv.rec1 || 0) * 1e6; for (let k = ini; k < t; k++) r *= (1 + (+nv.cresc || 0) / 100); let idx = 1; for (let k = 1; k <= t; k++) idx *= 1 + ipcaAno(Bs, X.y0 + k); r *= idx; novos += r; eb += r * (+nv.margem || 0) / 100; });
-      rl += novos; /* CAPEX: o informado no ano (R$ mi) ou o reinvestimento da própria depreciação; o que passar da depreciação deprecia em 10 anos */
+      rl += novos; if (op.aj) eb += op.aj(y, rl, eb) || 0; /* CAPEX: o informado no ano (R$ mi) ou o reinvestimento da própria depreciação; o que passar da depreciação deprecia em 10 anos */
       const daB = rl * X.capex, cxI = vl.capexAno?.[y], capex = cxI != null && cxI !== "" && isFinite(cxI) ? +cxI * 1e6 : daB, oinv = (+vl.invAno?.[y] || 0) * 1e6;
       const da = daB + daExtra, ebit = eb - da, ir = Math.max(0, ebit) * W.t, dncg = (rl - rlAnt) * X.ncgp, fcl = eb - ir - capex - oinv - dncg;
       daExtra += (capex - daB) / 10;
       vp += fcl / Math.pow(1 + w, t - .5); anos.push({t, y, rl, eb, mg:div(eb, rl), fcl, novos, cres:div(rl, rlAnt) - 1, da, ir, capex, oinv, dncg, cxInf:cxI != null && cxI !== ""}); rlAnt = rl; }
     /* perpetuidade (Gordon) com o capital de giro crescendo à taxa g e desconto no meio do período, como nos modelos Kinsey */
-    const u = anos[4], fclP = u.eb * (1 + g) - Math.max(0, u.eb - u.rl * X.capex) * (1 + g) * W.t - u.rl * X.capex * (1 + g) - u.rl * X.ncgp * g;
-    const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, 4.5), ev = vp + vtv;
+    const u = anos[N - 1], fclP = u.eb * (1 + g) - Math.max(0, u.eb - u.rl * X.capex) * (1 + g) * W.t - u.rl * X.capex * (1 + g) - u.rl * X.ncgp * g;
+    const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, N - .5), ev = vp + vtv;
     return {anos, ev, vtv, g, w, mg, fclP, eq:ev - X.dl, mult:div(ev, bp.eb)};
   }
   const faixa = (X, tipo) => { const c = cenario(X, tipo), a = cenario(X, tipo, .01), b = cenario(X, tipo, -.01); return {c, min:Math.min(a.ev, b.ev), max:Math.max(a.ev, b.ev)}; };
@@ -409,7 +409,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
 
   /* ---------------- VIEW ---------------- */
   S.valTab = S.valTab || "sintese";
-  const TABS_V = [["sintese","Síntese"],["base","Base"],["fcd","FCD"],["mult","Múltiplos e outras"],["divida","Dívida líquida"],["rel","Relatório"]];
+  const TABS_V = [["sintese","Síntese"],["base","Base"],["fcd","FCD"],["mult","Múltiplos e outras"],["divida","Dívida líquida"],["reforma","Reforma tributária"],["rel","Relatório"]];
   const k = (l, v, sm) => `<div class="dd-k"><span>${l}</span><b>${v}</b>${sm ? `<small>${sm}</small>` : ""}</div>`;
   const tbl = (head, rows) => `<div class="tbl"><table><thead><tr>${head.map((h, i) => `<th${i ? ' class="dd-num"' : ""}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
   const tr = cells => `<tr>${cells.map((c, i) => `<td${i ? ' class="dd-num"' : ""}>${c}</td>`).join("")}</tr>`;
@@ -424,9 +424,10 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     if (T.eb) met.push(["Transações comparáveis · EV/EBITDA", e * T.eb.p25, e * T.eb.p75, `${xx(T.eb.p25)} a ${xx(T.eb.p75)} (${T.eb.n} transações)`, "#38B6FF"]);
     const pl = X.bp.K.PL + X.bp.A.pl; met.push(["Patrimônio líquido ajustado", pl + X.dl, pl + X.dl, "PL ajustado + dívida líquida (piso de referência)", "#7A8699"]);
     met.push(["FCD · otimista (justificado)", ot.min, ot.max, "premissas do consultor e novos negócios", "#C39BFF"]);
+    let RF = null; if (window.KT_REFORMA){ try{ RF = KT_REFORMA.calc(s, X, mod); if (RF?.ok) met.splice(1, 0, ["FCD com impactos da reforma tributária (até 2033)", RF.min, RF.max, RF.base, "#3DDC97"]); }catch(e){ console.warn("reforma tributária", e); RF = null; } }
     const base2 = met.filter(m => /moderado|EV\/EBITDA/.test(m[0]) && !/Transações/.test(m[0]));
     const rec = [base2.reduce((a, m) => a + m[1], 0) / base2.length, base2.reduce((a, m) => a + m[2], 0) / base2.length];
-    return {X, mod, ot, C, T, met, rec, A:alertas(s, X)};
+    return {X, mod, ot, C, T, met, rec, RF, A:alertas(s, X)};
   }
   EXT_VIEWS.valuation = function(){
     const host = $("#valuation"); if (!host) return; ouvir();
@@ -442,6 +443,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     else if (S.valTab === "mult" || S.valTab === "outras") corpo = vMult(s, R) + vOutras(s, R); /* outras avaliações ficam junto dos múltiplos */
     else if (S.valTab === "rel") corpo = vRel(s, R);
     else if (S.valTab === "divida") corpo = vDivida(s, R);
+    else if (S.valTab === "reforma") corpo = window.KT_REFORMA ? KT_REFORMA.aba(s, R) : "";
     host.innerHTML = h + tabs + `<div class="dd-split" style="margin-top:14px">${sd.html}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
       <div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="head" style="margin:0"><div><div class="eyebrow">${esc(s.mandato?.codinome || "Target")} · ${esc(s.perfil?.segmento || s.segmento || "")}</div><h3>${esc(s.nome)}</h3></div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="sub" style="margin:0">Base ${esc(X.perBase || "—")}${X.H ? ` · ${X.H.anuais.length} exercício(s)` : ""}</span><button type="button" class="btn sm" id="v-pf">Cadastro</button></div></div>
@@ -453,14 +455,14 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     $$("[data-just]", host).forEach(b => b.onclick = () => justificar(s, b.dataset.just, b.dataset.jtxt));
     if (!X.vazio){ const AJ = D.ajustes(s, X.perBase), mid = R.C.eb ? R.C.eb.med * (1 - X.Bs.P.desc.v / 100) : 6;
       D.bindAjustes(host, s, AJ, a => `<div class="card" style="padding:10px 12px"><b>Impacto estimado no valuation</b><div class="sub" style="margin:4px 0 0">Enterprise value ${D.mil(a.v.ebitda * mid)} (EBITDA ${D.mil(a.v.ebitda)} × ${xx(mid)}) · equity ${D.mil(a.v.ebitda * mid - a.v.divida)}</div></div>`);
-      bindFcd(host, s, R); bindMult(host, s, R); bindTopo(host, s); bindOutras(host, s); bindRel(host, s, R); bindDivida(host, s); }
+      bindFcd(host, s, R); bindMult(host, s, R); bindTopo(host, s); bindOutras(host, s); bindRel(host, s, R); bindDivida(host, s); if (S.valTab === "reforma" && window.KT_REFORMA) KT_REFORMA.bind(host, s); }
   };
 
   function vSintese(s, R){
     const {X, mod, ot, met, rec} = R, AJ = D.ajustes(s, X.perBase);
     return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><h3>Avaliação comparativa</h3>
       <div class="dd-kpis">${k("Enterprise value · faixa moderada", `${mi(rec[0])} a ${mi(rec[1])}`, "FCD histórico e múltiplos de mercado")}${k("(−) Dívida líquida ajustada", mi(X.dl), `balancete ${mi(X.pt.reportada)} + ajustes e complementos`)}${k("Equity value · faixa moderada", `${mi(rec[0] - X.dl)} a ${mi(rec[1] - X.dl)}`, "líquido de dívidas · 100% do capital")}
-        ${k("FCD otimista (justificado)", `${mi(ot.min)} a ${mi(ot.max)}`, "não usar como referência principal")}${k("EBITDA na base", mi(X.bp.eb), `margem ${pc(div(X.bp.eb, X.bp.rl))} · WACC ${pc(X.W.wacc)}`)}</div>
+        ${k("FCD otimista (justificado)", `${mi(ot.min)} a ${mi(ot.max)}`, "não usar como referência principal")}${R.RF ? k("FCD com a reforma tributária", `${mi(R.RF.min)} a ${mi(R.RF.max)}`, `impacto ${R.RF.imp < 0 ? "−" : "+"}${mi(Math.abs(R.RF.imp))} no valor · EBITDA ${R.RF.pleno < 0 ? "−" : "+"}${mi(Math.abs(R.RF.pleno))}/ano em 2033 (aba Reforma tributária)`) : ""}${k("EBITDA na base", mi(X.bp.eb), `margem ${pc(div(X.bp.eb, X.bp.rl))} · WACC ${pc(X.W.wacc)}`)}</div>
       </div>${vCmpEbitda(s, R, true)}<div class="card" style="display:flex;flex-direction:column;gap:12px">
       <h3 style="font-size:14px">Enterprise value por método</h3>${D.faixas(met.map(m => [m[0], m[1], m[2]]), rec[0], rec[1])}
       <h3 style="font-size:14px">Equity value por método (líquido da dívida de ${mi(X.dl)})</h3>${D.faixas(met.map(m => [m[0], m[1] - X.dl, m[2] - X.dl]), rec[0] - X.dl, rec[1] - X.dl)}
