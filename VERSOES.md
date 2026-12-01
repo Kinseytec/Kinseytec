@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.70 — 2026-12-01 · Reforma Tributária: matriz e filiais
+- Nova aba "2. Filiais" na ficha: cadastro das filiais (CNPJ com consulta pública automática, estado, município, tipo de operação, produtos/segmento, participação na receita, carga de ICMS do estado e benefício de ICMS) e tabela por estabelecimento (receita, carga hoje → 2033, EBITDA 2033 e nível de impacto).
+- Estudo único da empresa contratante: o motor de cálculo trata cada filial como uma unidade, com o seu estado, produto, ICMS e benefício, e consolida o resultado; diagnóstico, dossiê, Plano B, Órbita e relatórios passam a refletir matriz + filiais.
+- Dossiê da filial (na tela): números da filial ano a ano e os pontos específicos (estado diferente da matriz, benefício de ICMS que acaba até 2032, Zona Franca, produtos diferentes, carga que sobe ou cai). Seção "Matriz e filiais" no dossiê em PDF, no dossiê na tela e no diagnóstico (PowerPoint e PDF).
+- Órbita: ao tocar numa empresa com filiais, as demais empresas somem e aparecem as filiais, ligadas à matriz por linhas pontilhadas animadas, com os estados de cada unidade na cor do seu nível; tocar numa filial mostra o resumo e o botão "Dossiê da filial".
+- Empresas-modelo com filiais organizadas: Metalúrgica Forte (matriz em Campinas/SP, fábrica em Betim/MG e centro de distribuição em Jaboatão/PE com benefício de ICMS), Laticínios Vale Verde (fábrica em Rio Verde/GO com benefício) e Eletrônicos da Amazônia (assistência técnica em São Paulo).
+
 ## v3.69 — 2026-12-01 · Reforma Tributária: dossiê na tela, dados públicos do CNPJ, objeto × operações e grupo no exterior
 - "Dossiê na tela" (Órbita, ficha da empresa): leitura completa e sempre atualizada com o que já foi preenchido — nível de impacto e motivos, números principais, dados públicos do CNPJ, objeto do CNPJ × operações, todas as preocupações com as recomendações, Plano B, controles e empresas do grupo no exterior; botões para o dossiê em PDF e a ficha.
 - Dados públicos automáticos: ao digitar o CNPJ no cadastro, a consulta à Receita Federal é feita sozinha; empresas já cadastradas sem consulta são consultadas ao abrir o dossiê na tela ou a Órbita (em segundo plano); município, nome fantasia, CNAEs e situação passam a valer para a Órbita, o diagnóstico e o dossiê.

@@ -27,7 +27,7 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
   /* ---------- aba Diagnóstico ---------- */
   /* corpo do diagnóstico: "resumo" (dossiê resumido) ou "completo"; na ficha (sem seletor) ou na aba Diagnóstico */
   /* atalhos com o mesmo nome, ordem e cor das abas da ficha (posição na lista de abas → cor do ciclo de 10 cores) */
-  const ANALISES = [["comp", "2. Hoje × 2033", 1], ["preco", "3. Preços", 2], ["fiscal", "4. Dados fiscais", 3], ["conf", "5. Conferência NF", 4], ["cred", "6. Créditos", 5], ["fornec", "7. Fornecedores", 6], ["regimes", "8. Regimes", 7], ["erros", "9. Erros", 8], ["contr", "10. Contratos", 9], ["split", "11. Split", 10], ["fin", "12. Financeiro", 11], ["irpj", "13. IRPJ/CSLL", 12], ["docs", "15. Documentos", 14]];
+  const ANALISES = [["filiais", "2. Filiais", 1], ["comp", "3. Hoje × 2033", 2], ["preco", "4. Preços", 3], ["fiscal", "5. Dados fiscais", 4], ["conf", "6. Conferência NF", 5], ["cred", "7. Créditos", 6], ["fornec", "8. Fornecedores", 7], ["regimes", "9. Regimes", 8], ["erros", "10. Erros", 9], ["contr", "11. Contratos", 10], ["split", "12. Split", 11], ["fin", "13. Financeiro", 12], ["irpj", "14. IRPJ/CSLL", 13], ["docs", "16. Documentos", 15]];
   const CORAB = ["#38B6FF", "#36D399", "#C39BFF", "#FF8A65", "#2DD4BF", "#F472B6", "#F2C14E", "#93C5FD", "#A3E635", "#FDBA74"];
   function corpo(x, modo, naFicha){ const D = dados(x), R = D.R, FC = window.KT_RTFIN ? (() => { try{ return KT_RTFIN.calcular(x.e, R); }catch(er){ return null; } })() : null, comp = modo === "completo";
     const tb = (h, L) => `<div class="tbl"><table><thead><tr>${h.map((c, i) => `<th${i ? ' class="dd-num"' : ""}>${c}</th>`).join("")}</tr></thead><tbody>${L.map(r => `<tr>${r.map((c, i) => `<td${i ? ' class="dd-num"' : ""}>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -106,6 +106,7 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     listaPag("Preocupações e recomendações", D.F.map(f => `${f.t} — ${f.rec}`));
     if (window.KT_RTPB){ const B0 = (() => { try{ return KT_RTPB.planoB(x.e, R); }catch(er){ return null; } })();
       if (B0 && B0.M.length) listaPag(B0.I.nivel === "oport" ? "Como preservar o ganho" : "Plano B: reduzir o impacto dentro da lei", B0.M.map(m => `${m.tema}: ${m.medida} (${m.lei}) Cuidado: ${m.cuidado}`), 13);
+      if (window.KT_RTFIL){ const U = KT_RTFIL.unidades(x); if (U) listaPag("Matriz e filiais", U.map(({u, f, n}) => `${u.nomeUn}: receita ${miP(u.p.rb)} (${pcs(u.shareUn || 0, 0)}), carga ${pcs(u.atual)} → ${pcs(u.fim.c)}, EBITDA 2033 ${miP(u.de2033)} · ${KT_RTFIL.NOM[n]}${f ? ". " + KT_RTFIL.notas(x.e, f, u).slice(0, 2).join(" ") : ""}`), 13); }
       if (B0) listaPag("Controles recomendados", (B0.I.nivel === "red" ? KT_RTPB.CONTROLES : KT_RTPB.CONTROLES.slice(0, 5)).map(([t, d]) => `${t}: ${d}`), 15); }
     if (D.P.length){ const s = pagina("Passo a passo até 2033"); lista(s, 96, D.P.slice(0, 10).map(([q, a, t]) => `${q} · ${a}: ${t}`), 14); }
     { const s = novo(NAVY); add(s, Rr(0, 0, 1280, 720, NAVY), IM(530, 230, 220, 220 * 257 / 1000, "branco"), T(140, 350, 1000, "Próximo passo: diagnóstico com os documentos fiscais da empresa", {sz:24, b:true, c:"FFFFFF", al:"ctr"}), T(140, 420, 1000, "www.kinsey.com.br  ·  contato@kinsey.com.br", {sz:15, c:CLARO, al:"ctr"})); }

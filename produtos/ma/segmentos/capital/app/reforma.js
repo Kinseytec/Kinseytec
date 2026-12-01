@@ -53,6 +53,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
 
   function simularUm(e, ov){ ov = ov || {}; const p = params(e), A = aliq(), Ps = parP(e);
     if (ov.seg){ const sg = B.SEG.find(x => x.id === ov.seg); if (sg){ p.seg = sg; p.trat = sg.trat; p.tipo = sg.d.tipo; p.icms = sg.d.icms / 100; p.iss = sg.d.iss / 100; p.ipi = sg.d.ipi / 100; } }
+    if (ov.icms != null && isFinite(ov.icms)) p.icms = ov.icms;
     if (ov.semSaldo){ p.saldoIcms = 0; p.saldoPc = 0; p.benef = ov.benef ?? p.benef; }
     const red = (B.TRAT[p.trat]?.red || 0) / 100, simples = p.reg === "Simples Nacional", un = ov.un || "geral";
     const fica = simples && Ps.simplesOpcao !== "regular";
@@ -100,6 +101,13 @@ if (window.RT_BASE && window.KT_DD) (() => {
     R.fim = R.anos[R.anos.length - 1]; R.dc2033 = R.fim.dc; R.de2033 = R.fim.de; ["vp", "perp", "dEV", "hIcms", "hPc", "benefAno"].forEach(k => R[k] = U.reduce((a, u) => a + (u[k] || 0), 0));
     R.p = {...U[0].p, rb:U.reduce((a, u) => a + u.p.rb, 0)}; R.unidades = U; R.tend = Math.abs(R.fim.dc) < .005 ? "neutro" : R.fim.dc > 0 ? "aumento" : "reducao"; R.ebMg = R.p.eb ? R.fim.de / R.p.eb : null; return R; }
   function simular(e){ const P = parP(e), p0 = params(e), m = p0.zfmModo;
+    /* matriz e filiais: cada filial com o seu estado, produto, ICMS e benefício; estudo consolidado da empresa contratante */
+    const FIL = window.KT_RTFIL ? KT_RTFIL.lista(e) : [];
+    if (FIL.length){ const shF = Math.min(.95, FIL.reduce((a, f) => a + (+f.share || 0), 0) / 100), shM = Math.max(.05, 1 - shF), U = [];
+      const M = simularUm(e, {un:m === "total" ? "zfm" : m === "alc" ? "alc" : "geral", share:shM}); M.nomeUn = `Matriz · ${(window.KT_RTFIL?.cidade ? KT_RTFIL.cidade(e) : String(e.municipio || "").trim()) || "sede"} (${String(e.uf || "").toUpperCase()})`; M.shareUn = shM; M.filId = "matriz"; U.push(M);
+      FIL.forEach(f => { const u = simularUm(e, {un:String(f.uf).toUpperCase() === "AM" && f.zfm !== "nao" ? "zfm" : "geral", share:(+f.share || 0) / 100, semFiscal:true, semSaldo:true, seg:f.seg || undefined, icms:f.icms !== "" && f.icms != null ? +f.icms / 100 : undefined, benef:f.benef !== "" && f.benef != null ? +f.benef / 100 : 0});
+        u.nomeUn = `Filial · ${f.nome} (${String(f.uf).toUpperCase()})`; u.shareUn = (+f.share || 0) / 100; u.filId = f.id; U.push(u); });
+      const R = juntar(U); R.filiais = true; return R; }
     if (m === "misto"){ const sh = Math.min(.99, Math.max(.01, p0.zfmShare)), A = simularUm(e, {un:"zfm", share:sh, semFiscal:true}), Bf = simularUm(e, {un:"geral", share:1 - sh, semFiscal:true, semSaldo:true, seg:P.segFora || undefined});
       A.nomeUn = "Unidade na Zona Franca de Manaus"; Bf.nomeUn = "Unidade no restante do país"; A.shareUn = sh; Bf.shareUn = 1 - sh; return juntar([A, Bf]); }
     const R = simularUm(e, {un:m === "total" ? "zfm" : m === "alc" ? "alc" : "geral"}); return R; }
