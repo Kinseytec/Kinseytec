@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.63 — 2026-12-01 · Reforma Tributária: preço por produto, conferência das notas e regimes específicos
+- Nova aba "3. Preços e repasse": para cada produto da lista do cliente (Excel/CSV: código, descrição, NCM, preço, custo, quantidade, ICMS) ou para cada linha de produto das notas, o preço sem CBS/IBS que mantém a margem de hoje em reais, o preço final ao consumidor em 2027, 2029 e 2033 (com a redução do NCM e o ICMS/ISS residual da transição), o custo para o cliente contribuinte e a margem se o preço de hoje for mantido; premissas editáveis (margem bruta, ganho de crédito no custo) e Excel com fórmulas.
+- Nova aba "5. Conferência das notas": a leitura dos XML passa a guardar o grupo IBSCBS de cada item vendido (CST, cClassTrib, base, alíquotas e valores) e o sistema aponta, por produto, nota sem o grupo, cClassTrib incompatível com o CST, redução sem amparo (risco), redução não aplicada (oportunidade), alíquotas de teste erradas, cálculo divergente e base a conferir, com o que fazer; alerta no diagnóstico e no dossiê; Excel. Empresas-modelo com notas simuladas para demonstração.
+- Nova aba "8. Regimes específicos": cálculo próprio de bens imóveis, combustíveis, serviços financeiros, planos de saúde, bares/restaurantes/hotelaria/turismo, cooperativas e compras de produtor rural, com sugestão automática pelo segmento, base legal, hoje × 2027 × 2033 e Excel com fórmulas.
+- As três análises entram na memória de cálculo, na aba Relatórios, nos atalhos do diagnóstico e nas respostas da Kim.
+
 ## v3.62 — 2026-11-30 · Reforma Tributária: orquestra suave, voz da Kim e card do treinamento no Curso
 - Trilha padrão de todos os vídeos da Kim (como o sistema funciona, treinamento com a tela real, treinamento em slides e o "Assistir" no sistema): orquestra suave — cordas, harpa, flauta e trompa macias, 76 bpm, sem percussão —, abaixando quando a Kim fala. A orquestra animada fica como opção.
 - Voz padrão da Kim nos vídeos (pt-BR, Francisca), com as falas numeradas geradas e montadas automaticamente.
