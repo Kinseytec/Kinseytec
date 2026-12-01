@@ -41,7 +41,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     if (/micro|pequeno|\bme\b|epp|mei/i.test(rp)) return {ok:false, txt:`porte na Receita: ${rp}`}; return {ok:null, txt:"faturamento a confirmar"}; }
   function empresas(){ migrar();
     const tg = S.suppliers.filter(s => s.nivel === "N3" && s.etapa !== "descartada").map(s => ({k:"t", e:s, id:s.id, nome:s.mandato?.codinome ? `${s.mandato.codinome} · ${s.nome}` : s.nome, com:s.rt?.com || {}}));
-    const pr = [...PROS().filter(o => !o.excluida), ...Object.entries(doc().empresas || {}).filter(([id]) => !PROS().some(q => q.id === id)).map(([id, o]) => ({...o, id}))].map(o => ({k:"p", e:o, id:o.id, nome:o.nome, com:o.com || {}}));
+    const pr = [...PROS().filter(o => !o.excluida && !o.exemplo), ...PROS().filter(o => !o.excluida && o.exemplo), ...Object.entries(doc().empresas || {}).filter(([id]) => !PROS().some(q => q.id === id)).map(([id, o]) => ({...o, id}))].map(o => ({k:"p", e:o, id:o.id, nome:o.nome, com:o.com || {}}));
     return [...tg, ...pr].map(x => { let R = null; try{ R = R_.simular(x.e); }catch(err){ console.warn(err); }
       /* empresa de referência sem dados próprios: vale a tendência do segmento, não um número simulado */
       const media = x.k === "p" && R && R.p.b.rb == null && !Object.keys(x.e.p || {}).some(k => k !== "seg" && x.e.p[k] !== "");
@@ -105,7 +105,7 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
   /* ---------- 2. empresas ---------- */
   function vEmpresas(){ const f = S.rtF || {}, L = empresas().filter(x => (!f.seg || x.R?.p.seg.id === f.seg) && (!f.tend || x.tend === f.tend) && (!f.prio || x.sc.prio === f.prio) && (f.porte === "todos" || x.porte.ok !== false) && (!f.q || nrmz(x.nome).includes(nrmz(f.q))) && (!f.rf || (window.KT_RTPB && x.R && KT_RTPB.nivel(x.e, x.R) === f.rf)));
     const met = x => { if (!x.R) return {dc:0, de:0, ev:0}; return {dc:x.R.dc2033 || 0, de:x.R.de2033 || 0, ev:x.R.dEV || 0}; }, ORD = {sobe:(a, b) => met(b).dc - met(a).dc, cai:(a, b) => met(a).dc - met(b).dc, ebneg:(a, b) => met(a).de - met(b).de, ebpos:(a, b) => met(b).de - met(a).de, valor:(a, b) => Math.abs(met(b).ev) - Math.abs(met(a).ev)};
-    L.sort(ORD[f.ord] || ((a, b) => b.sc.s - a.sc.s));
+    const ordem = ORD[f.ord] || ((a, b) => b.sc.s - a.sc.s); L.sort((a, b) => (a.e.exemplo ? 1 : 0) - (b.e.exemplo ? 1 : 0) || ordem(a, b));
     const ref = B.SEG.reduce((a, s) => a + s.emp.length, 0), ja = PROS().filter(o => o.ref).length;
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-end"><div><h3 style="margin:0">Empresas e prospecção</h3><p class="sub" style="margin:2px 0 0;font-size:12px">Targets da base e empresas em prospecção para os trabalhos de reforma tributária, simulados e priorizados automaticamente.</p></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-nova">Nova empresa</button>${PROS().some(o => o.exemplo) ? "" : `<button type="button" class="btn sm" id="rt-ex">Incluir as 7 empresas-modelo</button>`}<button type="button" class="btn sm" id="rt-ref" ${ja >= ref ? "disabled" : ""}>Incluir empresas de referência (${ref})</button></div></div>

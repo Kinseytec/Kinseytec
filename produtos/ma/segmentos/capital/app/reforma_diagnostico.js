@@ -51,10 +51,10 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       <p class="sub" style="margin:0;font-size:11.5px">Alíquotas de referência projetadas (resolução do Senado pendente). Números da pré-modelagem; o valor efetivo sai da apuração com os documentos da empresa.</p></div>`; }
   /* menu "Documentos": situação dos documentos de cada empresa e atalho para incluir */
   function vDocs(){ const L = emps(); if (!L.length) return `<div class="empty">Cadastre uma empresa para pedir e incluir os documentos.</div>`;
-    const R = L.map(x => { let st = null; try{ st = KT_RTDOC.situacao(x); }catch(er){} const ess = st ? st.falta.filter(l => l[2] === "essencial") : []; return {x, st, ess}; }).sort((a, b) => (a.st?.pct ?? 0) - (b.st?.pct ?? 0));
+    const R = L.map(x => { let st = null; try{ st = KT_RTDOC.situacao(x); }catch(er){} const ess = st ? st.falta.filter(l => l[2] === "essencial") : []; return {x, st, ess}; }).sort((a, b) => (a.x.e.exemplo ? 1 : 0) - (b.x.e.exemplo ? 1 : 0) || (a.st?.pct ?? 0) - (b.st?.pct ?? 0));
     const cor = p => p >= 80 ? "var(--ok,#2fbf71)" : p >= 50 ? "var(--warn)" : "var(--bad)";
     return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div><div class="eyebrow">Documentação das empresas · o que falta para a análise completa</div><h3 style="margin:2px 0 0">Documentos</h3></div>
-      <div class="sub" style="margin:0;font-size:12.5px">Empresas com menos documentos aparecem primeiro. "Incluir documentos" abre a ficha da empresa na aba Documentos: arraste os XML, SPED, ECD, ECF, balancetes, listas de fornecedores e produtos; cada arquivo é reconhecido e analisado na hora.</div>
+      <div class="sub" style="margin:0;font-size:12.5px">Empresas com menos documentos aparecem primeiro; as empresas-modelo (teste) ficam no fim. "Incluir documentos" abre a ficha da empresa na aba Documentos: arraste os XML, SPED, ECD, ECF, balancetes, listas de fornecedores e produtos; cada arquivo é reconhecido e analisado na hora.</div>
       <div class="tbl"><table><thead><tr><th>Empresa</th><th class="dd-num">Documentação</th><th>Essenciais pendentes</th><th></th></tr></thead><tbody>
       ${R.map(({x, st, ess}) => `<tr><td data-label="Empresa"><b style="font-size:12.5px">${esc(x.e.nome || x.nome || "")}</b><div class="sub" style="font-size:11px">${esc(x.e.uf || "")}${x.e.exemplo ? " · empresa-modelo" : ""}</div></td>
         <td class="dd-num" data-label="Documentação"><b style="color:${cor(st?.pct ?? 0)}">${st ? st.pct + "%" : "—"}</b></td>
@@ -144,7 +144,7 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       Promise.resolve(p).catch(er).finally(() => b.disabled = false); }); }
   /* abas novas e ordem do menu: cadastro e documentos → análises → comercial e cursos → notícias e relatórios */
   const ABAS = [["documentos", "Documentos", vDocs], ["diagnostico", "Diagnóstico", vDiag], ["splitbase", "Split payment", vSplit], ["relatorios", "Relatórios", vRel]];
-  const ORDEM = ["cadastro", "empresas", "documentos", "orbita", "diagnostico", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis", "painel", "comercial", "propostas", "curso", "noticias", "relatorios"];
+  const ORDEM = ["orbita", "cadastro", "empresas", "documentos", "diagnostico", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis", "painel", "comercial", "propostas", "curso", "noticias", "relatorios"];
   const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
     ABAS.forEach(([k, l]) => { if (!$(`[data-rt-tab=${k}]`, tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = k; b.textContent = l; b.setAttribute("aria-pressed", String(tab === k)); b.onclick = () => { S.rtTab = k; renderView(); }; tb.appendChild(b); } });
     ORDEM.forEach(k => { const b = $(`[data-rt-tab=${k}]`, tb); if (b) tb.appendChild(b); });

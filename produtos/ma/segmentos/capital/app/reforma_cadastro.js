@@ -65,6 +65,12 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTF) (() => {
           compras:[{tipo:"importacao", ncm:"85177900", v:180e6, icms:0, pc:0, uf:"EX", forn:"Componentes importados"}, {tipo:"insumo", ncm:"39269090", v:50e6, icms:.07, uf:"SP", forn:"Fornecedores do Sudeste"}, {tipo:"insumo", ncm:"48191000", v:10e6, icms:.12, uf:"PE", forn:"Embalagens do Nordeste"}, {tipo:"energia", ncm:"27160000", v:9e6, icms:.25}],
           apur:{temE110:1, icmsDeb:48e6, icmsCred:6e6, icmsRec:4.2e6, benef:37.8e6, temM:1, pisRec:0, cofRec:0}}, "zfm", true),
         q:{benef:{v:"sim", n:"Crédito estímulo de ICMS do Amazonas e isenção de IPI (PPB aprovado)"}, erp:{v:"parcial", n:"Campos Suframa e cClassTrib em teste"}}}],
+      /* split payment: varejo que recebe quase tudo por cartão e Pix e antecipa recebíveis (só para o consultor entender a simulação) */
+      ["ex-rt-split", {cresc:0.07, giro:[32, 75, 50, .58], ext:[{cartao:.58, pix:.3, boleto:.04, ted:.03, dinheiro:.05}, .4], nome:"EXEMPLO Split payment · Varejo Ponto Certo Ltda.", uf:"SP", doc:"00.000.110/0001-00", cnae:"47.81-4-00", cnaeDesc:"Comércio varejista de artigos do vestuário e acessórios", sec:["4782201 Comércio varejista de calçados"], regime:"Lucro real", rb:120e6, eb:9.6e6, decisor:"Diretor financeiro", frente:"Caixa e capital de giro",
+        p:{seg:"var", b2b:5, spDossie:"sim", spCenario:"cheia", spDev:"60"}, f:M({vendas:[{ncm:"61091000", d:"Camisetas de algodão (varejo)", v:70e6, icms:.18, uf:"SP"}, {ncm:"64039990", d:"Calçados (varejo)", v:50e6, icms:.18, uf:"SP"}],
+          compras:[{tipo:"insumo", v:62e6, icms:.12, forn:"Confecções e fábricas de calçados"}, {tipo:"insumo", v:8e6, icms:.04, simples:true, forn:"Confecções do Simples"}, {tipo:"servico", v:3.5e6, forn:"Adquirência e meios de pagamento"}, {tipo:"energia", ncm:"27160000", v:1.4e6, icms:.18}],
+          apur:{temE110:1, icmsDeb:21.6e6, icmsCred:8.4e6, icmsRec:13.2e6, temM:1, pisRec:1.3e6, cofRec:6e6}}, "varejo", true),
+        q:{erp:{v:"parcial", n:"PDV e TEF sem integração com a nota para o split"}, contrCli:{v:"nao"}}}],
       /* operação mista: produção em Manaus (ZFM) e fábrica em São Paulo, estudo segregado por unidade (sem documentos fiscais, pelos parâmetros) */
       ["ex-rt-farmadist", {cresc:0.09, giro:[45, 40, 55, .82], nome:"EXEMPLO Distribuidora de Medicamentos Sul Ltda.", uf:"PR", doc:"00.000.108/0001-00", cnae:"46.44-3-01", cnaeDesc:"Comércio atacadista de medicamentos e drogas de uso humano", sec:["4645101 Comércio atacadista de instrumentos e materiais para uso médico"], regime:"Lucro real", rb:220e6, eb:8.8e6, decisor:"Diretor financeiro", frente:"Custo e preço",
         p:{seg:"atacfarma", b2b:95}, q:{benef:{v:"nao"}, grupo:{v:"nao"}}}],
@@ -75,6 +81,8 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTF) (() => {
         q:{p_zfm:{v:"parcial", n:"Linha de refrigeração em Manaus (PPB aprovado) e fábrica de acessórios em Jundiaí (SP)"}, p_grupo:{v:"sim", n:"Dois CNPJs: indústria em Manaus e indústria em SP"}, benef:{v:"sim", n:"Crédito estímulo de ICMS do Amazonas na unidade de Manaus"}, grupo:{v:"sim"}}}]];
     return L.map(([id, o]) => ({id, ...base(id, o), nome:o.nome, p:o.p, ...(o.f ? {fiscal:o.f} : {}), q:o.q, ...(o.contrato && window.KT_RTCT ? {contratos:[KT_RTCT.analisar(`EXEMPLO_${id}_contrato.txt`, CONTRATO_EX)]} : {})})); }
   async function incluirExemplos(){ const L = exemplos(); for (const o of L){ const {id, ...r} = o; await Store.set("rtemp", id, r); } await salvarCfg({exemplosRemovidos:false}); toast(`${L.length} empresas-modelo incluídas`); }
+  /* empresas-modelo novas entram sozinhas para quem já usa as anteriores (a menos que as tenha excluído) */
+  setTimeout(() => { try{ const tem = (S.rtemp || []).filter(x => x.exemplo); if (!tem.length || doc().exemplosRemovidos || Store.me?.canWrite === false) return; exemplos().filter(o => !tem.some(t => t.id === o.id)).forEach(o => { const {id, ...r} = o; Store.set("rtemp", id, r); }); }catch(e){} }, 4200);
   /* no modo local, os exemplos entram sozinhos na primeira abertura (dá para excluir) */
   setTimeout(() => { try{ if (local() && !(S.rtemp || []).some(x => x.exemplo) && !doc().exemplosRemovidos && !localStorage.getItem("kt-rt-ex")){ localStorage.setItem("kt-rt-ex", "1"); incluirExemplos().then(() => { if (S.view === "reforma") renderView(); }); } }catch(e){} }, 2600);
 

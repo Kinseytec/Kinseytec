@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.67 — 2026-12-01 · Reforma Tributária: Órbita como tela inicial, exemplo de split payment e empresas-modelo no fim
+- Órbita é o primeiro item do menu (marca KinseyTec) e a tela que abre o sistema.
+- Empresas-modelo (teste) sempre no fim das listas: Empresas, Documentos e Órbita; as empresas reais aparecem primeiro.
+- Nova empresa-modelo "EXEMPLO Split payment · Varejo Ponto Certo Ltda." (varejo em Ribeirão Preto, 88% das vendas por cartão e Pix, antecipação de recebíveis, retenção cheia com devolução dos créditos em 60 dias), só para o consultor entender a simulação do split: capital de giro de R$ 0,8 mi em 2027 e R$ 2,4 mi em 2033, alertas e seção no dossiê. Quem já usa as empresas-modelo recebe o exemplo novo sozinho (salvo se tiver excluído os exemplos).
+
 ## v3.66 — 2026-12-01 · Reforma Tributária: Órbita com bandeiras por impacto
 - Novo item "Órbita" no menu (grupo Análises): globo com o Brasil em destaque e uma bandeirinha tremulando no município de cada empresa, na cor do nível de impacto (vermelha = red flag, amarela = atenção, verde = economia, cinza = neutro). Arrastar gira, roda do mouse ou pinça aproxima; filtros por cor com a contagem, busca e lista de empresas; tocar na bandeira ou no nome mostra carga hoje → 2033, EBITDA, valor da empresa, motivo e as primeiras medidas do Plano B, com os botões "Abrir diagnóstico" e "Dossiê (PDF)". Posição pelo município (coordenadas públicas do IBGE); sem município, perto da capital do estado.
 - Atalhos "Análises da empresa" no Diagnóstico com o mesmo nome, ordem e cor das abas da ficha.
