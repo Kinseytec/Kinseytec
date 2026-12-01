@@ -5,6 +5,7 @@
 - O log da publicação passa a indicar o motivo quando as funções não sobem (versão do Node.js ou plano Blaze).
 - Publicação exclusiva da Reforma Tributária: o fluxo do GitHub, o script de publicação, o script de configuração e o manual deixam de oferecer outros sistemas (M&A ou "todos"); o teste monta só a Reforma.
 - Manual e tutorial: passo único de ativar a Firebase Extensions API, exigida para publicar as funções.
+- Tela de login da Reforma Tributária: mostrava "KinseyTec – M&A" (texto herdado do sistema-base); agora mostra "KinseyTec – Reforma Tributária", também em inglês e no nome do cliente padrão.
 
 ## v3.77 — 2026-12-01 · Reforma Tributária: voz única da Kim em todo o sistema
 - A Kim fala sempre com a mesma voz (gravada) no curso, no treinamento e no vídeo "como o sistema funciona", em qualquer navegador ou aparelho; a voz do navegador deixou de ser usada e a escolha de voz saiu da tela.
