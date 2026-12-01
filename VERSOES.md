@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.71 — 2026-12-01 · Reforma Tributária: Valuation (consulta) com o método do M&A
+- Novo item "Valuation" no fim do menu (consulta, para enriquecer o estudo da reforma): valor da empresa pelo fluxo de caixa descontado de 2026 a 2033 com a reforma, usando o WACC apurado pela mesma base do valuation de M&A (CAPM em dólar convertido para reais, beta do setor, risco-país, prêmio de tamanho e Selic projetada), perpetuidade pelo PIB do setor projetado no Focus e múltiplos de mercado (companhias abertas do setor na CVM/B3; sem base, referência Kinsey por setor).
+- Premissas automáticas: crescimento = inflação + PIB do setor + metade do crescimento real histórico (balancetes, ECD ou ECF de 2 ou 3 exercícios); margem = média histórica do EBITDA; investimentos, depreciação e capital de giro pelo perfil e pelo balanço, com o split payment.
+- Projeção ano a ano usada também para os tributos: receita, carga e tributos sobre consumo, EBITDA sem e com a reforma, IRPJ/CSLL, variação do capital de giro e fluxo de caixa livre.
+- Dívida líquida com as dívidas tributárias em destaque (tributos em atraso, parcelamentos, contingências fiscais) e saldos credores a valor presente como crédito; valores do balanço com ajuste do consultor.
+- Premissas do consultor (crescimento e margem) só com justificativa, registradas com nome e data; o valuation automático permanece; o do consultor é comparado com o automático e com os múltiplos, com alerta de premissas otimistas e de valor fora da faixa de mercado. Excel com o fluxo, a dívida e a comparação.
+
 ## v3.70 — 2026-12-01 · Reforma Tributária: matriz e filiais
 - Nova aba "2. Filiais" na ficha: cadastro das filiais (CNPJ com consulta pública automática, estado, município, tipo de operação, produtos/segmento, participação na receita, carga de ICMS do estado e benefício de ICMS) e tabela por estabelecimento (receita, carga hoje → 2033, EBITDA 2033 e nível de impacto).
 - Estudo único da empresa contratante: o motor de cálculo trata cada filial como uma unidade, com o seu estado, produto, ICMS e benefício, e consolida o resultado; diagnóstico, dossiê, Plano B, Órbita e relatórios passam a refletir matriz + filiais.

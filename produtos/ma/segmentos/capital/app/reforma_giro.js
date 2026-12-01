@@ -23,7 +23,7 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
   /* itens de capital de giro a partir do cálculo do balancete (KT_DD.calc) */
   function itens(K){ const G = K.G || {};
     return {clientes:(G.clientes || 0) + (G.pdd || 0), estoques:G.estoques || 0, outrosAC:(G.impRec || 0) + (G.outrosAC || 0), caixa:G.caixa || 0,
-      fornecedores:G.fornecedores || 0, tribCP:G.tribCP || 0, outrosPC:(G.trab || 0) + (G.adiantCli || 0) + (G.outrosPC || 0), divBruta:K.divBruta || 0,
+      fornecedores:G.fornecedores || 0, tribCP:G.tribCP || 0, outrosPC:(G.trab || 0) + (G.adiantCli || 0) + (G.outrosPC || 0), divBruta:K.divBruta || 0, parcTrib:G.parcTrib || 0, provisoes:G.provisoes || 0,
       AC:K.AC || 0, PC:K.PC || 0, AT:K.AT || 0, PL:K.PL || 0, recBruta:K.recBruta || 0, cpv:K.cpv || 0, pmr:K.pmr || 0, pme:K.pme || 0, pmp:K.pmp || 0, ncg:K.ncg || 0}; }
   function balDe(e){
     try{ if (ehSup(e) && KT_DD.temBal(e)){ const per = KT_DD.periodos(e).slice(-1)[0]; return {...itens(KT_DD.calc(e.dd.bal[per])), fonte:`balancete ${per.split("-").reverse().join("/")}`}; } }catch(x){}
