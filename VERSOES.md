@@ -455,7 +455,7 @@
 - Minuta em Word para revisão jurídica (campos a completar em amarelo), versões, aprovação ou pedido de ajustes, cronograma do retainer a partir do NDA e resumo no dossiê do target
 
 ## v2.62 — 2026-11-17 · Publicação automática do M&A
-- Publicação automática pelo GitHub Actions ajustada para o M&A: a cada versão na branch main, constrói, testa e publica o projeto kinsey-capital-ma (antes apontava para os sistemas de cadeias e nunca tinha rodado)
+- Publicação automática pelo GitHub Actions ajustada para o M&A: a cada versão na branch main, constrói, testa e publica o projeto kinseytec-ma (antes apontava para os sistemas de cadeias e nunca tinha rodado)
 - Script de configuração única no Cloud Shell (ferramentas/configurar_publicacao_automatica.sh): conta de serviço e federação de identidade, sem chave guardada, restrita à branch main deste repositório
 - Guia de publicação: Parte H, publicação automática com aprovação antes de ir ao ar
 

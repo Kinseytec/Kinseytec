@@ -1,6 +1,6 @@
 # KinseyTec – M&A · como publicar e instalar
 
-Projeto Firebase: **kinsey-capital-ma** · Administradores gerais: **ia@kinsey.com.br** e **newton.kao@kinsey.com.br**
+Projeto Firebase: **kinseytec-ma** · Administradores gerais: **ia@kinsey.com.br** e **newton.kao@kinsey.com.br**
 Direito de uso: **KinseyTec Inovação Tecnológica**, empresa do grupo Kinsey BR.
 
 Tudo é feito no navegador, sem instalar nada no computador. Tempo estimado: 30 a 45 minutos na primeira vez; depois, 5 minutos por atualização.
@@ -8,11 +8,11 @@ Tudo é feito no navegador, sem instalar nada no computador. Tempo estimado: 30 
 ---
 
 ## Parte A · Preparar o projeto no Firebase (uma vez)
-Acesse **console.firebase.google.com** com a conta da Kinsey → projeto **kinsey-capital-ma**.
+Acesse **console.firebase.google.com** com a conta da Kinsey → projeto **kinseytec-ma**.
 
 1. **Plano Blaze:** no canto inferior esquerdo deve aparecer **Blaze**. Ele é necessário para as funções automáticas e para guardar as chaves das integrações. O uso normal fica dentro da franquia gratuita ou custa centavos.
    - Recomendado: no Google Cloud, *Faturamento → Orçamentos e alertas*, crie um alerta, por exemplo de R$ 50 por mês.
-2. **ID do projeto:** engrenagem ⚙ → *Configurações do projeto* → anote o **ID do projeto**. Pode ser `kinsey-capital-ma` ou ter um final, como `kinsey-capital-ma-a1b2c`.
+2. **ID do projeto:** engrenagem ⚙ → *Configurações do projeto* → anote o **ID do projeto**. Pode ser `kinseytec-ma` ou ter um final, como `kinseytec-ma-a1b2c`.
 3. **Login:** *Authentication → Vamos começar → Método de login*:
    - ative **Google** (e-mail de suporte: ia@kinsey.com.br);
    - ative **E-mail/senha**.
@@ -20,7 +20,7 @@ Acesse **console.firebase.google.com** com a conta da Kinsey → projeto **kinse
 5. **Arquivos:** *Storage → Vamos começar* → **modo de produção** → o mesmo local, **southamerica-east1**. Balancetes, contratos, relatórios e evidências vão para o Storage, até 25 MB por arquivo.
 
 ## Parte B · Publicar (Cloud Shell, no navegador)
-1. Acesse **console.cloud.google.com** com a conta da Kinsey e selecione o projeto **kinsey-capital-ma** no topo.
+1. Acesse **console.cloud.google.com** com a conta da Kinsey e selecione o projeto **kinseytec-ma** no topo.
 2. Clique em **>_** (*Ativar o Cloud Shell*), no canto superior direito. Um terminal abre embaixo.
 3. No terminal, clique em **⋮ → Fazer upload** e envie o arquivo **KinseyTec_MA_Firebase.zip**.
 4. Copie e cole os comandos, um de cada vez. Troque `SEU_ID` pelo ID anotado na Parte A.
@@ -104,7 +104,7 @@ O KinseyTec M&A é um aplicativo web: instala direto pelo navegador, sem loja de
 - No Chrome: menu ⋮ → **Transmitir, salvar e compartilhar → Instalar página como app**. No Edge: menu … → **Aplicativos → Instalar este site como aplicativo**.
 - O KinseyTec abre na própria janela, com ícone na barra de tarefas ou no Dock.
 
-O perfil de instalação do iPhone aponta para `https://kinsey-capital-ma.web.app`. Se o ID do projeto tiver um final (ex.: `kinsey-capital-ma-a1b2c`), use a Opção 1 ou me envie o ID para eu gerar o perfil com o endereço correto.
+O perfil de instalação do iPhone aponta para `https://kinseytec-ma.web.app`. Se o ID do projeto tiver um final (ex.: `kinseytec-ma-a1b2c`), use a Opção 1 ou me envie o ID para eu gerar o perfil com o endereço correto.
 
 ## Parte E · Conferência depois de publicar
 - [ ] Login com Google e com e-mail e senha.

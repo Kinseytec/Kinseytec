@@ -13,7 +13,7 @@ Base: plataforma KinseyTec v1.9.11 (núcleo comum) + segmento `produtos/ma/segme
 | Textos remanescentes | "KINSEYTEC – COBRE E METAL · ÓRBITA", "Análise prévia do fornecedor", "Origem e risco", aba Cotações, "Tour com a Kim" falando de cadeia |
 | Órbita na versão local (`kinseytec.html`) | Funciona. O erro visto na análise inicial vinha só do ambiente de teste sem acesso ao CDN das bibliotecas; desde a v2.0 a tela não trava se o globo não carregar |
 | Regras do Firebase | Isolamento por **cliente** (`clienteId`). Não existe isolamento por **investidor** nem por **mandato** — é a principal lacuna de sigilo |
-| Projeto Firebase | `kinsey-capital-ma` (precisa ser criado no console pela Kinsey) |
+| Projeto Firebase | `kinseytec-ma` (precisa ser criado no console pela Kinsey) |
 
 ## 2. Modelo de dados proposto
 
@@ -128,7 +128,7 @@ Matriz provável/possível/remota com valores → impacto no preço (ajuste, esc
 | v2.5 ✔ | Base simplificada; importador do mapa Excel da Kinsey (vendedoras, compradoras, parcerias, ligações, fichas, CNPJs conferidos); risco e dossiê completo só do target (N3) |
 | v2.6 | Estruturação societária no dossiê (organograma antes/depois), Q&A do data room e trilha de acesso |
 | v2.7 | Portal (data room, NDA) e regras do Firebase para sigilo entre investidores e por mandato |
-| v2.8 | Publicação no projeto `kinsey-capital-ma` |
+| v2.8 | Publicação no projeto `kinseytec-ma` |
 
 ## 11. Pontos para decidir com a Kinsey
 

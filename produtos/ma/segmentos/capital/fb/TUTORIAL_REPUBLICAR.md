@@ -25,7 +25,7 @@ Camadas de proteção (ligadas pelo script do passo 4, uma única vez):
 No próprio sistema, nenhuma rotina automática apaga dados: excluir só acontece por ação de um usuário, com confirmação.
 
 ## Republicar agora (passo a passo)
-1. Entre em **console.cloud.google.com** com a conta da Kinsey e escolha o projeto **kinsey-capital-ma** no topo.
+1. Entre em **console.cloud.google.com** com a conta da Kinsey e escolha o projeto **kinseytec-ma** no topo.
 2. Clique no ícone **>_** (*Ativar o Cloud Shell*), no canto superior direito. Abre um terminal embaixo.
 3. No terminal, clique em **⋮ → Fazer upload** e envie o **KinseyTec_MA_Firebase.zip**.
 4. Copie e cole os 4 comandos, um de cada vez, apertando Enter depois de cada um:
@@ -40,17 +40,17 @@ npx -y firebase-tools@13 login --no-localhost
 
 **Backup antes de publicar** (liga as proteções na primeira vez e exporta o banco; leva 1 a 3 minutos):
 ```bash
-bash backup_antes_de_publicar.sh kinsey-capital-ma
+bash backup_antes_de_publicar.sh kinseytec-ma
 ```
 
 **Publicar o sistema (telas e regras de acesso)**: é o que coloca a versão nova no ar, mesmo se as funções do servidor derem erro:
 ```bash
-npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only hosting,firestore,storage
+npx -y firebase-tools@13 deploy --project kinseytec-ma --only hosting,firestore,storage
 ```
 
 **Publicar as funções do servidor** (leitura de documentos, convites, cotações):
 ```bash
-npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only functions
+npx -y firebase-tools@13 deploy --project kinseytec-ma --only functions
 ```
 
 5. Pronto quando cada comando terminar com **Deploy complete!**. Atualize a página do sistema; no celular, feche e abra o aplicativo. Para conferir: em **https://kinseytec-ma.web.app** a barra de baixo mostra a aba **ESG** depois de Impairment.
@@ -69,7 +69,7 @@ Esta versão corrige o problema de os documentos não serem reconhecidos nem ana
 **Recomendado (resolve a leitura mesmo se a função falhar):** liberar o download direto do Storage para o endereço do sistema. O passo a passo completo está no tutorial "Resolver a leitura automática dos documentos". No mesmo Cloud Shell, rode:
 
 ```bash
-echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebaseapp.com","https://kinsey-capital-ma.web.app","https://kinsey-capital-ma.firebaseapp.com"],"method":["GET"],"maxAgeSeconds":3600}]' > cors.json && gcloud storage buckets update gs://$(gcloud storage buckets list --project kinsey-capital-ma --format="value(name)" | grep -E "firebasestorage.app|appspot.com" | head -1) --cors-file=cors.json
+echo '[{"origin":["https://kinseytec-ma.web.app","https://kinseytec-ma.firebaseapp.com","https://kinseytec-ma.web.app","https://kinseytec-ma.firebaseapp.com"],"method":["GET"],"maxAgeSeconds":3600}]' > cors.json && gcloud storage buckets update gs://$(gcloud storage buckets list --project kinseytec-ma --format="value(name)" | grep -E "firebasestorage.app|appspot.com" | head -1) --cors-file=cors.json
 ```
 (Se o sistema for acessado por outro domínio, me avise para incluir. Com este passo a leitura funciona mesmo se a função do servidor falhar.)
 
@@ -131,7 +131,7 @@ Todo arquivo importado fica no Storage do Firebase da Kinsey, separado por clien
    - **Abrir no Gmail**: o mesmo, pelo Gmail no navegador.
    - **Enviar por WhatsApp**: abre a conversa com a mensagem pronta.
 3. O link de senha vale por **1 hora**. Se expirar, a pessoa usa **"Esqueci a senha"** na tela de entrada, ou você toca em **Reenviar** na lista de usuários.
-4. O botão **E-mail automático do Firebase** continua disponível como alternativa (sai de noreply@kinsey-capital-ma.firebaseapp.com).
+4. O botão **E-mail automático do Firebase** continua disponível como alternativa (sai de noreply@kinseytec-ma.firebaseapp.com).
 
 No console do Firebase, confira só uma vez: **Authentication › Sign-in method › E-mail/senha** ativado e **Domínios autorizados** com kinseytec-ma.web.app. O link de senha depende da função **convidar** publicada (a publicação automática cuida disso); sem ela, a mensagem leva o endereço do sistema e o passo "Primeiro acesso".
 
@@ -142,7 +142,7 @@ No console do Firebase, confira só uma vez: **Authentication › Sign-in method
 - **Erro só nas funções:** rode o comando abaixo para publicar o restante e me envie a mensagem de erro (nesta versão a função lerArquivo é necessária para analisar os documentos).
 
 ```bash
-npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only hosting,firestore,storage
+npx -y firebase-tools@13 deploy --project kinseytec-ma --only hosting,firestore,storage
 ```
 
 ## Conferência (2 minutos)
@@ -165,7 +165,7 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only hosting,fires
 ## Publicação automática (configurar uma única vez, cerca de 10 minutos)
 O passo a passo completo, com botões de copiar e os links, está no **Manual de publicação automática** (PDF no pacote e link enviado na conversa).
 
-1. **Terminal do Google Cloud:** abra shell.cloud.google.com no projeto kinsey-capital-ma (conta proprietária), copie o bloco do manual e cole no terminal. No final ele mostra dois valores.
+1. **Terminal do Google Cloud:** abra shell.cloud.google.com no projeto kinseytec-ma (conta proprietária), copie o bloco do manual e cole no terminal. No final ele mostra dois valores.
 2. **GitHub:** em Settings › Secrets and variables › Actions › Variables, crie **GCP_WIF_PROVIDER** e **GCP_SERVICE_ACCOUNT** com os dois valores.
 3. **Avise na conversa** ("configurado"): a primeira publicação é disparada e conferida.
 
@@ -183,6 +183,6 @@ O passo a passo completo, com botões de copiar e os links, está no **Manual de
 
 A publicação troca só as telas e as funções. Empresas, contas, balancetes, listas e documentos ficam no banco e no Storage e não são apagados.
 
-Se o resumo mostrar o aviso "acesso público bloqueado (política da organização)", o administrador do Google Cloud ou Workspace libera a exceção só para o projeto kinsey-capital-ma (IAM e administrador › Políticas da organização › "Compartilhamento restrito de domínio").
+Se o resumo mostrar o aviso "acesso público bloqueado (política da organização)", o administrador do Google Cloud ou Workspace libera a exceção só para o projeto kinseytec-ma (IAM e administrador › Políticas da organização › "Compartilhamento restrito de domínio").
 
 Enquanto isso não for feito, continue republicando pelo passo a passo acima.

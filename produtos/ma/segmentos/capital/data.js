@@ -251,5 +251,5 @@ const SEG_SIM = {Alimentos:["Agro","Varejo"], Agro:["Alimentos"], Tecnologia:["S
 
 /* Equipe de M&A da Kinsey: responsáveis pelos OKs da diligência, do valuation e do jurídico */
 /* versão publicada: base única da Kinsey (espaço criado no primeiro acesso do administrador) */
-window.KT_CLIENTE_PADRAO = {id:"kinsey-capital-ma", nome:"Kinsey Capital · M&A", local:"São Paulo/SP"};
+window.KT_CLIENTE_PADRAO = {id:"kinseytec-ma", nome:"Kinsey Capital · M&A", local:"São Paulo/SP"};
 const EQUIPE_KINSEY = [["Samuel Lima","Sócio de M&A e finanças"],["Newton KA Oliveira","Sócio de M&A e de auditoria de diligências"],["Juçara Haverot","Sócia de M&A, auditoria e diligências"],["Monica Flissak","Diretora de novos negócios e captação"],["Camilla Pazzini","Advogada · diligência jurídica"],["Giovana","SDR · pré-vendas"],["Andressa","SDR · pré-vendas"]];

@@ -9,7 +9,7 @@
 # Nada aqui apaga dados. Se um passo já estiver ligado, o script só avisa e segue.
 set -u
 PROJ="${1:-$(sed -n 's/.*"default": *"\([^"]*\)".*/\1/p' .firebaserc 2>/dev/null)}"
-[ -z "$PROJ" ] && { echo "Informe o projeto: bash backup_antes_de_publicar.sh kinsey-capital-ma"; exit 1; }
+[ -z "$PROJ" ] && { echo "Informe o projeto: bash backup_antes_de_publicar.sh kinseytec-ma"; exit 1; }
 echo "Projeto: $PROJ"
 gcloud config set project "$PROJ" >/dev/null 2>&1
 

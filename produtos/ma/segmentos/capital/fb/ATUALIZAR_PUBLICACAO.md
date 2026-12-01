@@ -5,7 +5,7 @@ O sistema já está publicado. Esta atualização **substitui** a versão no ar 
 Arquivo para enviar: **KinseyTec_MA_Firebase.zip** (versão 2.94).
 
 ## Passo a passo
-1. Entre em **console.cloud.google.com** com a conta da Kinsey e escolha o projeto **kinsey-capital-ma** no topo da página.
+1. Entre em **console.cloud.google.com** com a conta da Kinsey e escolha o projeto **kinseytec-ma** no topo da página.
 2. Clique no ícone **>_** (*Ativar o Cloud Shell*), no canto superior direito. Um terminal abre embaixo.
 3. No terminal, clique em **⋮ → Fazer upload** e envie o arquivo **KinseyTec_MA_Firebase.zip**.
 4. Copie e cole os 3 comandos abaixo, um de cada vez, apertando Enter depois de cada um:
@@ -19,7 +19,7 @@ npx -y firebase-tools@13 login --no-localhost
 (Se aparecer um link, abra, entre com a conta da Kinsey, copie o código e cole no terminal. Se disser que já está logado, siga em frente.)
 
 ```bash
-npx -y firebase-tools@13 deploy --project kinsey-capital-ma
+npx -y firebase-tools@13 deploy --project kinseytec-ma
 ```
 
 5. Pronto quando aparecer **Deploy complete!** e **Hosting URL**. Abra o sistema e atualize a página (no celular, feche e abra o aplicativo).
@@ -30,9 +30,9 @@ npx -y firebase-tools@13 deploy --project kinsey-capital-ma
 - **Erro só nas funções:** publique o restante com o comando abaixo e me envie a mensagem de erro.
 
 ```bash
-npx -y firebase-tools@13 deploy --project kinsey-capital-ma --only hosting,firestore,storage
+npx -y firebase-tools@13 deploy --project kinseytec-ma --only hosting,firestore,storage
 ```
-- **ID do projeto com final** (ex.: `kinsey-capital-ma-a1b2c`): troque no último comando o `kinsey-capital-ma` pelo ID que aparece em ⚙ Configurações do projeto.
+- **ID do projeto com final** (ex.: `kinseytec-ma-a1b2c`): troque no último comando o `kinseytec-ma` pelo ID que aparece em ⚙ Configurações do projeto.
 
 ## Conferência rápida (2 minutos)
 - Entre no sistema: o menu termina em **Apresentação** e o topo mostra a faixa de cotações (dólar, Selic, Ibovespa).
@@ -45,7 +45,7 @@ Configurada uma vez, cada nova versão é publicada sozinha, com a sua aprovaç�
 1. No mesmo Cloud Shell, envie e rode o arquivo **configurar_publicacao_automatica.sh** (vai junto com este guia):
 
 ```bash
-bash configurar_publicacao_automatica.sh kinsey-capital-ma Kinseytec/Kinseytec
+bash configurar_publicacao_automatica.sh kinseytec-ma Kinseytec/Kinseytec
 ```
 2. O comando mostra no final dois valores. No GitHub do repositório **Kinseytec/Kinseytec**: **Settings → Secrets and variables → Actions → aba Variables → New repository variable**, crie **GCP_WIF_PROVIDER** e **GCP_SERVICE_ACCOUNT** com esses valores.
 3. (Desde a versão 3.24 não é preciso criar o ambiente "producao": cada versão enviada ao repositório é publicada sozinha. Veja TUTORIAL_REPUBLICAR.md.)
