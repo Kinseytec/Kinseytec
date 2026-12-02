@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.46 — 2026-12-02 · Laudo de ativos, controle individual de bens e workbook de avaliação
+- Avaliação de ativos ganha a aba "Laudo e workbooks": importação do laudo de avaliação e do controle individual de bens (CIB), cada um com a sua data-base obrigatória.
+- O sistema liga os bens dos dois (plaqueta ou descrição), aproveita as informações dos dois e aponta red flags: datas-base diferentes, vida útil, taxa de depreciação e vida remanescente divergentes, mais ou menos-valia relevante, valor de mercado acima do valor de reposição, valor contábil diferente, bens do laudo fora do CIB e bens do CIB sem laudo, e CIB × balancete (custo e depreciação).
+- Para o PPA: valor justo de cada bem pelo valor do consultor, senão cotações de mercado, senão laudo; mais e menos-valia; valor realizável líquido (descontadas as despesas de venda) e valor residual; links de pesquisa de mercado de preços para os bens da amostra.
+- Workbook de avaliação de ativos em Excel com fórmulas (Resumo, Bens, Premissas e Red flags, em R$ mil) para o consultor revisar; workbooks já analisados podem ser importados de volta e o valor do consultor passa a valer no PPA.
+- Planilhas: COUNTIF com curingas e células vazias contadas como zero no cálculo gravado (conferido com o LibreOffice: 62 fórmulas do workbook de ativos, 364 do valuation e 539 do PPA, sem diferenças).
+
 ## v3.45 — 2026-12-02 · Planilhas do Excel abrem completas em qualquer lugar
 - As fórmulas das planilhas (valuation, PPA, avaliação de ativos, impairment) saíam sem o resultado gravado: só o Excel do computador recalculava, e no iPhone, no WhatsApp e no Google Drive as abas de WACC, histórico (balanços e DRE), DRE projetada, FCD e resumo apareciam vazias. Agora o sistema calcula cada fórmula e grava o resultado junto (as fórmulas continuam editáveis).
 - Conferido célula a célula com o recálculo do LibreOffice: valuation (364 fórmulas) e PPA (539) sem nenhuma diferença; Monte Carlo com números aleatórios recalculados ao abrir no Excel.

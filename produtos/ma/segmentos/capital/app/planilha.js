@@ -32,7 +32,7 @@
     function valor(a, r, c){ const x = bruto(a, r, c); if (x == null) return null; if (typeof x !== "object") return x;
       if (x.f != null){ const v = celula(a, r, c, x); if (v instanceof XE) throw v; return v; } return x.v ?? null; }
     function celula(a, r, c, x){ const k = (a._n || a.nome) + "!" + r + "," + c; if (memo.has(k)) return memo.get(k); if (emCurso.has(k)) return 0;
-      emCurso.add(k); let v; try{ v = avaliar(String(x.f).replace(/^=/, ""), a); if (v && v.rg) v = v.rg[0]?.[0] ?? 0; }catch(e){ v = e instanceof XE ? e : new XE("#VALUE!"); } emCurso.delete(k); memo.set(k, v); return v; }
+      emCurso.add(k); let v; try{ v = avaliar(String(x.f).replace(/^=/, ""), a); if (v && v.rg) v = v.rg[0]?.[0] ?? 0; if (v == null) v = 0; /* referência a célula vazia vale 0, como no Excel */ }catch(e){ v = e instanceof XE ? e : new XE("#VALUE!"); } emCurso.delete(k); memo.set(k, v); return v; }
     /* ---- análise da fórmula ---- */
     function tokens(f){
       const T = [], re = /\s*(?:("(?:[^"]|"")*")|((?:'(?:[^']|'')+'|[A-Za-zÀ-ÿ_][\wÀ-ÿ.]*)!\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)|(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)(?![\w(])|([A-Za-z][A-Za-z0-9.]*)\(|(TRUE|FALSE)(?![\w(])|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|(<=|>=|<>|[-+*\/^&=<>%(),;]))/gy;
@@ -55,6 +55,8 @@
     const lista = args => { const out = []; args.forEach(x => { if (x && x.rg) x.rg.flat().forEach(v => { if (typeof v === "number" && isFinite(v)) out.push(v); }); else if (x != null && x !== "") out.push(num(x)); }); return out; };
     const pct = (A, p) => { const a = A.slice().sort((x, y) => x - y); if (!a.length) throw new XE("#NUM!"); const i = (a.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); };
     const criterio = c => { const s = txt(c), m = s.match(/^(<=|>=|<>|=|<|>)?(.*)$/), op = m[1] || "=", alvo = m[2], n = Number(alvo), ehN = alvo !== "" && isFinite(n);
+      if (!ehN && /[*?]/.test(alvo) && (op === "=" || op === "<>")){ const re = new RegExp("^" + alvo.toLowerCase().replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".") + "$", "s");
+        return v => { const ok = typeof v === "string" && re.test(v.toLowerCase()); return op === "=" ? ok : !ok; }; }
       return v => { const x = ehN && typeof v === "number" ? v : txt(v).toLowerCase(), y = ehN && typeof v === "number" ? n : alvo.toLowerCase();
         return op === "=" ? x == y : op === "<>" ? x != y : op === "<" ? x < y : op === ">" ? x > y : op === "<=" ? x <= y : x >= y; }; };
     const plano = x => x && x.rg ? x.rg.flat() : [x];

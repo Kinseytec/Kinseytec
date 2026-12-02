@@ -71,11 +71,14 @@ if (window.KT_DD) (() => {
     const C = cfg(s), G = grupoRef(a.grupo), av = [], cot = (a.cot || []).map(q => ({...q, brl:cotBRL(s, q)}));
     const novos = cot.filter(q => q.brl > 0 && q.tipo !== "usado"), usados = cot.filter(q => q.brl > 0 && q.tipo === "usado");
     const vrn = n(a.vrnManual) > 0 ? n(a.vrnManual) : novos.length ? novos.reduce((t, q) => t + q.brl, 0) / novos.length : null;
-    const vT = n(a.vidaTotal) || n(a.vidaUtil) || G.vida, vR = a.vidaRem != null && a.vidaRem !== "" ? n(a.vidaRem) : null, nota = +a.nota || null;
+    const vT = n(a.vidaTotal) || n(a.laudo?.vidaTotal) || n(a.vidaUtil) || G.vida, vR = a.vidaRem != null && a.vidaRem !== "" ? n(a.vidaRem) : (n(a.wb?.vidaRem) ?? n(a.laudo?.vidaRem) ?? null), nota = +a.nota || null;
+    const wbv = n(a.wb?.vj), lv = n(a.laudo?.vj); /* valor do consultor (workbook analisado) e do laudo de avaliação */
     if (a.amostra){ if (cot.length < 3) av.push(`${3 - cot.length} cotação(ões) a obter (mínimo 3)`); if (cot.some(q => q.moeda !== "BRL" && !ptaxDe(s, q.moeda))) av.push("informar a PTAX da moeda estrangeira");
       if (!nota) av.push("nota de 1 a 5 da inspeção"); if (vR == null) av.push("vida útil remanescente"); }
     if (a.situacao === "Não localizado" || a.situacao === "Descartar") return {vrn, vj:0, k:1, metodo:"baixa (não localizado ou descarte)", mv:-n(a.vlContabil), av, cot, vT, vR};
-    if (!vrn && !usados.length) return {vrn:null, vj:null, mv:null, av, cot, vT, vR};
+    if (wbv > 0) return {vrn, vj:wbv, k:null, metodo:`valor justo do consultor (workbook ${a.wb.arquivo || ""})`.trim(), mv:wbv - n(a.vlContabil), av:av.filter(x => !/cota/.test(x)), cot, vT, vR, deprNova:vR > 0 ? wbv / vR : null};
+    if (!vrn && !usados.length){ if (lv > 0) return {vrn:n(a.laudo.vrn), vj:lv, k:null, metodo:`laudo de avaliação${a.laudo.dataBase ? " (data-base " + dBR(a.laudo.dataBase) + ")" : ""}`, mv:lv - n(a.vlContabil), av:av.filter(x => !/cota/.test(x)), cot, vT, vR, deprNova:vR > 0 ? lv / vR : null};
+      return {vrn:null, vj:null, mv:null, av, cot, vT, vR}; }
     let vj, k = null, metodo;
     if (usados.length && !vrn){ vj = usados.reduce((t, q) => t + q.brl, 0) / usados.length; metodo = "comparativo direto (bens usados semelhantes)"; }
     else if (C.metodo === "kinsey"){ const f = vR != null && vT && vT - vR < 1 ? 1 : FK[nota || 2]; vj = vrn * f; k = 1 - f; metodo = `fator Kinsey por estado (${Math.round(f * 100)}%)`; }
