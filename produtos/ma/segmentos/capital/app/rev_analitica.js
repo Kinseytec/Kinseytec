@@ -64,7 +64,8 @@ if (window.KT_DD) (() => {
     const H = v => ({v, s:"h"}), T = v => ({v, s:"t"}), nome = s.mandato?.codinome || s.nome;
     const marca = (x, tipo, cel) => { const L = A.filter(a => a.conta === x.cod && a.desc === x.desc && a.tipo === tipo && a.celula === cel); return L.some(a => a.nivel === "alto") ? "r" : L.length ? "y" : null; };
     const nat = x => A.some(a => a.conta === x.cod && a.desc === x.desc && a.tipo === "natureza");
-    const legenda = ["Legenda: amarelo = revisar com documentos; vermelho = alto risco de ajuste de EBITDA. Valores em R$, contas de receita positivas e de despesa positivas (natureza)."];
+    const legenda = ["Legenda: amarelo = revisar com documentos; vermelho = alto risco de ajuste de EBITDA. Valores em R$ mil (milhares de reais), contas de receita positivas e de despesa positivas (natureza)."];
+    const mil = v => v == null || v === "" || !isFinite(v) ? "" : Math.round(v / 100) / 10;
     const out = [];
     const L = X.contas.slice().sort((a, b) => a.cod.localeCompare(b.cod, "pt", {numeric:true}) || a.desc.localeCompare(b.desc, "pt"));
     if (X.anos.length){
@@ -72,17 +73,17 @@ if (window.KT_DD) (() => {
         [H("Conta"), H("Descrição"), H("Grupo"), H("EBITDA"), ...X.anos.map(a => H(a)), H("Var. último"), H("Alerta")],
         ...L.filter(x => X.anos.some(a => x.anual[a])).map(x => { const u = x.anual[X.anos[X.anos.length - 1]] ?? 0, p = x.anual[X.anos[X.anos.length - 2]], v = X.anos.length > 1 && Math.abs(p || 0) > 1 ? (u - p) / Math.abs(p) : null;
           const al = A.filter(a => a.conta === x.cod && a.desc === x.desc && a.tipo !== "mensal"), st = al.some(a => a.nivel === "alto") ? "r" : al.length ? "y" : null;
-          return [x.cod, nat(x) ? {v:x.desc, s:st === "r" ? "rt" : "yt"} : x.desc, G[x.g]?.[0] || x.g, x.ebitda ? "sim" : "", ...X.anos.map(a => { const m = marca(x, "anual", a); const n = Math.round(x.anual[a] || 0); return m ? {v:n, s:m} : n; }), v == null ? "" : {v, s:st ? st + "p" : "p"}, al.length ? {v:al.map(a => a.motivo).join("; "), s:st + "t"} : ""]; })]});
+          return [x.cod, nat(x) ? {v:x.desc, s:st === "r" ? "rt" : "yt"} : x.desc, G[x.g]?.[0] || x.g, x.ebitda ? "sim" : "", ...X.anos.map(a => { const m = marca(x, "anual", a); const n = mil(x.anual[a] || 0); return m ? {v:n, s:m} : n; }), v == null ? "" : {v, s:st ? st + "p" : "p"}, al.length ? {v:al.map(a => a.motivo).join("; "), s:st + "t"} : ""]; })]});
     }
     if (X.fat.length){
       out.push({nome:"Revisão analítica mensal", larguras:[16, 50, 26, 9, ...X.fat.map(() => 13), 14, 44], congela:[4, 2], linhas:[[T(`Revisão analítica · ${X.anoM} por período · ${nome}`)], legenda, [`Movimento de cada período calculado pelos balancetes acumulados de ${X.anoM}. Média: média mensal da conta no ano.`], [],
         [H("Conta"), H("Descrição"), H("Grupo"), H("EBITDA"), ...X.fat.map(f => H(f.rot)), H("Média mensal"), H("Alerta")],
         ...L.filter(x => x.mens.some(v => v)).map(x => { const al = A.filter(a => a.conta === x.cod && a.desc === x.desc && a.tipo === "mensal"), st = al.some(a => a.nivel === "alto") ? "r" : al.length ? "y" : null;
-          return [x.cod, x.desc, G[x.g]?.[0] || x.g, x.ebitda ? "sim" : "", ...x.mens.map((v, i) => { const m = marca(x, "mensal", i); const n = v == null ? "" : Math.round(v); return m && n !== "" ? {v:n, s:m} : n; }), Math.round(med(x.porMes.filter(v => v != null))), al.length ? {v:al.map(a => `${a.periodo}: ${a.motivo}`).join("; "), s:st + "t"} : ""]; })]});
+          return [x.cod, x.desc, G[x.g]?.[0] || x.g, x.ebitda ? "sim" : "", ...x.mens.map((v, i) => { const m = marca(x, "mensal", i); const n = v == null ? "" : mil(v); return m && n !== "" ? {v:n, s:m} : n; }), mil(med(x.porMes.filter(v => v != null))), al.length ? {v:al.map(a => `${a.periodo}: ${a.motivo}`).join("; "), s:st + "t"} : ""]; })]});
     }
     out.push({nome:"Alertas para o consultor", larguras:[9, 16, 44, 14, 15, 15, 10, 54, 50, 40, 16], congela:[0, 4], linhas:[[T(`Alertas da revisão analítica · ${nome}`)], ["Cada linha pede a análise do consultor: confira os documentos, escreva a conclusão e, se for o caso, o ajuste de EBITDA proposto (leve para a aba Ajustes)."], [],
-      [H("Nível"), H("Conta"), H("Descrição"), H("Período"), H("Valor"), H("Referência"), H("Variação"), H("Motivo"), H("Documentos a solicitar"), H("Conclusão do consultor"), H("Ajuste proposto (R$)")],
-      ...A.map(a => { const st = a.nivel === "alto" ? "r" : "y"; return [{v:a.nivel === "alto" ? "Alto" : "Médio", s:st + "t"}, a.conta, a.desc, a.periodo, {v:Math.round(a.valor || 0), s:st}, a.ref == null ? "" : Math.round(a.ref), a.var == null ? "" : {v:a.var, s:"p"}, a.motivo, a.docs, "", ""]; })]});
+      [H("Nível"), H("Conta"), H("Descrição"), H("Período"), H("Valor (R$ mil)"), H("Referência (R$ mil)"), H("Variação"), H("Motivo"), H("Documentos a solicitar"), H("Conclusão do consultor"), H("Ajuste proposto (R$ mil)")],
+      ...A.map(a => { const st = a.nivel === "alto" ? "r" : "y"; return [{v:a.nivel === "alto" ? "Alto" : "Médio", s:st + "t"}, a.conta, a.desc, a.periodo, {v:mil(a.valor || 0), s:st}, a.ref == null ? "" : mil(a.ref), a.var == null ? "" : {v:a.var, s:"p"}, a.motivo, a.docs, "", ""]; })]});
     return out;
   }
 

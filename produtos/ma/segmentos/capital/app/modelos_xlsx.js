@@ -49,9 +49,11 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     const f = Folha("Premissas"); cab(f, "Premissas", s); f.add([]);
     const rf = s.receita || {}, pj = s.projeto || {};
     f.add([H("Cadastro"), H("")]);
-    [["Cliente (contratante)", pj.cliente || s.mandato?.cliente || ""], ["Empresa avaliada", rf.razao || s.nome], ["Nome-código", s.mandato?.codinome || ""], ["CNPJ", s.doc || ""], ["Atividade (CNAE)", `${rf.cnae || ""} ${rf.cnaeDesc || ""}`.trim()],
+    const socioP = pj.socio || pj.socioMandato || s.mandato?.socio || s.mandato?.responsavel || "a definir (Cadastro do projeto)";
+    const clienteP = pj.cliente || s.mandato?.cliente || s.mandato?.contratante || (s.lado === "compra" ? (s.investidores || []).map(id => supById(id)?.nome).filter(Boolean).join(", ") || "investidor (lado comprador)" : `${rf.razao || s.nome} · sócios vendedores`);
+    [["Cliente (contratante)", clienteP], ["Empresa avaliada", rf.razao || s.nome], ["Nome-código", s.mandato?.codinome || ""], ["CNPJ", s.doc || ""], ["Atividade (CNAE)", `${rf.cnae || ""} ${rf.cnaeDesc || ""}`.trim() || s.cnae || "consultar o cartão CNPJ"],
       ...(window.KT_CNPJ?.ficha ? KT_CNPJ.ficha(s).filter(([k]) => ["Endereço", "Natureza jurídica", "Sócios", "Administração", "Capital social", "Fonte do cadastro"].includes(k)) : []),
-      ["Segmento", s.perfil?.segmento || s.segmento || ""], ["Data-base", s.perfil?.dataBase || d.X.bp.b?.dataBase || ""], ["Moeda", "Reais correntes"], ["Sócio responsável", pj.socio || ""], ["Emitido pelo sistema em", new Date().toLocaleDateString("pt-BR")]].forEach(([k, v]) => f.add([k, IT(v)]));
+      ["Segmento", s.perfil?.segmento || s.segmento || ""], ["Data-base", s.perfil?.dataBase || d.X.bp.b?.dataBase || ""], ["Moeda", "Reais correntes"], ["Sócio responsável", socioP], ["Emitido pelo sistema em", new Date().toLocaleDateString("pt-BR")]].forEach(([k, v]) => f.add([k, IT(v)]));
     f.add(["Regime tributário", IT(d.regime)], "regime"); f.add(["Cenário de crescimento usado", IT("Moderado")], "cen");
     f.add([]); f.add([H("Premissas macroeconômicas"), H("Base"), ...d.anos.map(y => HP(`${y}E`))], "hmac");
     f.add(["Inflação (IPCA)", "", ...d.ipca.map(IP)], "ipca");
@@ -264,14 +266,14 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     const f = Folha("Premissas PPA", [58, 18, 50]); cab(f, "Premissas do PPA (CPC 15 / IFRS 3)", s); f.add([]); const v = (k, def) => q[k] != null && q[k] !== "" && !isNaN(q[k]) ? +q[k] : def;
     f.add([H("Consideração transferida"), H("Valor"), H("Observação")]);
     f.add(["Data de aquisição", IT(q.data || s.perfil?.dataBase || "")]);
-    f.add(["Pagamento à vista (R$)", I(z.avista), z.fonte], "avista"); f.add(["Parcelas diferidas (R$)", I(v("diferido", 0) * 1e6)], "dif"); f.add(["Prazo das parcelas diferidas (anos)", I(v("prazoDif", 0))], "ndif");
+    f.add([`Pagamento à vista (${UN()})`, M(z.avista), z.fonte], "avista"); f.add([`Parcelas diferidas (${UN()})`, M(v("diferido", 0) * 1e6)], "dif"); f.add(["Prazo das parcelas diferidas (anos)", I(v("prazoDif", 0))], "ndif");
     f.add(["Participação adquirida", IP(z.pct)], "pct"); f.add(["Método do valor justo do earn-out (Cenários ou Monte Carlo)", IT("Cenários")], "metEo");
     f.add([]); f.add([H("Taxas e tributos"), H("Valor"), H("")]);
     f.add(["Alíquota IRPJ + CSLL", IP(v("ir", 34) / 100)], "t"); f.add(["Prêmio de risco dos intangíveis sobre o WACC", IP(v("taxaAdic", 1) / 100)], "prem");
     f.add(["Aplicar benefício fiscal da amortização (TAB): 1 = sim, 0 = não", I(q.tab === false ? 0 : 1)], "tab");
     f.add([]); f.add([H("Ativos identificáveis"), H("Valor"), H("")]);
-    f.add(["Mais-valia do imobilizado (laudo de ativos fixos)", I(v("imob", 0) * 1e6)], "imob"); f.add(["Mais-valia dos estoques", I(v("estoques", 0) * 1e6)], "est");
-    f.add(["Folha anual de pessoal (força de trabalho)", I(z.wf ? (q.folha != null ? q.folha * 1e6 : Math.max(0, ((d.G.pessoal || 0) + (d.G.prolabore || 0)) * d.f)) : 0)], "folha");
+    f.add(["Mais-valia do imobilizado (laudo de ativos fixos)", M(v("imob", 0) * 1e6)], "imob"); f.add(["Mais-valia dos estoques", M(v("estoques", 0) * 1e6)], "est");
+    f.add(["Folha anual de pessoal (força de trabalho)", M(z.wf ? (q.folha != null ? q.folha * 1e6 : Math.max(0, ((d.G.pessoal || 0) + (d.G.prolabore || 0)) * d.f)) : 0)], "folha");
     f.add(["Custo de recrutamento (% da folha)", IP(v("recrut", 3) / 100)], "rec"); f.add(["Custo de treinamento (% da folha)", IP(v("trein", 1.5) / 100)], "trein");
     f.add(["Produtividade média na contratação", IP(v("prod", 80) / 100)], "prod"); f.add(["Meses até a produtividade total", I(v("mesesProd", 5))], "mprod");
     f.add(["Royalty da marca (% da receita líquida)", IP(v("royalty", .5) / 100)], "roy"); f.add(["Vida útil da marca (anos; 0 = indefinida)", I(v("vidaM", 0))], "vidaM");
@@ -279,10 +281,11 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add(["Perda anual de clientes (churn)", IP(v("churn", 10) / 100), q.churnCalc ? `base de clientes ${q.churnCalc.anos || ""}` : "estimativa"], "churn"); f.add(["Vida útil da carteira para o TAB (anos)", I(z.vidaC || 10)], "vidaC");
     f.add(["Não concorrência · probabilidade de competição", IP(v("probNc", 10) / 100)], "pnc"); f.add(["Não concorrência · receita exposta", IP(v("expNc", 30) / 100)], "enc"); f.add(["Não concorrência · prazo (anos)", I(v("prazoNc", 5))], "nnc");
     f.add([]); f.add([H("Patrimônio líquido da adquirida"), H("Valor"), H("")]);
-    f.add(["Patrimônio líquido contábil na data-base", I(z.plContabil)], "pl"); f.add(["Ajustes de due diligence no PL", I(z.ajDD)], "ajdd");
+    f.add(["Patrimônio líquido contábil na data-base", M(z.plContabil)], "pl"); f.add(["Ajustes de due diligence no PL", M(z.ajDD)], "ajdd");
     f.congela = [3, 0]; return f;
   }
-  async function ppaXlsx(s){
+  async function ppaXlsx(s){ MI = true; try{ return await ppaXlsx0(s); } finally { MI = false; } } /* PPA em R$ mi, como o valuation */
+  async function ppaXlsx0(s){
     const z = KT_POS.ppa(s); if (!z) throw new Error("PPA sem valuation.");
     const d = dados(s), q = s.pos?.ppa || {}, Pm = fPremissas(s, d), Wc = fWacc(s, d, Pm), Dr = fDre(s, d, Pm), Gi = fGiro(s, d, Pm, Dr), Pp = fPpaPrem(s, d, z, q);
     const p = k => Pp.x(k, "B", 1), w = Wc.x("wacc", "B", 1), rI = `(${w}+${p("prem")})`, t = p("t"), rl0 = `${Q(Dr.nome)}!$B$${Dr.r("rl")}`, mg = Pm.x("mgN", "B", 1), inf = Pm.x("ipca", YC(N - 1), 1), g = Pm.x("gnom", "B", 1);
@@ -292,7 +295,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     const Ca = Folha("CAC", [54, 16, 50]); cab(Ca, "Encargos dos ativos contributivos (CAC)", s); Ca.add([]); Ca.add([H("Ativo contributivo"), H("Valor"), H("Base")]);
     Ca.add(["Capital de giro líquido (valor justo)", F(`${Q(Gi.nome)}!B${Gi.r("ncg")}`)], "ncg"); Ca.add(["Taxa de retorno do capital de giro (Kd após IR)", F(Wc.x("kdl", "B", 1), "fp")], "rncg");
     Ca.add(["Encargo do capital de giro (% da receita líquida)", FP(`IFERROR(B${Ca.r("ncg")}/${rl0}*B${Ca.r("rncg")},0)`)], "cncg");
-    Ca.add(["Imobilizado a valor justo", F(`${Math.max(0, (d.G.imobilizado || 0) + (d.G.deprec || 0))}+${p("imob")}`)], "imob"); Ca.add(["Taxa de retorno do imobilizado (Kd)", F(Wc.x("kd", "B", 1), "fp")], "rimob");
+    Ca.add(["Imobilizado a valor justo", F(`${U(Math.max(0, (d.G.imobilizado || 0) + (d.G.deprec || 0)))}+${p("imob")}`)], "imob"); Ca.add(["Taxa de retorno do imobilizado (Kd)", F(Wc.x("kd", "B", 1), "fp")], "rimob");
     Ca.add(["Encargo do imobilizado após IR (% da receita líquida)", FP(`IFERROR(B${Ca.r("imob")}/${rl0}*B${Ca.r("rimob")}*(1-${t}),0)`)], "cimob");
     Ca.add(["Força de trabalho (valor justo)", F(`'Força de trabalho'!B0`)], "wf"); Ca.add(["Taxa de retorno da força de trabalho (WACC)", F(w, "fp")], "rwf");
     Ca.add(["Encargo da força de trabalho (% da receita líquida)", FP(`IFERROR(B${Ca.r("wf")}/${rl0}*B${Ca.r("rwf")},0)`)], "cwf");
@@ -309,7 +312,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     Ca.linhas[Ca.r("wf") - 1][1] = F(Wf.x("vj", "B", 1));
     /* carteira de clientes (MPEEM) */
     const Cc = Folha("Carteira de clientes", [52, 14, ...Array(NY).fill(13)]); cab(Cc, "Carteira de clientes · MPEEM (lucros excedentes)", s); Cc.add([]);
-    Cc.add([HP("R$"), H(""), ...anosH], "h"); const yc = i => YY(i);
+    Cc.add([HP(UN()), H(""), ...anosH], "h"); const yc = i => YY(i);
     Cc.add(["Ano", "", ...Array.from({length:NY}, (_, i) => I(i + 1))], "ano");
     Cc.add(["Sobrevivência da carteira (meio do ano)", "", ...Array.from({length:NY}, (_, i) => FP(`(1-${p("churn")})^(${yc(i)}${Cc.r("ano")}-0.5)`))], "sv");
     Cc.add(["Receita líquida da carteira atual", "", ...Array.from({length:NY}, (_, i) => F(`${rl0}*(1+${inf})^${yc(i)}${Cc.r("ano")}*${yc(i)}${Cc.r("sv")}`))], "rec");
@@ -325,7 +328,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     Cc.congela = [4, 2];
     /* marca e tecnologia (relief-from-royalty) */
     const rfr = (nome, roy, vida, decai) => { const f = Folha(nome, [52, 14, ...Array(10).fill(13)]); cab(f, `${nome} · relief-from-royalty`, s); f.add([]);
-      f.add([HP("R$"), H(""), ...Array.from({length:10}, (_, i) => HP(`Ano ${i + 1}`))], "h"); const c = i => colL(2 + i);
+      f.add([HP(UN()), H(""), ...Array.from({length:10}, (_, i) => HP(`Ano ${i + 1}`))], "h"); const c = i => colL(2 + i);
       f.add(["Ano", "", ...Array.from({length:10}, (_, i) => I(i + 1))], "ano");
       f.add(["Receita líquida", "", ...Array.from({length:10}, (_, i) => F(decai ? `IF(${c(i)}${f.r("ano")}<=${vida},${rl0}*(1+${g})^${c(i)}${f.r("ano")}*(1-(${c(i)}${f.r("ano")}-1)/MAX(1,${vida})),0)` : `${rl0}*(1+${g})^${c(i)}${f.r("ano")}`))], "rec");
       f.add(["Royalty evitado após o IR", "", ...Array.from({length:10}, (_, i) => F(`${c(i)}${f.r("rec")}*${roy}*(1-${t})`))], "fl");
@@ -338,7 +341,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     const Ma = rfr("Marca", p("roy"), p("vidaM"), false), Te = rfr("Tecnologia", p("royT"), p("vidaT"), true);
     /* não concorrência (com e sem) */
     const Nc = Folha("Não concorrência", [52, 14, ...Array(10).fill(13)]); cab(Nc, "Cláusula de não concorrência · com e sem", s); Nc.add([]);
-    Nc.add([HP("R$"), H(""), ...Array.from({length:10}, (_, i) => HP(`Ano ${i + 1}`))], "h"); const nc = i => colL(2 + i);
+    Nc.add([HP(UN()), H(""), ...Array.from({length:10}, (_, i) => HP(`Ano ${i + 1}`))], "h"); const nc = i => colL(2 + i);
     Nc.add(["Ano", "", ...Array.from({length:10}, (_, i) => I(i + 1))], "ano");
     Nc.add(["Perda de lucro evitada após IR", "", ...Array.from({length:10}, (_, i) => F(`IF(${nc(i)}${Nc.r("ano")}<=${p("nnc")},${rl0}*(1+${g})^${nc(i)}${Nc.r("ano")}*${p("enc")}*${mg}*(1-${t})*${p("pnc")},0)`))], "pd");
     Nc.add(["Fator de desconto", "", ...Array.from({length:10}, (_, i) => FD(`1/(1+${rI})^(${nc(i)}${Nc.r("ano")}-0.5)`))], "fd");
@@ -350,15 +353,15 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     Co.add([H("Contingência"), H("Avaliação"), H("Mínimo"), H("Máximo"), H("Qualificado"), H("Probabilidade"), H("Valor justo")], "h");
     const EX = window.KT_EXP ? KT_EXP.lista(s) : [], ano = +String(d.X.perBase || "").slice(0, 4) || new Date().getFullYear(); const c0 = Co.linhas.length + 1;
     EX.forEach(e => { const c = KT_EXP.calc(e, ano), r = Co.linhas.length + 1, pr = e.aval === "provavel" ? 1 : e.aval === "possivel" ? .3 : .05;
-      Co.add([IT(e.titulo), IT(e.aval || ""), I(c.min || 0), I(c.max || 0), I(c.qual || 0), IP(pr), F(`IF(E${r}>0,E${r},(C${r}+D${r})/2*F${r})`)]); });
-    for (let i = 0; i < 3; i++){ const r = Co.linhas.length + 1; Co.add([IT(""), IT(""), I(0), I(0), I(0), IP(0), F(`IF(E${r}>0,E${r},(C${r}+D${r})/2*F${r})`)]); }
+      Co.add([IT(e.titulo), IT(e.aval || ""), M(c.min || 0), M(c.max || 0), M(c.qual || 0), IP(pr), F(`IF(E${r}>0,E${r},(C${r}+D${r})/2*F${r})`)]); });
+    for (let i = 0; i < 3; i++){ const r = Co.linhas.length + 1; Co.add([IT(""), IT(""), M(0), M(0), M(0), IP(0), F(`IF(E${r}>0,E${r},(C${r}+D${r})/2*F${r})`)]); }
     const c1 = Co.linhas.length; Co.add(["Total das contingências a valor justo", "", "", "", "", "", G(`SUM(G${c0}:G${c1})`)], "tot");
     Co.add(["Observação", IT("Valores em R$. Provável: 100%; possível: 30%; remota: 5% (ajuste conforme o parecer jurídico). Quando houver valor qualificado, ele prevalece.")]);
     /* earn-out por cenários */
     const Eo = Folha("Earn-out", [44, 18, 14, 14, 14, 14, 16]); cab(Eo, "Earn-out · cenários ponderados (padrão Kinsey)", s); Eo.add([]);
     const eoMax = (+q.earnout || 0) * 1e6, nEo = Math.max(1, Math.min(5, +q.prazoEo || 3));
     Eo.add([H("Parâmetros"), H("Valor")]);
-    Eo.add(["Parcela anual máxima do earn-out", I(eoMax / nEo)], "pay"); Eo.add(["Gatilho mínimo (% da meta)", IP(.5)], "min"); Eo.add(["Meta (% da meta)", IP(1)], "meta"); Eo.add(["Teto (% da meta)", IP(1.3)], "max");
+    Eo.add(["Parcela anual máxima do earn-out", M(eoMax / nEo)], "pay"); Eo.add(["Gatilho mínimo (% da meta)", IP(.5)], "min"); Eo.add(["Meta (% da meta)", IP(1)], "meta"); Eo.add(["Teto (% da meta)", IP(1.3)], "max");
     Eo.add(["Taxa de desconto (WACC)", F(w, "fp")], "r");
     Eo.add([]); Eo.add([HP("Meta de receita líquida"), H(""), ...Array.from({length:nEo}, (_, i) => HP(`${d.anos[i]}`))], "hm");
     Eo.add(["Meta contratual", "", ...Array.from({length:nEo}, (_, i) => F(`${Q(Dr.nome)}!${YC(i)}${Dr.r("rl")}`))], "mt");
@@ -389,7 +392,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     Mc.linhas[Mc.r("vj") - 1][1] = G(`AVERAGE(${rgv})`); Mc.linhas[Mc.r("p5") - 1][1] = F(`PERCENTILE(${rgv},0.05)`); Mc.linhas[Mc.r("p50") - 1][1] = F(`MEDIAN(${rgv})`); Mc.linhas[Mc.r("p95") - 1][1] = F(`PERCENTILE(${rgv},0.95)`); Mc.linhas[Mc.r("p0") - 1][1] = FP(`COUNTIF(${rgv},0)/1000`);
     Mc.congela = [Mc.r("hs"), 1];
     /* alocação do preço e goodwill */
-    const Pg = Folha("PPA Goodwill", [64, 20, 14, 36]); cab(Pg, "Alocação do preço de compra (PPA) e goodwill", s); Pg.add([]); Pg.add([H("Item"), H("R$"), H("Vida útil"), H("Método")]);
+    const Pg = Folha("PPA Goodwill", [64, 20, 14, 36]); cab(Pg, "Alocação do preço de compra (PPA) e goodwill", s); Pg.add([]); Pg.add([H("Item"), H(UN()), H("Vida útil"), H("Método")]);
     Pg.add(["Patrimônio líquido contábil", F(p("pl"))], "pl"); Pg.add(["(+/-) Ajustes de due diligence", F(p("ajdd"))], "aj");
     Pg.add(["(+) Mais-valia do imobilizado", F(p("imob")), "", "laudo de ativos fixos"], "imob"); Pg.add(["(+) Mais-valia dos estoques", F(p("est"))], "est");
     Pg.add(["(+) Carteira de clientes", F(Cc.x("vj", "B", 1)), F(p("vidaC")), "MPEEM"], "cc"); Pg.add(["(+) Marca", F(Ma.x("vj", "B", 1)), F(p("vidaM")), "relief-from-royalty"], "ma");
@@ -398,15 +401,15 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     Pg.add(["(-) IR diferido sobre as mais-valias", F(`-(SUM(B${Pg.r("imob")}:B${Pg.r("nc")})+B${Pg.r("co")})*${t}`)], "ird");
     Pg.add(["Valor justo dos ativos líquidos identificáveis", G(`SUM(B${Pg.r("pl")}:B${Pg.r("ird")})`)], "vjal");
     Pg.add(["Participação de não controladores", F(`B${Pg.r("vjal")}*(1-${p("pct")})`)], "nci");
-    Pg.add([]); Pg.add([H("Consideração transferida"), H("R$")]);
+    Pg.add([]); Pg.add([H("Consideração transferida"), H(UN())]);
     Pg.add(["Pagamento à vista", F(p("avista"))], "av"); Pg.add(["Parcelas diferidas a valor presente (Kd)", F(`IF(${p("ndif")}>0,${p("dif")}/(1+${Wc.x("kd", "B", 1)})^${p("ndif")},${p("dif")})`)], "vpd");
     Pg.add(["Earn-out a valor justo", F(`IF(${p("metEo")}="Monte Carlo",${Mc.x("vj", "B", 1)},${Eo.x("vj", "B", 1)})`)], "eo");
     Pg.add(["Consideração total", G(`SUM(B${Pg.r("av")}:B${Pg.r("eo")})`)], "cons");
     Pg.add([]); Pg.add(["Goodwill (ágio por expectativa de rentabilidade futura)", G(`MAX(0,B${Pg.r("cons")}+B${Pg.r("nci")}-B${Pg.r("vjal")})`)], "gw");
     Pg.add(["Ganho por compra vantajosa (se negativo)", F(`MIN(0,B${Pg.r("cons")}+B${Pg.r("nci")}-B${Pg.r("vjal")})`)], "cv");
     Pg.add(["Goodwill / consideração", FP(`IFERROR(B${Pg.r("gw")}/B${Pg.r("cons")},0)`)], "gwp");
-    Pg.add([]); Pg.add([H("Valores calculados pelo sistema (para conferência)"), H("R$"), H("Diferença")]);
-    [["Carteira de clientes", z.vC, "cc"], ["Marca", z.vM, "ma"], ["Tecnologia", z.vT, "te"], ["Não concorrência", z.vNc, "nc"], ["Consideração total", z.preco, "cons"], ["Goodwill", z.goodwill, "gw"]].forEach(([n, v, k]) => { const r = Pg.linhas.length + 1; Pg.add([`${n} (sistema)`, I(v), F(`B${Pg.r(k)}-B${r}`)], "s_" + k); });
+    Pg.add([]); Pg.add([H("Valores calculados pelo sistema (para conferência)"), H(UN()), H("Diferença")]);
+    [["Carteira de clientes", z.vC, "cc"], ["Marca", z.vM, "ma"], ["Tecnologia", z.vT, "te"], ["Não concorrência", z.vNc, "nc"], ["Consideração total", z.preco, "cons"], ["Goodwill", z.goodwill, "gw"]].forEach(([n, v, k]) => { const r = Pg.linhas.length + 1; Pg.add([`${n} (sistema)`, M(v), F(`B${Pg.r(k)}-B${r}`)], "s_" + k); });
     Pg.congela = [3, 0];
     /* WARA */
     const Wa = Folha("WARA", [48, 18, 14, 16, 16]); cab(Wa, "WARA · retorno ponderado dos ativos", s); Wa.add([]); Wa.add([H("Ativo"), H("Valor justo"), H("Taxa"), H("% da consideração"), H("Contribuição")], "h");

@@ -25,7 +25,8 @@ else
     && echo "   criado" || echo "   não foi possível criar agora (confira o plano Blaze e o perfil de proprietário)"
 fi
 
-BUCKET="$(gcloud storage buckets list --project="$PROJ" --format='value(name)' 2>/dev/null | grep -E 'firebasestorage\.app$|appspot\.com$' | head -1)"
+L="$(gcloud storage buckets list --project="$PROJ" --format='value(name)' 2>/dev/null | grep -vE '^(gcf-|staging\.|us\.artifacts|artifacts\.)|cloudfunctions')"
+BUCKET="$(echo "$L" | grep -x "$PROJ.firebasestorage.app" || echo "$L" | grep -x "$PROJ.appspot.com" || echo "$L" | grep -E 'firebasestorage\.app$' | head -1)"
 echo "== 3/4 Lixeira do Storage (arquivos apagados recuperáveis por 30 dias)"
 if [ -n "$BUCKET" ]; then
   gcloud storage buckets update "gs://$BUCKET" --soft-delete-duration=30d >/dev/null 2>&1 \

@@ -224,9 +224,21 @@ if (window.KT_DD && window.KT_VAL) (() => {
       {nome:"Checagens", larguras:[10, 40, 90], linhas:[...cab("Checagens automáticas (checklists Kinsey de valuation e PPA)"), [H("Situação"), H("Item"), H("Observação")], ...C.map(c => [c.c === "ok" ? "OK" : "Revisar", c.t, c.d])]}];
     if (q.churnCalc?.por) abas.splice(4, 0, {nome:"Churn", larguras:[14, 16, 12, 12, 16, 16, 12], linhas:[...cab("Perda de clientes · base de clientes", `Média ponderada pela receita: ${fmt(q.churnCalc.media * 100, 1)}%`), [H("Período"), H("Faixa"), H("Clientes"), H("Perdidos"), H("Receita"), H("Receita perdida"), H("Churn receita")],
       ...q.churnCalc.por.flatMap(p => [...p.fx.map(f => [`${p.de}→${p.ate}`, f.nome, f.clientes, f.perdidos, f.rec, f.lost, P(f.churnRec)]), [`${p.de}→${p.ate}`, B("Total"), p.clientes, p.perdidos, p.rec, p.lost, P(p.churnRec)]])]});
+    abas.forEach(emMi); /* padrão do sistema: valores em R$ mi (nunca em reais) */
     await rptSave(KT_XLSX.gerar(abas), Rl0().arq(s, "PPA_base_calculos", "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
   const v0p = (x, d) => (x != null && x !== "" && !isNaN(x) ? +x : d) / 100, Rl0 = () => KT_REL;
+  /* converte uma aba da planilha para R$ mi: valores monetários (a partir de R$ 1.000, fora da 1ª coluna, sem percentuais) e rótulos "R$" */
+  const NAO_MON = {"Churn":[2, 3]};
+  function emMi(aba){
+    const pula = NAO_MON[aba.nome] || [], rot = t => typeof t === "string" ? t.replace(/Valores em R\$(?! mi)/g, "Valores em R$ milhões (R$ mi)").replace(/\(R\$\)/g, "(R$ mi)") : t;
+    aba.linhas = (aba.linhas || []).map(L => (L || []).map((c, j) => {
+      if (typeof c === "string") return rot(c);
+      if (c && typeof c === "object" && typeof c.v === "string") return {...c, v:c.v === "R$" ? "R$ mi" : rot(c.v)};
+      if (j === 0 || pula.includes(j)) return c;
+      const v = typeof c === "number" ? c : c && typeof c === "object" && typeof c.v === "number" && !["p", "fp", "x", "d"].includes(c.s) ? c.v : null;
+      if (v == null || !isFinite(v) || Math.abs(v) < 1000) return c;
+      const x = Math.round(v / 1e4) / 100; return typeof c === "number" ? {v:x, s:"m"} : {...c, v:x, s:c.s === "b" ? "mg" : "m"}; })); }
 
   /* ---------------- MODELOS ---------------- */
   const SPA_BASE = () => { const R = window.KT_CONTRATO?.REGRAS || [];

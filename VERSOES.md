@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.44 — 2026-12-02 · Backup no lugar certo, funções em Node 22 e planilhas em R$ mi e R$ mil
+- Backup antes de publicar: a exportação do banco e a lixeira de 30 dias dos documentos agora usam o bucket de documentos do sistema (<projeto>.firebasestorage.app), nunca os buckets internos do Google; o mesmo vale para a liberação de download (CORS).
+- Funções do servidor publicadas em Node.js 22 (o Node 20 foi desativado pelo Google em 31/10/2026 e impedia a publicação das funções).
+- Planilhas do PPA (base dos cálculos e modelagem com fórmulas) em R$ mi; Due Diligence com revisão analítica, alertas e balancetes em R$ mil (o balancete devolvido no workbook é lido de volta em R$).
+- Campos das planilhas preenchidos com o que o sistema já tem quando o Cadastro do projeto não foi preenchido: cliente, CNAE, períodos contábil e fiscal, diligência jurídica.
+
 ## v3.43 — 2026-12-02 · Sistema sem travar com muitos documentos e bens, tela sem voltar ao topo, unidades conferidas
 - Travamento corrigido: cada registro gravado (bem do CIB, documento, seleção da amostra) redesenhava a tela inteira; com 300 bens eram 5.100 redesenhos e 70 segundos de tela travada. Agora os avisos do banco são agrupados em um redesenho (300 bens: 0,8 s; 3.000 bens: 1 redesenho). Apagar a base de bens também é feito em lote.
 - A tela não volta mais ao topo ao incluir ou classificar documentos: a posição da rolagem é mantida em todas as telas e nas listas; a lista de documentos da empresa rola junto com a janela; ao terminar "Importar novo documento", a lista da mesma empresa reabre na mesma posição.

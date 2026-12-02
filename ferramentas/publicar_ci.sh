@@ -35,7 +35,8 @@ except Exception: pass")
   [ -z "$SITES" ] && SITES="$P"
   ORIG=$(for S in $SITES $P; do printf '"https://%s.web.app","https://%s.firebaseapp.com",' "$S" "$S"; done | sed 's/,$//')
   echo "[{\"origin\":[$ORIG],\"method\":[\"GET\"],\"maxAgeSeconds\":3600}]" > /tmp/cors.json
-  B=$(gcloud storage buckets list --project="$P" --format='value(name)' 2>/dev/null | grep -E 'firebasestorage\.app$|appspot\.com$' | head -1)
+  BL=$(gcloud storage buckets list --project="$P" --format='value(name)' 2>/dev/null | grep -vE '^(gcf-|staging\.|us\.artifacts|artifacts\.)|cloudfunctions')
+  B=$(echo "$BL" | grep -x "$P.firebasestorage.app" || echo "$BL" | grep -x "$P.appspot.com" || echo "$BL" | grep -E 'firebasestorage\.app$' | head -1)
   if [ -n "$B" ] && gcloud storage buckets update "gs://$B" --cors-file=/tmp/cors.json >/dev/null 2>&1; then echo "Storage liberado para: $SITES"; else echo "::warning::CORS do Storage não aplicado"; fi
   # funções chamadas pelo sistema: acesso público ao endereço (cada função confere login, perfil e cliente)
   for F in lerarquivo convidar consultarempresa prospeccao investidoresprovaveis lersite atualizaragora; do
