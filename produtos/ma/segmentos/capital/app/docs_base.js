@@ -31,9 +31,43 @@ if (window.KT_DD) (() => {
     procuracao:["Procuração", "Outro"], contrato:["Contrato", "Contrato"], nota:["Nota fiscal", "Outro"], ctf_ibama:["CTF IBAMA", "Certidão"], cnd_ibama:["CND IBAMA", "Certidão"]};
   const NOME_ARQ = [[/balan[cç]o|bp[ _-]/i, "balanco"], [/\bd\.?r\.?e\b|resultado/i, "dre"], [/balancete/i, "balancete"], [/auditoria|parecer/i, "auditoria"], [/mandato/i, "mandato"], [/\bnda\b|confidencial/i, "nda"], [/\bspa\b/i, "spa"], [/\bmou\b|\bloi\b/i, "mou"],
     [/cnd|certid/i, "certidao"], [/contrato[ _-]?social|altera[cç][aã]o/i, "contrato_social"], [/cart[aã]o[ _-]?cnpj/i, "cartao_cnpj"], [/laudo/i, "laudo"], [/iptu|matr[ií]cula|escritura/i, "imovel"]];
-  const rotulo = k => (TIPOS.find(x => x[0] === k) || [])[1] || LEG[k]?.[0] || "Documento";
+  /* tipos cadastrados pelo cliente (config "doc_tipos"): nome, natureza (pasta do arquivo) e palavras que o reconhecem */
+  const CUST = () => (S.config.doc_tipos || {}).tipos || {};
+  const tipoCustom = k => String(k || "").startsWith("u_") ? CUST()[k] || null : null;
+  const rotulo = k => tipoCustom(k)?.nome || (TIPOS.find(x => x[0] === k) || [])[1] || LEG[k]?.[0] || (k === "outro" ? "Outro documento" : "Documento");
   const evTipo = k => (TIPOS.find(x => x[0] === k) || [])[3] || LEG[k]?.[1] || "Outro";
-  const OPCOES = [...TIPOS.map(x => [x[0], x[1]]), ...Object.entries(LEG).map(([k, v]) => [k, v[0]]), ["outro", "Outro documento"]];
+  const opcoes = () => [...TIPOS.map(x => [x[0], x[1]]), ...Object.entries(LEG).map(([k, v]) => [k, v[0]]),
+    ...Object.entries(CUST()).filter(([, v]) => v && v.nome).sort((a, b) => a[1].nome.localeCompare(b[1].nome, "pt")).map(([k, v]) => [k, v.nome + " (cadastrado)"]), ["outro", "Outro documento"]];
+  const optsHTML = sel => opcoes().map(([k, l]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${esc(l)}</option>`).join("") + (Store.me?.canWrite === false ? "" : `<option value="__novo">+ Cadastrar novo tipo…</option>`);
+  const pelasPalavras = (txt, nome) => { const t = nrm(txt + " " + nome); return Object.entries(CUST()).find(([, v]) => v && (v.palavras || []).some(p => p && t.includes(nrm(p))))?.[0] || null; };
+  /* cadastro de tipos: cria, edita e remove; devolve a chave do tipo criado (ou null) */
+  function cadastrarTipo(nomeSug = ""){
+    return new Promise(res => {
+      const NATS = window.ktNaturezas ? ktNaturezas() : [["99_Outros", "Outros documentos"]];
+      const lista = () => Object.entries(CUST()).filter(([, v]) => v && v.nome).map(([k, v]) => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0;font-size:13px"><span style="min-width:0"><b>${esc(v.nome)}</b><span class="sub" style="margin:0;font-size:11.5px;display:block">${esc((NATS.find(n => n[0] === v.natureza) || [, "Outros documentos"])[1])}${(v.palavras || []).length ? " · reconhece: " + esc(v.palavras.join(", ")) : ""}</span></span><button type="button" class="btn sm ghost" data-dtrm="${k}" style="color:var(--bad)">Remover</button></div>`).join("") || `<p class="sub" style="margin:0;font-size:12.5px">Nenhum tipo cadastrado ainda.</p>`;
+      let feito = false;
+      const d = document.createElement("div"); d.className = "scrim"; d.style.zIndex = 36; d.style.alignItems = "center";
+      const close = () => { d.remove(); if (!feito) res(null); };
+      d.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-label="Cadastrar tipo de documento" style="max-width:460px;width:calc(100% - 32px);max-height:88vh;overflow:auto;margin:16px;background:var(--navy);display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><div class="eyebrow">Documentos</div><h2 style="margin:2px 0 0;font-size:18px">Cadastrar tipo de documento</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+          <p class="sub" style="margin:0">Para documentos que o sistema não reconhece. O tipo vale para todas as empresas deste cliente e define a pasta onde o arquivo fica guardado.</p>
+          <div class="fld"><label for="dt-nome">Nome do tipo</label><input id="dt-nome" maxlength="60" value="${esc(nomeSug)}" placeholder="Ex.: Relatório de estoque, Contrato de franquia"></div>
+          <div class="fld"><label for="dt-nat">Pasta (natureza)</label><select id="dt-nat">${NATS.map(n => `<option value="${n[0]}">${esc(n[1])}</option>`).join("")}</select></div>
+          <div class="fld"><label for="dt-pal">Palavras que identificam o documento (opcional)</label><input id="dt-pal" maxlength="200" placeholder="Ex.: inventário de estoque, posição de estoque"><div class="sub" style="margin:2px 0 0;font-size:11px">Separe por vírgula. Nas próximas importações, um documento com essas palavras no texto ou no nome do arquivo já vem com este tipo.</div></div>
+          <p class="err" id="dt-err" hidden></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="dt-ok">Cadastrar tipo</button><button type="button" class="btn ghost" data-x>Cancelar</button></div>
+          <div><b style="font-size:13px">Tipos cadastrados</b><div id="dt-lista">${lista()}</div></div></div>`;
+      document.body.appendChild(d); d.addEventListener("click", e => { if (e.target === d) close(); }); d.querySelectorAll("[data-x]").forEach(x => x.onclick = close); setTimeout(() => $("#dt-nome")?.focus(), 50);
+      const grava = T => { S.config.doc_tipos = {tipos:T}; return Store.set("config", "doc_tipos", S.config.doc_tipos); };
+      const ligaRm = () => $$("[data-dtrm]").forEach(b => b.onclick = () => confirmBox("Remover este tipo? Os documentos já classificados continuam com o nome e na mesma pasta.", "Remover", async () => {
+        const T = {...CUST()}; delete T[b.dataset.dtrm]; await grava(T).catch(() => {}); $("#dt-lista").innerHTML = lista(); ligaRm(); toast("Tipo removido"); }));
+      ligaRm();
+      $("#dt-ok").onclick = async () => { const nome = $("#dt-nome").value.trim().replace(/\s+/g, " "), err = $("#dt-err"); err.hidden = true;
+        if (nome.length < 3){ err.textContent = "Escreva o nome do tipo (pelo menos 3 letras)."; err.hidden = false; return; }
+        if (opcoes().some(([, l]) => nrm(l.replace(/ \(cadastrado\)$/, "")) === nrm(nome))){ err.textContent = "Já existe um tipo com esse nome: escolha na lista."; err.hidden = false; return; }
+        const k = "u_" + nrm(nome).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 40), T = {...CUST(), [k]:{nome, natureza:$("#dt-nat").value, palavras:$("#dt-pal").value.split(",").map(x => x.trim()).filter(x => x.length >= 3).slice(0, 12), por:Store.me?.email || "", em:nowISO()}};
+        try{ await grava(T); feito = true; d.remove(); toast("Tipo de documento cadastrado"); res(k); }catch(e){ err.textContent = "Não foi possível salvar: " + (e.message || "erro"); err.hidden = false; } };
+    }); }
   /* item do checklist documental (N3) de cada tipo */
   const ITEM = {balanco:/demonstra/i, dre:/demonstra/i, balancete:/demonstra/i, auditoria:/auditoria/i, contrato_social:/contrato social/i, cartao_cnpj:/cart[aã]o cnpj/i, cnd_federal:/certid/i, cndt:/certid/i, crf:/certid/i, cnd_estadual:/certid/i, cnd_municipal:/certid/i, certidao:/certid/i,
     licenca:/licen/i, alvara:/licen|alvar/i, avcb:/licen|avcb/i, mandato:/mandato/i, nda:/\bNDA\b/, contrato:/contratos relevantes/i};
@@ -96,6 +130,7 @@ if (window.KT_DD) (() => {
         r.periodo = {ini:o.ini || o.multi[0].periodo.ini, fim:o.fim || o.multi[o.multi.length - 1].periodo.fim}; if (o.cnpj && IMP.docValido(o.cnpj)) r.cnpjs = [o.cnpj]; r.contas = o.multi[o.multi.length - 1].contas; return r; } }catch(e){ console.warn("SPED", e); } }
     const T = TIPOS.find(x => x[2](t)); if (T){ r.tipo = T[0]; r.como = "conteúdo"; }
     if (!r.tipo && typeof DOCAN !== "undefined" && r.leu){ try{ let x = DOCAN.extrair(t); if (!x.tipo) x = DOCAN.extrair(t.replace(/\s*\n\s*/g, " ")); if (x.tipo){ r.tipo = x.tipo; r.como = "conteúdo"; r.cad = x.cad; } }catch(e){} }
+    if (!r.tipo){ const k = pelasPalavras(t.slice(0, 20000), f.name); if (k){ r.tipo = k; r.como = "tipo cadastrado"; } }
     if (!r.tipo){ const m = NOME_ARQ.find(([re]) => re.test(f.name)); if (m){ r.tipo = m[1]; r.como = "nome do arquivo"; } }
     r.periodo = ["balanco", "dre", "balancete", "auditoria"].includes(r.tipo) || !r.tipo ? periodo(t) : null;
     if (/\.pdf$/.test(n) && ["balanco", "dre", "balancete"].includes(r.tipo)){ try{ const L = await linhasPDF(f);
@@ -167,7 +202,7 @@ if (window.KT_DD) (() => {
     const rep = !o.semArquivo && window.ktDocDuplicado ? await ktDocDuplicado(s.id, r.f) : null;
     if (rep?.dup){ feito.push("documento já estava no dossiê: não foi guardado de novo"); o = {...o, semArquivo:true}; }
     if (!o.semArquivo) try{ const blob = r.f.type?.startsWith("image/") && typeof shrink === "function" ? await shrink(r.f) : r.f, up = await Store.upload(blob, {sup:s.id, tipo:evTipo(r.tipo), tipoDoc:r.tipo || "", nome:r.f.name});
-      const eid = uid(); await salvarEvid(eid, {...(rep?.hash ? {hash:rep.hash} : {}), tam:r.f.size, supplierId:s.id, tipo:evTipo(r.tipo), obs:`Importação de documentos · ${rotulo(r.tipo)}${r.como ? " (identificado pelo " + r.como + ")" : ""}`, ...up, mime:blob.type || r.f.type, nome:fixMoji(r.f.name), criadoEm:nowISO(), criadoPor:Store.me?.id || "", origem:"Importação de documentos", tipoDoc:r.tipo || ""}, blob);
+      const eid = uid(); await salvarEvid(eid, {...(rep?.hash ? {hash:rep.hash} : {}), tam:r.f.size, supplierId:s.id, tipo:evTipo(r.tipo), obs:`Importação de documentos · ${rotulo(r.tipo)}${r.como ? " (identificado pelo " + r.como + ")" : ""}`, ...up, mime:blob.type || r.f.type, nome:fixMoji(r.f.name), criadoEm:nowISO(), criadoPor:Store.me?.id || "", origem:"Importação de documentos", tipoDoc:r.tipo || "", ...(tipoCustom(r.tipo)?.natureza ? {natureza:tipoCustom(r.tipo).natureza} : {})}, blob);
       feito.push("arquivo guardado no dossiê"); Store.update("suppliers", s.id, {dd:{lidosV2:{[eid]:nowISO()}, lerFalha:{[eid]:null}}}).catch(() => {}); }catch(e){ feito.push("arquivo não guardado: " + (e.message || "erro")); }
     /* checklist documental */
     const L = DOCS[s.nivel] || [], re = ITEM[r.tipo], i = re ? L.findIndex(x => re.test(x)) : -1, ss = supById(s.id) || s;
@@ -239,7 +274,7 @@ if (window.KT_DD) (() => {
           <div id="dc-qres" style="display:flex;flex-direction:column;gap:4px;margin-top:4px"></div><span class="hint" id="dc-qsel">${pre && supById(pre) ? `✓ ${esc(supById(pre).nome)}` : "Em branco: o sistema acha a empresa pelo CNPJ de cada documento."}</span></div>
         <div id="dc-sinow"></div>
         <div class="fld"><label>Como importar</label><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="fbtn" data-dcm="varios" aria-pressed="true">Vários documentos (o sistema identifica)</button><button type="button" class="fbtn" data-dcm="tipo" aria-pressed="false">Um tipo de documento</button></div></div>
-        <div class="fld" id="dc-tw" hidden><label for="dc-tipo">Tipo de documento</label><select id="dc-tipo">${OPCOES.map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</select><span class="hint">Todos os arquivos escolhidos entram com este tipo.</span></div>
+        <div class="fld" id="dc-tw" hidden><label for="dc-tipo">Tipo de documento</label><select id="dc-tipo">${optsHTML("")}</select><span class="hint">Todos os arquivos escolhidos entram com este tipo.</span></div>
         <label class="btn primary" style="align-self:flex-start;min-height:46px;display:flex;align-items:center">Escolher documentos<input type="file" id="dc-f" multiple accept=".pdf,.docx,.xlsx,.xlsm,.csv,.ods,.txt,.xml,.zip,image/*" hidden></label>
         <div id="dc-prev"></div><p class="err" id="dc-err" hidden></p>
         <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn ghost" data-x>Fechar</button><button type="button" class="btn primary" id="dc-go" disabled>Importar</button></div></div>`);
@@ -264,14 +299,17 @@ if (window.KT_DD) (() => {
         <div class="tbl" style="max-height:420px;overflow:auto"><table><thead><tr><th>Documento</th><th>Tipo</th><th>Empresa</th><th>Resultado</th></tr></thead><tbody>${R.map((r, i) => { const s = alvoDe(r, fixo);
           const dv = !r.feito && duvida(r) && !r.aprovado;
           return `<tr${dv ? ` style="background:rgba(242,193,78,.08)"` : ""}><td style="font-size:12.5px;min-width:140px;word-break:break-all">${esc(fixMoji(r.f.name))}${r.periodo ? `<div class="sub" style="margin:0;font-size:11px">${dBR(r.periodo.ini)} a ${dBR(r.periodo.fim)}</div>` : ""}<div><button type="button" class="btn sm ghost" data-dcv="${i}" style="margin-top:4px">${abertos.has(i) ? "Fechar" : "Ver"}</button>${r.feito ? "" : dv ? ` <button type="button" class="btn sm ok" data-dca="${i}" style="margin-top:4px">Aprovar</button> <button type="button" class="btn sm ghost" data-dcx="${i}" style="margin-top:4px;color:var(--bad)">Excluir</button>` : ` <button type="button" class="btn sm ghost" data-dcr="${i}" style="margin-top:4px">Ler de novo</button> <button type="button" class="btn sm ghost" data-dcx="${i}" style="margin-top:4px;color:var(--bad)">Excluir</button>`}</div></td>
-            <td><select data-dct="${i}" style="max-width:200px" ${r.feito ? "disabled" : ""}><option value="">— identificar documento —</option>${OPCOES.map(([k, l]) => `<option value="${k}" ${k === r.tipo ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>${r.contas || r.contasDRE ? `<div class="sub" style="margin:2px 0 0;font-size:11px">${(r.contas || []).length + (r.contasDRE || []).length} contas lidas</div>` : r.erro ? `<div class="sub" style="margin:2px 0 0;font-size:11px;color:var(--warn)">${esc(r.erro)}</div>` : ""}</td>
+            <td><select data-dct="${i}" style="max-width:200px" ${r.feito ? "disabled" : ""}><option value="">— identificar documento —</option>${optsHTML(r.tipo)}</select>${r.contas || r.contasDRE ? `<div class="sub" style="margin:2px 0 0;font-size:11px">${(r.contas || []).length + (r.contasDRE || []).length} contas lidas</div>` : r.erro ? `<div class="sub" style="margin:2px 0 0;font-size:11px;color:var(--warn)">${esc(r.erro)}</div>` : ""}</td>
             <td style="font-size:12.5px">${s ? esc(s.nome) : r.cnpjs[0] ? `<span style="color:var(--warn)">CNPJ ${fmtC(r.cnpjs[0])} novo: será cadastrado como target</span>` : `<span style="color:var(--bad)">escolha a empresa acima</span>`}</td>
             <td style="font-size:12px;min-width:160px">${r.feito ? r.feito.map(esc).join("<br>") : dv ? `<b style="color:var(--warn)">A confirmar:</b> ${!r.tipo ? "o sistema não identificou o tipo" : r.erro ? esc(r.erro) : ["balanco", "dre", "balancete"].includes(r.tipo) ? (planilhaEstranha(r) ? "a planilha não parece um balancete (poucas linhas ou códigos que não são de conta)" : "nenhuma conta com saldo foi lida") : "tipo genérico"}${r.leu === false ? " (sem texto legível: foto ou digitalização)" : ""}. Toque em Ver, escolha o tipo e Aprovar, ou Excluir.` : r.aprovado ? `aprovado por você${r.tipo ? "" : " (vai como documento do dossiê)"}` : r.tipo ? `identificado pelo ${esc(r.como || "usuário")}` : ""}</td></tr>${abertos.has(i) ? `<tr><td colspan="4">${previa(r)}</td></tr>` : ""}`; }).join("")}</tbody></table></div>`;
       $$("[data-dcv]", p).forEach(x => x.onclick = () => { const i = +x.dataset.dcv; abertos.has(i) ? abertos.delete(i) : abertos.add(i); desenha(); });
-      $$("[data-dct]", p).forEach(x => x.onchange = () => { R[+x.dataset.dct].tipo = x.value || null; R[+x.dataset.dct].como = "usuário"; desenha(); });
+      $$("[data-dct]", p).forEach(x => x.onchange = async () => { const i = +x.dataset.dct; let v = x.value || null;
+        if (v === "__novo"){ v = await cadastrarTipo(); if (!v){ desenha(); return; } }
+        R[i].tipo = v; R[i].como = "usuário"; desenha(); });
       $$("[data-dcx]", p).forEach(x => x.onclick = () => { R.splice(+x.dataset.dcx, 1); abertos.clear(); desenha(); });
       $$("[data-dca]", p).forEach(x => x.onclick = () => { const r = R[+x.dataset.dca]; if (!r.tipo){ toast("Escolha o tipo do documento ao lado e toque em Aprovar"); return; } r.aprovado = true; r.como = r.como || "usuário"; desenha(); });
       $$("[data-dcr]", p).forEach(x => x.onclick = async () => { const i = +x.dataset.dcr, f = R[i].f; x.disabled = true; x.textContent = "Lendo…"; try{ R[i] = await ler(f); }catch(e){ R[i] = {f, tipo:null, cnpjs:[], erro:"não foi possível ler"}; } desenha(); }); };
+    { const ts = $("#dc-tipo"); if (ts) ts.onchange = async () => { if (ts.value !== "__novo") return; const k = await cadastrarTipo(); ts.innerHTML = optsHTML(k || ""); }; }
     $("#dc-f").onchange = async ev => { const fs = [...ev.target.files]; ev.target.value = ""; if (!fs.length) return; const p = $("#dc-prev"); p.innerHTML = `<div class="result">Lendo ${fs.length} arquivo(s)…</div>`;
       const MIME = {pdf:"application/pdf", docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document", xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", csv:"text/csv", txt:"text/plain", xml:"text/xml", jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png"};
       const todos = []; for (const f of fs){ if (/\.zip$/i.test(f.name)){ try{ const z = await IMP.unzip(await f.arrayBuffer()); for (const [nome, ent] of Object.entries(z)){ if (/\/$|__MACOSX|(^|\/)\./.test(nome)) continue; const ext = (nome.split(".").pop() || "").toLowerCase(); if (!MIME[ext]) continue; todos.push(new File([await ent.bytes()], nome.split("/").pop(), {type:MIME[ext]})); } }catch(e){ toast("Não foi possível abrir " + f.name); } } else todos.push(f); }
@@ -308,5 +346,5 @@ if (window.KT_DD) (() => {
       $$("#doc-add", b).forEach(x => x.remove()); $$("button", head).filter(x => /importar vários documentos/i.test(x.textContent)).forEach(x => x.remove()); $$("[data-anx]", b).forEach(x => x.remove());
       if (Store.me?.canWrite !== false && !head.querySelector("[data-dcb]")){ const bt = document.createElement("button"); bt.type = "button"; bt.className = "btn sm"; bt.dataset.dcb = "1"; bt.textContent = "Importar documentos"; bt.title = "A importação de documentos fica na Base inicial"; head.appendChild(bt); bt.onclick = () => importar(s.id); } }, 0); });
   setTimeout(cartaoPelaReceita, 4000);
-  window.KT_DOCS = {importar, ler, lerBalanco, lerDRE, periodo, aplicar, cartaoPelaReceita, statusDocs, sinoHTML, bindSino};
+  window.KT_DOCS = {cadastrarTipo, tipoCustom, rotulo, evTipo, optsHTML, opcoes, importar, ler, lerBalanco, lerDRE, periodo, aplicar, cartaoPelaReceita, statusDocs, sinoHTML, bindSino};
 })();

@@ -72,15 +72,32 @@ if (window.KT_DD && window.KT_DOCS) (() => {
         <div class="fld"><label for="aa-q">Empresa</label><input type="search" id="aa-q" autocomplete="off" placeholder="Digite o nome ou o CNPJ"><div id="aa-res" style="display:flex;flex-direction:column;gap:4px;margin-top:4px"></div></div>
         <div id="aa-docs"></div><div id="aa-out"></div></div>`);
     const docsHtml = s => { const L = docs(s); return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">Documentos de ${esc(s.nome)} (${L.length})</b><button type="button" class="btn sm primary" data-aaimp>Importar novo documento</button></div>
-      ${L.length ? `<div class="tbl" style="max-height:300px;overflow:auto"><table><tbody>${L.map(e => `<tr><td style="font-size:12.5px;word-break:break-all">${esc(fixMoji(e.nome || "documento"))}<div class="sub" style="margin:0;font-size:11px">${esc(e.tipo || "")} · ${dBR(e.criadoEm)}</div><div class="sub" style="margin:0;font-size:11px" data-aamsg="${e.id}"></div></td>
-        <td style="text-align:right;white-space:nowrap">${e.url ? `<a class="btn sm ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Ver</a> ` : ""}${Store.me?.canWrite === false ? "" : `<button type="button" class="btn sm ghost" data-aaler="${e.id}">Ler documento</button> <button type="button" class="btn sm ghost" data-aadel="${e.id}" style="color:var(--bad)">Excluir</button>`}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub" style="margin:0;font-size:12.5px">Nenhum documento no dossiê.</p>`}</div>`; };
+      ${L.length ? `<div style="display:flex;flex-direction:column;max-height:420px;overflow:auto">${L.map(e => { const k = e.tipoDoc || "", nomeT = k ? KT_DOCS.rotulo(k) : "", semTipo = !k || k === "outro";
+        return `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:13px;overflow-wrap:anywhere;word-break:normal;min-width:0">${esc(fixMoji(e.nome || "documento"))}<div class="sub" style="margin:0;font-size:11px">${semTipo ? `<b style="color:var(--warn)">tipo não identificado</b>` : esc(nomeT)} · ${esc(e.tipo || "")} · ${dBR(e.criadoEm)}</div><div class="sub" style="margin:0;font-size:11px" data-aamsg="${e.id}"></div></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${Store.me?.canWrite === false ? "" : `<select data-aatipo="${e.id}" aria-label="Tipo do documento ${esc(e.nome || "")}" style="max-width:230px;font-size:12.5px"><option value="">${semTipo ? "— escolher o tipo —" : "Trocar o tipo…"}</option>${KT_DOCS.optsHTML("")}</select>`}
+            ${e.url ? `<a class="btn sm ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Ver</a>` : ""}${Store.me?.canWrite === false ? "" : `<button type="button" class="btn sm ghost" data-aaler="${e.id}">Ler documento</button><button type="button" class="btn sm ghost" data-aadel="${e.id}" style="color:var(--bad)">Excluir</button>`}</div></div>`; }).join("")}</div>
+        ${Store.me?.canWrite === false ? "" : `<div><button type="button" class="btn sm ghost" data-aatipos>Tipos de documento cadastrados</button></div>`}` : `<p class="sub" style="margin:0;font-size:12.5px">Nenhum documento no dossiê.</p>`}</div>`; };
     const mostra = async s => { $("#aa-res").innerHTML = ""; $("#aa-q").value = s.nome; const D0 = $("#aa-docs"), O = $("#aa-out");
       const ligaDocs = () => { D0.innerHTML = docsHtml(supById(s.id) || s); bind(D0, s, close);
         $$("[data-aaler]", D0).forEach(b => b.onclick = async () => { const e = S.evidences.find(x => x.id === b.dataset.aaler), m = D0.querySelector(`[data-aamsg="${e.id}"]`); b.disabled = true; b.textContent = "Lendo…";
           try{ const bl = await ktBaixar(e), r = await KT_DOCS.ler(new File([bl], e.nome || "documento", {type:e.mime || bl.type}));
-            if (!r.tipo){ m.innerHTML = `<b style="color:var(--warn)">Não identificado.</b> Use Importar novo documento e escolha o tipo.`; }
+            if (!r.tipo && e.tipoDoc && e.tipoDoc !== "outro"){ r.tipo = e.tipoDoc; r.como = "tipo informado"; }
+            if (!r.tipo){ m.innerHTML = `<b style="color:var(--warn)">Não identificado.</b> Escolha o tipo na lista ao lado (ou cadastre um novo) e o sistema lê de novo.`; D0.querySelector(`[data-aatipo="${e.id}"]`)?.focus(); }
             else { const feito = await KT_DOCS.aplicar(supById(s.id) || s, r, {semArquivo:true}); m.textContent = feito.join(" · "); await analisa(); } }catch(err){ console.error(err); m.textContent = "Não foi possível ler: " + (err.message || "erro"); }
           b.disabled = false; b.textContent = "Ler documento"; });
+        const tdb = D0.querySelector("[data-aatipos]"); if (tdb) tdb.onclick = async () => { await KT_DOCS.cadastrarTipo(); ligaDocs(); };
+        $$("[data-aatipo]", D0).forEach(sel => sel.onchange = async () => { const e = S.evidences.find(x => x.id === sel.dataset.aatipo), m = D0.querySelector(`[data-aamsg="${e.id}"]`); let k = sel.value; if (!k) return;
+          if (k === "__novo"){ k = await KT_DOCS.cadastrarTipo(fixMoji(e.nome || "").replace(/\.[a-z0-9]{2,4}$/i, "").replace(/[_-]+/g, " ").slice(0, 60)); if (!k){ sel.value = ""; return; } }
+          sel.disabled = true; m.textContent = "Classificando…";
+          try{ const nat = window.ktNatureza ? ktNatureza(KT_DOCS.evTipo(k), e.nome, k) : null;
+            await Store.update("evidences", e.id, {tipoDoc:k, tipo:KT_DOCS.evTipo(k), ...(nat ? {natureza:nat.pasta} : {}), tipoPor:Store.me?.email || "", tipoEm:nowISO()});
+            let txt = `Tipo: ${KT_DOCS.rotulo(k)}${nat ? ` · pasta ${nat.rot}` : ""}`;
+            /* documentos financeiros e jurídicos reconhecidos pelo sistema: lê de novo com o tipo escolhido e leva ao lugar certo */
+            if (!k.startsWith("u_") && k !== "outro"){ try{ const bl = await ktBaixar(e), r = await KT_DOCS.ler(new File([bl], e.nome || "documento", {type:e.mime || bl.type})); r.tipo = k; r.como = "usuário";
+              const feito = await KT_DOCS.aplicar(supById(s.id) || s, r, {semArquivo:true}); if (feito.length) txt += " · " + feito.join(" · "); }catch(err){ console.warn(err); txt += " · não foi possível ler o conteúdo de novo"; } }
+            toast("Tipo do documento salvo"); ligaDocs(); const m2 = D0.querySelector(`[data-aamsg="${e.id}"]`); if (m2) m2.textContent = txt; if (!k.startsWith("u_")) analisa();
+          }catch(err){ console.error(err); m.textContent = "Não foi possível salvar o tipo: " + (err.message || "erro"); sel.disabled = false; } });
         $$("[data-aadel]", D0).forEach(b => b.onclick = () => confirmBox("Excluir este documento do dossiê? Se ele foi a única fonte de um balanço ou balancete, esse período também sai da Due Diligence.", "Excluir", async () => {
           const e = S.evidences.find(x => x.id === b.dataset.aadel); if (!e) return; const ss = supById(s.id) || s, up = {};
           /* o período que veio deste documento sai da Due Diligence e é refeito com os demais documentos do mesmo período */

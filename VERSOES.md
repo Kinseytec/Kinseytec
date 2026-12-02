@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.42 — 2026-12-02 · Tipo de documento escolhido ou cadastrado pelo usuário
+- Analisar documentos importados: cada documento mostra o tipo (ou "tipo não identificado") e uma lista para escolher ou trocar o tipo, inclusive dos documentos já guardados. Para balanço, DRE, balancete e demais tipos que o sistema conhece, o documento é lido de novo com o tipo escolhido e levado ao lugar certo.
+- Cadastro de tipos de documento do cliente: nome, pasta (natureza) onde o arquivo fica guardado e palavras que identificam o documento; nas próximas importações, o documento com essas palavras no texto ou no nome do arquivo já vem com o tipo. Os tipos cadastrados aparecem na Importação de documentos ("+ Cadastrar novo tipo…").
+- Lista de documentos no celular: nome do arquivo na largura toda (antes saía uma letra por linha) e botões embaixo.
+
 ## v3.41 — 2026-12-01 · Valuation com os impactos da reforma tributária (2026 a 2033)
 - Nova aba "Reforma tributária" no Valuation: efeito econômico estimado da troca de PIS/Cofins, IPI, ICMS e ISS por CBS, IBS e Imposto Seletivo (EC 132/2023 e LC 214/2025) no EBITDA e no valor, ano a ano de 2026 a 2033, com o cronograma da transição. Não é análise tributária: usa o balancete da data-base e o cadastro.
 - FCD estendido até 2033 para a reforma (a perpetuidade segue o regime pleno); o impacto no valor é a diferença entre o FCD até 2033 com e sem os efeitos, somada ao FCD moderado.

@@ -17,7 +17,8 @@
     ["07_Comercial_e_Apresentacoes", "Comercial e apresentações", /apresenta|teaser|pre-release|comunicado|institucional|cat[aá]logo|comercial|clientes|vendas/i],
     ["08_Ativos_e_Imoveis", "Ativos e imóveis", /matr[ií]cula|escritura|\biptu\b|im[oó]ve|imobilizado|invent[aá]rio|ativo fixo|\bfoto|visita/i]];
   const OUTROS = ["99_Outros", "Outros documentos"];
-  const natureza = (tipo, nome, tipoDoc) => { const t = `${tipoDoc || ""} ${tipo || ""}`.trim(), n = String(nome || "");
+  const natureza = (tipo, nome, tipoDoc) => { const cu = window.KT_DOCS?.tipoCustom?.(tipoDoc); if (cu?.natureza) return [...NAT, OUTROS].find(x => x[0] === cu.natureza) || OUTROS;
+    const t = `${tipoDoc || ""} ${tipo || ""}`.trim(), n = String(nome || "");
     return NAT.find(x => x[2].test(t)) || NAT.find(x => x[2].test(n)) || OUTROS; }; /* o tipo reconhecido manda; o nome do arquivo desempata */
   const slug = (t, max = 60) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9._-]+/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "").slice(0, max) || "arquivo";
   const pastaEmpresa = sup => { const s = typeof supById === "function" ? supById(sup) : null; return s ? `${slug(s.mandato?.codinome || s.nome, 40)}_${s.id}` : (sup ? `empresa_${slug(sup, 30)}` : "sem_empresa"); };
@@ -27,6 +28,7 @@
     const base = slug(nomeOrig.replace(/\.[A-Za-z0-9]{1,6}$/, ""), 70), dia = new Date().toISOString().slice(0, 10), cod = Math.random().toString(36).slice(2, 7);
     return `evidences/${cid || "sem-cliente"}/${pastaEmpresa(m.sup)}/${natureza(m.tipo, nomeOrig, m.tipoDoc)[0]}/${dia}_${base}_${cod}.${ext}`;
   };
+  window.ktNaturezas = () => [...NAT, OUTROS].map(x => [x[0], x[1]]);
   window.ktNatureza = (tipo, nome, tipoDoc) => { const n = natureza(tipo, nome, tipoDoc); return {pasta:n[0], rot:n[1]}; };
   const natDe = e => e.natureza && [...NAT, OUTROS].find(x => x[0] === e.natureza) || natureza(e.tipo, e.nome, e.tipoDoc);
 
