@@ -94,6 +94,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     if (X){ const op = X.ops.filter(o => o.nivel === "oportunidade"), er = X.ops.filter(o => o.nivel !== "oportunidade");
       par(`Créditos: ${miP(Object.values(X.cred).reduce((a, c) => a + c.hoje, 0) * fa)} por ano hoje e ${miP(Object.values(X.cred).reduce((a, c) => a + c.novo, 0) * fa)} no modelo novo. ${window.KT_RTSP?.noDossie(e) ? `Split payment (simulação): cerca de ${miP(giroSp(e, R))} de capital de giro em 2033. ` : ""}${op.length} oportunidade(s) de recálculo (${miP(op.reduce((a, o) => a + (o.v || 0), 0))} estimados) e ${er.length} erro(s) ou risco(s) no cálculo atual.`); }
     if (ct && ct.n) par(`Contratos analisados: ${ct.n}; ${ct.longo} com vigência após 2027, ${ct.semReeq} sem cláusula de reequilíbrio tributário.`);
+    if (R_.deParaPdf) R_.deParaPdf(P, e, R, t => P.h2(t), tab, par);
     if (window.KT_RTPB){ const rz = KT_RTPB.resumo(e, R); P.h2(`Nível de impacto: ${rz.rot}`); par(rz.txt, {size:9.5}); }
     { const Z = window.KT_RTVAL ? KT_RTVAL.resumo(e, R, kP) : null; if (Z){ P.h2(`Valor da empresa, dívidas e impactos (${R_.unTxt()})`);
       rr.kpisPdf(P, [["Valor (FCD) com a reforma", Z.fm(Z.evFcd), `sem a reforma ${Z.fm(Z.evSem)}`], ["Impacto da reforma no valor", Z.fm(Z.imp.ev), Z.fp(Z.imp.pct)], ["Valor por múltiplos", Z.fm(Z.mult.med), `faixa ${kP(Z.mult.p25)} a ${kP(Z.mult.p75)}`], ["Dívida total · tributária", `${Z.fm(Z.divTot)}`, `tributária ${Z.fm(Z.divTrib)}`]]);
@@ -139,6 +140,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     if (ctL.length){ sec("Contratos");
       tab(P, ["Contrato", "Vigência", "Risco", "Pontos"], ctL.filter(c => !c.erro).map(c => [c.nome, c.indet ? "indeterminada" : (c.fim || "-").split("-").reverse().join("/"), c.nota, c.F.filter(f => f.nivel !== "ok").map(f => f.ponto).join("; ") || "sem pontos"]), [.28, .14, .1, .48]);
       if (window.KT_RTCT){ P.h2("Modelo de cláusula de reequilíbrio tributário"); par(KT_RTCT.CLAUSULA, {size:8.5}); } }
+    if (window.KT_RTGIRO?.secaoFluxo) KT_RTGIRO.secaoFluxo(P, e, R, sec, par, (P2, h, rows, ws) => P2.table(h.map((c, i) => ({t:c, w:ws ? ws[i] : 1 / h.length})), rows, {size:7}));
     if (window.KT_RTSP) KT_RTSP.secaoPdf(P, x.R ? x : {...x, R}, sec, t => P.h2(t));
     if (window.KT_RTTP){ sec("Preços de transferência e a reforma"); KT_RTTP.resumo().forEach(t => par("• " + t, {size:9})); par("Explicativo, sem cálculo; detalhes e fontes na aba Preços de transferência.", {size:8}); }
     sec("Impactos econômicos e financeiros");

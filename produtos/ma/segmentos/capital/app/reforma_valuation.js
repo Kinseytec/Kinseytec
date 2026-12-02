@@ -34,7 +34,7 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined" && EXT_VI
     const mgs = H.filter(h => h.rb > 0 && h.eb != null).map(h => h.eb / h.rb), margemAuto = mgs.length ? mgs.reduce((a, b) => a + b, 0) / mgs.length : (R.p.eb && R.p.rb ? R.p.eb / R.p.rb : .12);
     const ov = P.valOv || {};
     return {setor, Bs, T, H, gHist, gHistReal, crescAuto, margemAuto, crescFonte:`inflação ${pcs(T.inf)} + PIB do setor ${pcs(T.gReal)} + ${gHistReal != null ? `metade do crescimento real histórico (${pcs(gHistReal)}, ${H[0].ano}–${H[H.length - 1].ano})` : "sem histórico (importe 2 ou 3 balancetes)"}`,
-      margemFonte:mgs.length ? `média do EBITDA de ${mgs.length} exercício(s)` : "EBITDA informado ou padrão de 12%", da:FP.da ?? .02, capex:FP.capex ?? .03, ncg:FP.ncg ?? .12, ir:FP.ir ?? .34, ov:{cresc:num(ov.cresc), margem:num(ov.margem), just:ov.just || "", por:ov.por || "", em:ov.em || ""}, log:P.valLog || []}; }
+      margemFonte:mgs.length ? `média do EBITDA de ${mgs.length} exercício(s)` : "EBITDA informado ou padrão de 12%", da:FP.da ?? .02, capex:FP.capex ?? .03, ncg:FP.ncg ?? .12, ncgFonte:FP.ncgFonte || "padrão 12% da receita", ir:FP.ir ?? .34, ov:{cresc:num(ov.cresc), margem:num(ov.margem), just:ov.just || "", por:ov.por || "", em:ov.em || ""}, log:P.valLog || []}; }
   /* dívida líquida, com as dívidas tributárias em destaque */
   /* empresas-modelo: dívidas tributárias de exemplo, para demonstrar o destaque */
   const EXDIV = {"ex-rt-ind":{parc:2.4e6, cont:1.1e6}, "ex-rt-atac":{trib:.8e6, parc:4.2e6, cont:3e6}, "ex-rt-alim":{cont:.9e6}, "ex-rt-split":{parc:1.5e6}};
