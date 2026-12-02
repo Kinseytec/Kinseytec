@@ -93,7 +93,25 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTF) (() => {
     E.filter(o => { const t = tem.find(z => z.id === o.id); return !t || (o.exVer && t.exVer !== o.exVer); }).forEach(o => { const {id, ...r} = o; Store.set("rtemp", id, r); });
     tem.filter(t => RETIRADOS.includes(t.id)).forEach(t => Store.del("rtemp", t.id)); }catch(e){} }, 4200);
   /* no modo local, os exemplos entram sozinhos na primeira abertura (dá para excluir) */
-  setTimeout(() => { try{ if (local() && !(S.rtemp || []).some(x => x.exemplo) && !doc().exemplosRemovidos && !localStorage.getItem("kt-rt-ex")){ localStorage.setItem("kt-rt-ex", "1"); incluirExemplos().then(() => { if (S.view === "reforma") renderView(); }); } }catch(e){} }, 2600);
+  /* a base começa com as 10 empresas-modelo (modo local e sistema publicado), a menos que tenham sido excluídas de propósito */
+  const autoEx = (n = 0) => setTimeout(() => { try{ if (!Array.isArray(S.rtemp) || (!local() && !Store.me)){ if (n < 12) autoEx(n + 1); return; }
+    if ((S.rtemp || []).some(x => x.exemplo) || doc().exemplosRemovidos || Store.me?.canWrite === false) return;
+    incluirExemplos().then(() => { if (S.view === "reforma") renderView(); }); }catch(e){} }, n ? 2500 : 3500);
+  autoEx();
+  /* quadro das empresas-modelo: incluir ou restaurar as 10, abrir, excluir uma ou todas */
+  function vExemplos(aberto){ const E = exemplos(), tem = (S.rtemp || []).filter(x => x.exemplo), ed = Store.me?.canWrite === false ? "disabled" : "";
+    return `<details class="card" ${aberto ? "open" : ""} style="display:flex;flex-direction:column;gap:8px"><summary style="cursor:pointer;font-weight:700;font-size:14px">Empresas-modelo para orientação dos consultores (${tem.filter(t => E.some(o => o.id === t.id)).length} de ${E.length} na base)</summary>
+      <p class="sub" style="margin:8px 0 6px;font-size:12.5px">Exemplos fictícios de segmentos com maior impacto da reforma (auditoria e contabilidade, indústria com filiais, distribuição, saúde, alimentos, software, cobrança, varejo com split payment e operações na Zona Franca de Manaus). Servem para treinar a equipe e mostrar o sistema; não entram nos números da carteira e podem ser excluídos a qualquer momento.</p>
+      <div class="tbl" data-modo="tabela"><table><thead><tr><th>Empresa-modelo</th><th>Segmento</th><th>Na base</th><th></th></tr></thead><tbody>${E.map(o => { const t = tem.find(z => z.id === o.id), seg = (() => { try{ return KT_RT.simular(t || o).p.seg?.n || ""; }catch(er){ return ""; } })();
+        return `<tr><td style="font-size:12.5px"><b>${esc(String(o.nome).replace(/^EXEMPLO /, ""))}</b></td><td style="font-size:12px">${esc(seg)}${/zfm/.test(o.id) ? ` <span class="rt-chip" style="color:var(--glow,#38B6FF)">Zona Franca de Manaus</span>` : ""}</td><td>${t ? `<span style="color:var(--ok,#2fbf71)">sim</span>` : `<span class="sub">não</span>`}</td><td style="white-space:nowrap">${t ? `<button type="button" class="btn sm" data-rtex-ab="${o.id}">Abrir</button> <button type="button" class="btn sm" data-rtex-del="${o.id}" ${ed}>Excluir</button>` : `<button type="button" class="btn sm" data-rtex-add="${o.id}" ${ed}>Incluir</button>`}</td></tr>`; }).join("")}</tbody></table></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn sm primary" data-rtex-todos ${ed}>${tem.length ? "Restaurar os 10 exemplos (versão original)" : "Incluir os 10 exemplos"}</button>${tem.length ? `<button type="button" class="btn sm" data-rtex-limpar ${ed}>Excluir todos os exemplos</button>` : ""}</div></details>`; }
+  function bindExemplos(h){ const ok = () => { if (S.view === "reforma") renderView(); };
+    $$("[data-rtex-ab]", h).forEach(b => b.onclick = () => window.KT_RTC && KT_RTC.abrir(b.dataset.rtexAb));
+    $$("[data-rtex-add]", h).forEach(b => b.onclick = async () => { const o = exemplos().find(z => z.id === b.dataset.rtexAdd); if (!o) return; const {id, ...r} = o; await save(Store.set("rtemp", id, r)); await salvarCfg({exemplosRemovidos:false}); toast("Empresa-modelo incluída"); ok(); });
+    $$("[data-rtex-del]", h).forEach(b => b.onclick = async () => { const x = window.KT_RTC ? KT_RTC.empresas().find(y => y.id === b.dataset.rtexDel) : null; if (x && await excluir(x)) ok(); });
+    $$("[data-rtex-todos]", h).forEach(b => b.onclick = async () => { if ((S.rtemp || []).some(x => x.exemplo) && !confirm("Restaurar as 10 empresas-modelo na versão original? Alterações feitas nelas serão substituídas.")) return; b.disabled = true; await incluirExemplos(); ok(); });
+    $$("[data-rtex-limpar]", h).forEach(b => b.onclick = async () => { const L = (S.rtemp || []).filter(x => x.exemplo); if (!L.length || !confirm(`Excluir as ${L.length} empresas-modelo da base? Dá para incluir de novo neste quadro.`)) return;
+      for (const x of L) await save(Store.del("rtemp", x.id)); await salvarCfg({exemplosRemovidos:true}); toast("Empresas-modelo excluídas"); ok(); }); }
 
   /* ---------- exclusão (só sócio, com registro) ---------- */
   function excluir(x){ if (x.e.exemplo){ if (!confirm(`Excluir a empresa-modelo ${x.nome}? Dá para incluir os exemplos de novo em Empresas.`)) return Promise.resolve(false);
@@ -216,5 +234,5 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTF) (() => {
       {nome:"Transição", larguras:[8, 14, 12, 14, 14, 14, 12, 15, 10, 12, 15], linhas:ti}, {nome:"Erros e oportunidades", larguras:[14, 60, 14, 50, 60], linhas:er}, ...(window.KT_RTFORN ? KT_RTFORN.abas(x) : []), ...(window.KT_RTCONF ? KT_RTCONF.abas(x) : []), ...(window.KT_RTPRECO ? KT_RTPRECO.abas(x) : []), ...(window.KT_RTREG ? KT_RTREG.abas(x) : []), {nome:"Fontes", larguras:[50, 30, 50], linhas:fo}];
     await rptSave(KT_XLSX.gerar(abas), `Kinsey_memoria_calculo_reforma_${String(nome).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/^EXEMPLO /, "").replace(/[^\w]+/g, "_").slice(0, 40)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); }
 
-  window.KT_RTCAD = {vExcluidas, exemplos, incluirExemplos, ehSocio, nomeSocio, excluir, restaurar, enviarAcesso, caixaEnvio, vEquipe, bindEquipe, xlsx, local};
+  window.KT_RTCAD = {vExemplos, bindExemplos, vExcluidas, exemplos, incluirExemplos, ehSocio, nomeSocio, excluir, restaurar, enviarAcesso, caixaEnvio, vEquipe, bindEquipe, xlsx, local};
 })();
