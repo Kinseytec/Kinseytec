@@ -83,11 +83,11 @@ if (window.KT_RT && window.KT_RTF) (() => {
     return P; }
 
   /* ---------- dossiê completo (PDF) ---------- */
-  const kP = v => v == null || !isFinite(v) ? "-" : Math.abs(v) < 1000 ? `R$ ${fmt(v, 0)}` : `R$ ${fmt(v / 1e3, 0)} mil`;
+  const kP = v => R_.miP(v);
   async function pdf(x){ const miP = kP; const e = x.e, E = comFiscal(e), Pp = parP(e), X = F_.apuracao(E, Pp), R = R_.simular(e), Fl = R_.bandeiras(e, R), rr = window.KT_REL, P = KTPdf(), nome = e.mandato?.codinome || e.nome || x.nome, seg = R.p.seg;
     const ctL = (e.nivel ? e.rt?.contratos : e.contratos) || [], ct = window.KT_RTCT ? KT_RTCT.resumo(ctL) : null, fa = X ? X.fa : 1; let n = 0; const sec = t => rr.sec(P, ++n, t), par = (t, o) => rr.par(P, t, o || {size:9.5}), tab = rr.tab;
     P.semTermos = true;
-    rr.capa(P, "Reforma tributária · dossiê de diagnóstico", nome, [["Segmento", seg.n], ["Regime", R.p.reg], ["Carga hoje -> 2033", `${pcs(R.atual)} -> ${pcs(R.fim.c)}`], ["Base", X ? `documentos fiscais (${X.meses} meses)` : "parâmetros do cadastro e do segmento"], ["Valores", "em R$ mil, salvo quando indicado (R$ ou R$ mi)"], ["Emitido em", new Date().toLocaleDateString("pt-BR")]]);
+    rr.capa(P, "Reforma tributária · dossiê de diagnóstico", nome, [["Segmento", seg.n], ["Regime", R.p.reg], ["Carga hoje -> 2033", `${pcs(R.atual)} -> ${pcs(R.fim.c)}`], ["Base", X ? `documentos fiscais (${X.meses} meses)` : "parâmetros do cadastro e do segmento"], ["Valores", R_.unTxt() === "R$" ? "em reais" : "em R$ mil, salvo quando indicado"], ["Emitido em", new Date().toLocaleDateString("pt-BR")]]);
     sec("Sumário executivo");
     rr.kpisPdf(P, [["Carga hoje", pcs(R.atual), "sobre a receita bruta"], ["Carga em 2033", pcs(R.fim.c), R_.tendTxt(R.tend)], ["EBITDA em 2033", miP(R.de2033), `repasse ${pcs(R.rep, 0)}`], ["Valor da empresa", miP(R.dEV), "valor presente"]]);
     par(`${nome}: a reforma ${R.dc2033 > .002 ? "aumenta" : R.dc2033 < -.002 ? "reduz" : "mantém"} a carga sobre consumo de ${pcs(R.atual)} para ${pcs(R.fim.c)} da receita bruta no sistema pleno (${R_.ppP(R.dc2033)}), com efeito de ${miP(R.de2033)} por ano no EBITDA depois do repasse ao preço e de ${miP(R.dEV)} no valor da empresa.${X ? ` A análise usou ${X.meses} meses de documentos fiscais (receita anualizada de ${miP(X.rbAno)}).` : " Sem documentos fiscais, a análise usou parâmetros do cadastro e médias do segmento."}`);
@@ -95,8 +95,8 @@ if (window.KT_RT && window.KT_RTF) (() => {
       par(`Créditos: ${miP(Object.values(X.cred).reduce((a, c) => a + c.hoje, 0) * fa)} por ano hoje e ${miP(Object.values(X.cred).reduce((a, c) => a + c.novo, 0) * fa)} no modelo novo. ${window.KT_RTSP?.noDossie(e) ? `Split payment (simulação): cerca de ${miP(giroSp(e, R))} de capital de giro em 2033. ` : ""}${op.length} oportunidade(s) de recálculo (${miP(op.reduce((a, o) => a + (o.v || 0), 0))} estimados) e ${er.length} erro(s) ou risco(s) no cálculo atual.`); }
     if (ct && ct.n) par(`Contratos analisados: ${ct.n}; ${ct.longo} com vigência após 2027, ${ct.semReeq} sem cláusula de reequilíbrio tributário.`);
     if (window.KT_RTPB){ const rz = KT_RTPB.resumo(e, R); P.h2(`Nível de impacto: ${rz.rot}`); par(rz.txt, {size:9.5}); }
-    { const Z = window.KT_RTVAL ? KT_RTVAL.resumo(e, R, kP) : null; if (Z){ P.h2("Valor da empresa, dívidas e impactos (R$ mil)");
-      rr.kpisPdf(P, [["Valor (FCD) com a reforma", Z.fm(Z.evFcd), `sem a reforma ${Z.fm(Z.evSem)}`], ["Impacto da reforma no valor", Z.fm(Z.imp.ev), Z.fp(Z.imp.pct)], ["Valor por múltiplos", Z.fm(Z.mult.med), `faixa ${fmt(Z.mult.p25 / 1e3, 0)} a ${fmt(Z.mult.p75 / 1e3, 0)} mil`], ["Dívida total · tributária", `${Z.fm(Z.divTot)}`, `tributária ${Z.fm(Z.divTrib)}`]]);
+    { const Z = window.KT_RTVAL ? KT_RTVAL.resumo(e, R, kP) : null; if (Z){ P.h2(`Valor da empresa, dívidas e impactos (${R_.unTxt()})`);
+      rr.kpisPdf(P, [["Valor (FCD) com a reforma", Z.fm(Z.evFcd), `sem a reforma ${Z.fm(Z.evSem)}`], ["Impacto da reforma no valor", Z.fm(Z.imp.ev), Z.fp(Z.imp.pct)], ["Valor por múltiplos", Z.fm(Z.mult.med), `faixa ${kP(Z.mult.p25)} a ${kP(Z.mult.p75)}`], ["Dívida total · tributária", `${Z.fm(Z.divTot)}`, `tributária ${Z.fm(Z.divTrib)}`]]);
       tab(P, ["Indicador", "Valor", "Referência e variação"], Z.L.map(([r, v, ref]) => [r, v, ref]), [.42, .18, .4]); par("Mesmo cálculo da aba Valuation (método do M&A: WACC, fluxo de caixa descontado até 2033 com perpetuidade e múltiplos de mercado do setor).", {size:8.5}); } }
     P.h2("Pontos principais (resumo)"); (Fl.length ? Fl.slice(0, 5) : [{t:"Sem pontos de atenção relevantes com os dados atuais.", rec:""}]).forEach(f => par(`• ${f.t.replace(/→/g, "->")}${f.rec ? ` — ${f.rec}` : ""}`, {size:9}));
     /* dados públicos, objeto do CNPJ × operações e grupo no exterior */

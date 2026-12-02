@@ -9,7 +9,7 @@
      de Livre Comércio têm regra própria. A filial com benefício ou em estado de alíquota alta pode ter efeito oposto ao da matriz.
    Na Órbita, ao tocar na empresa, as demais somem e aparecem as filiais ligadas à matriz por linhas pontilhadas. */
 if (window.KT_RT && window.RT_BASE) (() => {
-  const B = RT_BASE, R_ = KT_RT, mi = v => Math.abs(v) < 1e6 ? `${v < 0 ? "-" : ""}R$ ${Math.round(Math.abs(v) / 1e3).toLocaleString("pt-BR")} mil` : KT_DD.mi(v), miP = v => Math.abs(v) < 1e6 ? mi(v) : R_.miP(v), pcs = R_.pcs, pp = R_.pp;
+  const B = RT_BASE, R_ = KT_RT, mi = v => R_.miP(v), miP = v => R_.miP(v), pcs = R_.pcs, pp = R_.pp;
   const ehSup = e => !!(e && e.nivel);
   /* empresas-modelo industriais com filiais (base organizada para demonstração) */
   const EXFIL = {

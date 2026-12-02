@@ -50,7 +50,7 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       ${comp ? "" : `<button type="button" class="btn sm" data-rtdg-modo="completo" style="align-self:flex-start">Ver o diagnóstico completo</button>`}
       <p class="sub" style="margin:0;font-size:11.5px">Alíquotas de referência projetadas (resolução do Senado pendente). Números da pré-modelagem; o valor efetivo sai da apuração com os documentos da empresa.</p></div>`; }
   /* menu "Documentos": situação dos documentos de cada empresa e atalho para incluir */
-  function vDocs(){ const L = emps(); if (!L.length) return `<div class="empty">Cadastre uma empresa para pedir e incluir os documentos.</div>`;
+  function vDocsLista(){ const L = emps(); if (!L.length) return `<div class="empty">Cadastre uma empresa para pedir e incluir os documentos.</div>`;
     const R = L.map(x => { let st = null; try{ st = KT_RTDOC.situacao(x); }catch(er){} const ess = st ? st.falta.filter(l => l[2] === "essencial") : []; return {x, st, ess}; }).sort((a, b) => (a.x.e.exemplo ? 1 : 0) - (b.x.e.exemplo ? 1 : 0) || (a.st?.pct ?? 0) - (b.st?.pct ?? 0));
     const cor = p => p >= 80 ? "var(--ok,#2fbf71)" : p >= 50 ? "var(--warn)" : "var(--bad)";
     return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div><div class="eyebrow">Documentação das empresas · o que falta para a análise completa</div><h3 style="margin:2px 0 0">Documentos</h3></div>
@@ -59,7 +59,13 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       ${R.map(({x, st, ess}) => `<tr><td data-label="Empresa"><b style="font-size:12.5px">${esc(x.e.nome || x.nome || "")}</b><div class="sub" style="font-size:11px">${esc(x.e.uf || "")}${x.e.exemplo ? " · empresa-modelo" : ""}</div></td>
         <td class="dd-num" data-label="Documentação"><b style="color:${cor(st?.pct ?? 0)}">${st ? st.pct + "%" : "—"}</b></td>
         <td data-label="Essenciais pendentes" style="font-size:12px">${ess.length ? esc(ess.slice(0, 3).map(l => l[1].split(" (")[0]).join("; ")) + (ess.length > 3 ? ` e mais ${ess.length - 3}` : "") : `<span style="color:var(--ok,#2fbf71)">nenhum</span>`}</td>
-        <td data-label=""><button type="button" class="btn sm primary" data-rtdocs-ab="${esc(x.id)}">Incluir documentos</button></td></tr>`).join("")}</tbody></table></div></div>`; }
+        <td data-label=""><button type="button" class="btn sm primary" data-rtdocs-ab="${esc(x.id)}">Ver e incluir documentos</button></td></tr>`).join("")}</tbody></table></div></div>`; }
+  /* aba Documentos: a empresa escolhida com todos os documentos (filtros, ver, incluir e excluir), as bases acumuladas e as perguntas */
+  function vDocs(){ const L = emps(); if (!L.length) return `<div class="empty">Cadastre uma empresa para pedir e incluir os documentos.</div>`; const x = atual("rtDocId");
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><div class="eyebrow">Documentos · incluir, ver e excluir · análise automática em todas as abas</div><h3 style="margin:2px 0 0">Documentos da empresa</h3></div>${sel("rtDocId", x)}</div>
+      <div class="sub" style="margin:0;font-size:12.5px">Todos os documentos importados desta empresa ficam aqui, com filtros por tipo. Ao incluir um documento, o sistema reconhece e atualiza o diagnóstico, os preços, o split payment, o fluxo de caixa, o valuation e os relatórios.</div></div>
+      <div id="rtdocs-emp" style="margin-top:14px">${window.KT_RTDOC ? KT_RTDOC.html(x, D_ed()) : ""}</div>
+      <details class="card" style="margin-top:14px"><summary style="cursor:pointer;font-weight:700;font-size:14px">Situação da documentação de todas as empresas</summary><div style="margin-top:10px">${vDocsLista()}</div></details>`; }
   function vDiag(){ const x = atual("rtDiagId"); if (!x) return `<div class="empty">Cadastre uma empresa para ver o diagnóstico.</div>`; return corpo(x, S.rtDiagModo || "resumo", false); }
   const vFicha = x => corpo(x, S.rtDiagModo || "resumo", true);
   /* ---------- aba Split payment (base) ---------- */
@@ -130,7 +136,8 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
     $$("[data-rtdg-modo]", h).forEach(b => b.onclick = () => { S.rtDiagModo = b.dataset.rtdgModo; naFicha ? KT_RTC.abrir(x.id) : renderView(); });
     $$("[data-rtdg-ir]", h).forEach(b => b.onclick = () => { S.rtFT = b.dataset.rtdgIr; KT_RTC.abrir(x.id); }); }
   const bindFicha = (h, x) => bindDiag(h, x, true);
-  function bind(h, tab){ $$("[data-rtdocs-ab]", h).forEach(b => b.onclick = () => { S.rtFT = "docs"; KT_RTC.abrir(b.dataset.rtdocsAb); });
+  function bind(h, tab){ $$("[data-rtdocs-ab]", h).forEach(b => b.onclick = () => { S.rtDocId = b.dataset.rtdocsAb; renderView(); setTimeout(() => { const t = document.querySelector("#rtdocs-emp"); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); });
+    if (tab === "documentos"){ const x = atual("rtDocId"), d = $("#rtdocs-emp", h); if (x && d && window.KT_RTDOC) KT_RTDOC.bind(d, x, salvar(x)); }
     $$("[data-rtdg-emp]", h).forEach(s => s.onchange = () => { S[s.dataset.rtdgEmp] = s.value; renderView(); });
     if (tab === "relatorios") return bindRel(h);
     const x = atual(tab === "diagnostico" ? "rtDiagId" : "rtSplitId"); if (!x) return; if (tab === "diagnostico") bindDiag(h, x, false);

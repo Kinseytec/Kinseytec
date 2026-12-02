@@ -16,7 +16,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
   const B = RT_BASE, D = KT_DD, nrm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const cl = (v, a, b) => Math.max(a, Math.min(b, v)), num = (v, d) => v === "" || v == null || !isFinite(+v) ? d : +v;
   const pcs = (v, d = 1) => v == null || !isFinite(v) ? "—" : fmt(v * 100, d) + "%", pp = (v, d = 1) => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v * 100), d) + " p.p.";
-  const miU = v => D.mi(v), miP = (v, d = 1) => v == null || !isFinite(v) ? "-" : (v < 0 ? "-" : "") + "R$ " + fmt(Math.abs(v) / 1e6, d) + " mi", ppP = v => v == null || !isFinite(v) ? "-" : (v > 0 ? "+" : v < 0 ? "-" : "") + fmt(Math.abs(v * 100), 1) + " p.p.";
+  const miU = v => D.mi(v), miP = (v, d = 1) => { if (v == null || !isFinite(v)) return "-"; const a = Math.abs(v), sg = v < 0 ? "-" : ""; if (window.KT_UN === "reais") return sg + "R$ " + fmt(a, 0); return sg + "R$ " + fmt(a / 1e3, a < 1e4 ? 1 : 0) + " mil"; }, unTxt = () => window.KT_UN === "reais" ? "R$" : "R$ mil", ppP = v => v == null || !isFinite(v) ? "-" : (v > 0 ? "+" : v < 0 ? "-" : "") + fmt(Math.abs(v * 100), 1) + " p.p.";
   const ANO0 = Math.max(2026, Math.min(2032, new Date().getFullYear()));
   /* alíquotas e normas: a configuração do cliente sobrepõe a base */
   const cfg = () => (S.config && S.config.reforma_tributaria) || {};
@@ -252,5 +252,5 @@ if (window.RT_BASE && window.KT_DD) (() => {
         <p class="sub" style="margin:0;font-size:12px">Não está incluído no FCD nem nos múltiplos acima: use como cenário ou como ajuste de preço na negociação (SPA). Pré-modelagem com alíquotas de referência projetadas.</p>`;
       host.appendChild(w); $("#rt-val-dos", w).onclick = () => openSupplier(s.id, "risco"); }catch(x){ console.warn("reforma no valuation", x); } return r; }; }
 
-  window.KT_RT = {simular, params, bandeiras, preparo, produto, cartao, bind, pdf, secoes, ddSecao, ddResumo, grafico, tabelaAnos, kpis, Q, aliq, cfg, regimeDe, pcs, pp, miP, ppP, tendTxt, tendCor, COR, flagsHTML};
+  window.KT_RT = {unTxt, simular, params, bandeiras, preparo, produto, cartao, bind, pdf, secoes, ddSecao, ddResumo, grafico, tabelaAnos, kpis, Q, aliq, cfg, regimeDe, pcs, pp, miP, ppP, tendTxt, tendCor, COR, flagsHTML};
 })();

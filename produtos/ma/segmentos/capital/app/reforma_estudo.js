@@ -28,7 +28,7 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTC) (() => {
   const tt = () => $("#rte-tip") || (() => { const d = document.createElement("div"); d.id = "rte-tip"; d.setAttribute("role", "tooltip"); document.body.appendChild(d); return d; })();
   function dica(el){ el.querySelectorAll("[data-tip]").forEach(n => { n.addEventListener("mouseenter", ev => { const t = tt(); t.innerHTML = n.getAttribute("data-tip"); t.style.display = "block"; });
     n.addEventListener("mousemove", ev => { const t = tt(), w = t.offsetWidth; t.style.left = Math.min(innerWidth - w - 8, ev.clientX + 14) + "px"; t.style.top = (ev.clientY + 14) + "px"; }); n.addEventListener("mouseleave", () => { tt().style.display = "none"; }); }); }
-  const fx = v => (v * 100).toFixed(1).replace(".", ",") + "%", fpp = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1).replace(".", ",") + " p.p.", fmi = v => (v < 0 ? "−" : "") + "R$ " + (Math.abs(v) / 1e6).toLocaleString("pt-BR", {maximumFractionDigits:1}) + " mi";
+  const fx = v => (v * 100).toFixed(1).replace(".", ",") + "%", fpp = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(1).replace(".", ",") + " p.p.", fmi = v => KT_RT.miP(v);
   function legenda(L){ return `<div class="rte-leg">${L.map(([n, c, tr]) => `<span><i style="background:${c}${tr ? ";height:2px;border-radius:0" : ""}"></i>${esc(n)}</span>`).join("")}</div>`; }
   /* linhas: carga média ponderada */
   function gLinhas(M){ const W = 640, H = 270, l = 54, r = 110, t = 14, b = 30, S = [["Carteira", "base", CAT[0]], ["Empresas com aumento", "aum", CAT[1]], ["Empresas com redução", "red", CAT[2]]].filter(([, k]) => M.some(m => m[k] != null));
