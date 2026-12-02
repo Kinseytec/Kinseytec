@@ -20,10 +20,108 @@
   const X = v => String(v).replace(/[<>&"]/g, c => ({"<":"&lt;", ">":"&gt;", "&":"&amp;", '"':"&quot;"})[c]).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
   const colL = i => { let s = ""; i++; while (i){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
   const ST = {t:1, h:2, n:3, p:4, b:5, i:6, ip:7, fp:8, x:9, d:10, g:11, hh:12, hp:13, id:14, it:15, dt:16, gp:17, y:18, r:19, yt:20, rt:21, yp:22, rp:23, m:24, mg:25, im:26}; /* m, mg, im: R$ mi com 2 casas (fórmula, total, entrada) */ /* y = amarelo (revisar), r = vermelho (alto risco) */
+  /* ---------------- valores calculados das fórmulas ----------------
+     Cada fórmula sai com o resultado já gravado ao lado: a planilha abre preenchida no iPhone, no WhatsApp, no Google
+     Drive e em leitores que não recalculam. O Excel continua recalculando as fórmulas normalmente. */
+  function calcular(abas){
+    const porNome = new Map(); abas.forEach(a => { porNome.set(a._n || a.nome, a); porNome.set(a.nome, a); });
+    const memo = new Map(), emCurso = new Set();
+    class XE { constructor(c){ this.c = c; } }
+    const colN = s => { let n = 0; for (const ch of s.toUpperCase()) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+    const bruto = (a, r, c) => { const L = a.linhas[r]; const x = L ? L[c] : undefined; return x == null || x === "" ? null : x; };
+    function valor(a, r, c){ const x = bruto(a, r, c); if (x == null) return null; if (typeof x !== "object") return x;
+      if (x.f != null){ const v = celula(a, r, c, x); if (v instanceof XE) throw v; return v; } return x.v ?? null; }
+    function celula(a, r, c, x){ const k = (a._n || a.nome) + "!" + r + "," + c; if (memo.has(k)) return memo.get(k); if (emCurso.has(k)) return 0;
+      emCurso.add(k); let v; try{ v = avaliar(String(x.f).replace(/^=/, ""), a); if (v && v.rg) v = v.rg[0]?.[0] ?? 0; }catch(e){ v = e instanceof XE ? e : new XE("#VALUE!"); } emCurso.delete(k); memo.set(k, v); return v; }
+    /* ---- análise da fórmula ---- */
+    function tokens(f){
+      const T = [], re = /\s*(?:("(?:[^"]|"")*")|((?:'(?:[^']|'')+'|[A-Za-zÀ-ÿ_][\wÀ-ÿ.]*)!\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)|(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?)(?![\w(])|([A-Za-z][A-Za-z0-9.]*)\(|(TRUE|FALSE)(?![\w(])|(\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+)|(<=|>=|<>|[-+*\/^&=<>%(),;]))/gy;
+      let m, i = 0; f = String(f);
+      while (i < f.length){ re.lastIndex = i; m = re.exec(f); if (!m){ if (/^\s*$/.test(f.slice(i))) break; throw new XE("#NAME?"); } i = re.lastIndex;
+        if (m[1] != null) T.push({t:"s", v:m[1].slice(1, -1).replace(/""/g, '"')}); else if (m[2] != null) T.push({t:"r", v:m[2]}); else if (m[3] != null) T.push({t:"r", v:m[3]});
+        else if (m[4] != null) T.push({t:"f", v:m[4].toUpperCase()}); else if (m[5] != null) T.push({t:"b", v:m[5].toUpperCase() === "TRUE"}); else if (m[6] != null) T.push({t:"n", v:parseFloat(m[6])}); else if (m[7] != null) T.push({t:"o", v:m[7] === ";" ? "," : m[7]}); }
+      return T; }
+    function referencia(txt, a0){
+      let a = a0, s = txt; const ex = s.lastIndexOf("!"); if (ex > -1){ let nm = s.slice(0, ex); if (/^'.*'$/.test(nm)) nm = nm.slice(1, -1).replace(/''/g, "'"); a = porNome.get(nm); s = s.slice(ex + 1); if (!a) throw new XE("#REF!"); }
+      const P = s.replace(/\$/g, "").split(":").map(p => { const m = p.match(/^([A-Za-z]+)(\d+)$/); return [+m[2] - 1, colN(m[1])]; });
+      if (P.length === 1) return valor(a, P[0][0], P[0][1]);
+      const [r1, c1] = P[0], [r2, c2] = P[1], rg = [];
+      for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++){ const L = []; for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) L.push(valor(a, r, c)); rg.push(L); }
+      return {rg}; }
+    /* ---- avaliação ---- */
+    const num = v => { if (v instanceof XE) throw v; if (v && v.rg) v = v.rg[0]?.[0]; if (v == null || v === "") return 0; if (typeof v === "boolean") return v ? 1 : 0; if (typeof v === "number") return v;
+      const n = Number(String(v).replace(",", ".")); if (isFinite(n)) return n; throw new XE("#VALUE!"); };
+    const txt = v => { if (v && v.rg) v = v.rg[0]?.[0]; return v == null ? "" : typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : String(v); };
+    const lista = args => { const out = []; args.forEach(x => { if (x && x.rg) x.rg.flat().forEach(v => { if (typeof v === "number" && isFinite(v)) out.push(v); }); else if (x != null && x !== "") out.push(num(x)); }); return out; };
+    const pct = (A, p) => { const a = A.slice().sort((x, y) => x - y); if (!a.length) throw new XE("#NUM!"); const i = (a.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); };
+    const criterio = c => { const s = txt(c), m = s.match(/^(<=|>=|<>|=|<|>)?(.*)$/), op = m[1] || "=", alvo = m[2], n = Number(alvo), ehN = alvo !== "" && isFinite(n);
+      return v => { const x = ehN && typeof v === "number" ? v : txt(v).toLowerCase(), y = ehN && typeof v === "number" ? n : alvo.toLowerCase();
+        return op === "=" ? x == y : op === "<>" ? x != y : op === "<" ? x < y : op === ">" ? x > y : op === "<=" ? x <= y : x >= y; }; };
+    const plano = x => x && x.rg ? x.rg.flat() : [x];
+    const invN = p => { if (!(p > 0 && p < 1)) throw new XE("#NUM!"); const a = [-39.6968302866538, 220.946098424521, -275.928510446969, 138.357751867269, -30.6647980661472, 2.50662827745924], b = [-54.4760987982241, 161.585836858041, -155.698979859887, 66.8013118877197, -13.2806815528857], c = [-7.78489400243029e-3, -0.322396458041136, -2.40075827716184, -2.54973253934373, 4.37466414146497, 2.93816398269878], d = [7.78469570904146e-3, 0.32246712907004, 2.445134137143, 3.75440866190742], pl = 0.02425;
+      let q, r; if (p < pl){ q = Math.sqrt(-2 * Math.log(p)); return (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+      if (p > 1 - pl){ q = Math.sqrt(-2 * Math.log(1 - p)); return -(((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); }
+      q = p - .5; r = q * q; return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1); };
+    const FN = {
+      SUM:A => lista(A).reduce((t, v) => t + v, 0), PRODUCT:A => lista(A).reduce((t, v) => t * v, 1),
+      AVERAGE:A => { const L = lista(A); if (!L.length) throw new XE("#DIV/0!"); return L.reduce((t, v) => t + v, 0) / L.length; },
+      MIN:A => { const L = lista(A); return L.length ? Math.min(...L) : 0; }, MAX:A => { const L = lista(A); return L.length ? Math.max(...L) : 0; },
+      MEDIAN:A => pct(lista(A), .5), COUNT:A => lista(A).length, ABS:A => Math.abs(num(A[0])), INT:A => Math.floor(num(A[0])), SQRT:A => Math.sqrt(num(A[0])),
+      LN:A => { const x = num(A[0]); if (!(x > 0)) throw new XE("#NUM!"); return Math.log(x); }, EXP:A => Math.exp(num(A[0])), POWER:A => Math.pow(num(A[0]), num(A[1])), MOD:A => { const d = num(A[1]); if (!d) throw new XE("#DIV/0!"); const n = num(A[0]); return n - d * Math.floor(n / d); },
+      ROUND:A => { const k = Math.pow(10, num(A[1] ?? 0)); return Math.round(num(A[0]) * k) / k; }, ROUNDUP:A => { const k = Math.pow(10, num(A[1] ?? 0)), x = num(A[0]); return Math.sign(x) * Math.ceil(Math.abs(x) * k) / k; }, ROUNDDOWN:A => { const k = Math.pow(10, num(A[1] ?? 0)), x = num(A[0]); return Math.sign(x) * Math.floor(Math.abs(x) * k) / k; },
+      AND:A => A.flatMap(plano).every(v => !!num(v)), OR:A => A.flatMap(plano).some(v => !!num(v)), NOT:A => !num(A[0]),
+      QUARTILE:A => pct(lista([A[0]]), num(A[1]) / 4), PERCENTILE:A => pct(lista([A[0]]), num(A[1])), NORMINV:A => num(A[1]) + num(A[2]) * invN(num(A[0])), RAND:() => Math.random(),
+      SUMPRODUCT:A => { const L = A.map(plano), n = Math.min(...L.map(x => x.length)); let t = 0; for (let i = 0; i < n; i++){ let p = 1; L.forEach(x => { p *= typeof x[i] === "number" ? x[i] : 0; }); t += p; } return t; },
+      COUNTIF:A => plano(A[0]).filter(criterio(A[1])).length,
+      COUNTIFS:A => { const n = plano(A[0]).length; let k = 0; for (let i = 0; i < n; i++){ let ok = true; for (let j = 0; j < A.length; j += 2) if (!criterio(A[j + 1])(plano(A[j])[i])) ok = false; if (ok) k++; } return k; },
+      SUMIF:A => { const R = plano(A[0]), V = plano(A[2] ?? A[0]), f = criterio(A[1]); return R.reduce((t, v, i) => t + (f(v) && typeof V[i] === "number" ? V[i] : 0), 0); }};
+    function avaliar(f, a){
+      const T = tokens(f); let i = 0;
+      const ve = () => T[i], toma = v => { if (T[i] && T[i].v === v){ i++; return true; } return false; };
+      function comp(){ let x = conc(); for (;;){ const t = ve(); if (t && t.t === "o" && ["=", "<>", "<", ">", "<=", ">="].includes(t.v)){ i++; const y = conc(), op = t.v;
+            const p = typeof x === "string" || typeof y === "string" ? [txt(x).toLowerCase(), txt(y).toLowerCase()] : [num(x), num(y)];
+            x = op === "=" ? p[0] === p[1] : op === "<>" ? p[0] !== p[1] : op === "<" ? p[0] < p[1] : op === ">" ? p[0] > p[1] : op === "<=" ? p[0] <= p[1] : p[0] >= p[1]; } else return x; } }
+      function conc(){ let x = soma(); while (toma("&")) x = txt(x) + txt(soma()); return x; }
+      /* conta entre intervalos (fórmulas de matriz, ex.: SUMPRODUCT(C9:G9/(1+A27)^C10:G10)): elemento a elemento */
+      const ar = (x, y, f) => { if (!(x && x.rg) && !(y && y.rg)) return f(num(x), num(y));
+        const R = (x && x.rg) || y.rg, el = (v, r, c) => v && v.rg ? (v.rg[r] ?? v.rg[0])[c] ?? (v.rg[r] ?? v.rg[0])[0] : v;
+        return {rg:R.map((L, r) => L.map((_, c) => { try{ return f(num(el(x, r, c)), num(el(y, r, c))); }catch(e){ return 0; } }))}; };
+      const div0 = (p, q) => { if (!q) throw new XE("#DIV/0!"); return p / q; };
+      function soma(){ let x = mult(); for (;;){ if (toma("+")) x = ar(x, mult(), (p, q) => p + q); else if (toma("-")) x = ar(x, mult(), (p, q) => p - q); else return x; } }
+      function mult(){ let x = pot(); for (;;){ if (toma("*")) x = ar(x, pot(), (p, q) => p * q); else if (toma("/")) x = ar(x, pot(), div0); else return x; } }
+      function pot(){ let x = un(); while (toma("^")) x = ar(x, un(), Math.pow); return x; }
+      function un(){ if (toma("-")) return ar(-1, un(), (p, q) => p * q); if (toma("+")) return un(); let x = prim(); while (toma("%")) x = ar(x, 100, (p, q) => p / q); return x; }
+      function args(){ const A = []; if (toma(")")) return A; for (;;){ A.push(comp()); if (toma(",")) continue; if (toma(")")) return A; throw new XE("#VALUE!"); } }
+      function prim(){ const t = T[i++]; if (!t) throw new XE("#VALUE!");
+        if (t.t === "n" || t.t === "s" || t.t === "b") return t.v;
+        if (t.t === "r") return referencia(t.v, a);
+        if (t.t === "o" && t.v === "("){ const x = comp(); if (!toma(")")) throw new XE("#VALUE!"); return x; }
+        if (t.t === "f"){
+          if (t.v === "IF"){ const c = comp(); toma(","); const ini = i; let r1, r2;
+            /* avalia só o ramo escolhido (o outro pode ter erro) */
+            const pula = () => { let d = 0; while (i < T.length){ const u = T[i]; if (u.t === "f" || (u.t === "o" && u.v === "(")) d++; else if (u.t === "o" && u.v === ")"){ if (!d) return; d--; } else if (u.t === "o" && u.v === "," && !d) return; i++; } };
+            if (num(c)){ r1 = comp(); if (toma(",")) pula(); toma(")"); return r1; }
+            i = ini; pula(); if (toma(",")){ r2 = comp(); toma(")"); return r2; } toma(")"); return false; }
+          if (t.v === "IFERROR"){ const ini = i; let d = 0;
+            try{ const x = comp(); if (x instanceof XE) throw x; if (typeof x === "number" && !isFinite(x)) throw new XE("#NUM!"); toma(","); let dd = 0; while (i < T.length){ const u = T[i]; if (u.t === "f" || (u.t === "o" && u.v === "(")) dd++; else if (u.t === "o" && u.v === ")"){ if (!dd) break; dd--; } i++; } toma(")"); return x; }
+            catch(e){ if (!(e instanceof XE)) throw e; i = ini; while (i < T.length){ const u = T[i]; if (u.t === "f" || (u.t === "o" && u.v === "(")) d++; else if (u.t === "o" && u.v === ")") d--; else if (u.t === "o" && u.v === "," && !d){ i++; break; } i++; } const y = comp(); toma(")"); return y; } }
+          const fn = FN[t.v]; if (!fn) throw new XE("#NAME?"); return fn(args()); }
+        throw new XE("#VALUE!"); }
+      const r = comp(); return r; }
+    let n = 0;
+    abas.forEach(a => (a.linhas || []).forEach((L, r) => (L || []).forEach((x, c) => { if (x && typeof x === "object" && x.f != null && !(typeof x.v === "number" && isFinite(x.v))){
+      const v = celula(a, r, c, x); x._c = v instanceof XE ? {e:v.c} : v; n++; } })));
+    return n;
+  }
   function aba(a){
     const rows = (a.linhas || []).map((r, ri) => `<row r="${ri + 1}">${(r || []).map((c, ci) => { if (c == null || c === "") return "";
         const o = typeof c === "object" ? c : {v:c}, ref = colL(ci) + (ri + 1);
-        if (o.f != null){ const st = o.s ? ST[o.s] : 3; return `<c r="${ref}" s="${st}"><f>${X(String(o.f).replace(/^=/, ""))}</f>${typeof o.v === "number" && isFinite(o.v) ? `<v>${o.v}</v>` : ""}</c>`; }
+        if (o.f != null){ const st = o.s ? ST[o.s] : 3, fx = `<f>${X(String(o.f).replace(/^=/, ""))}</f>`, c0 = typeof o.v === "number" && isFinite(o.v) ? o.v : o._c;
+          if (typeof c0 === "number" && isFinite(c0)) return `<c r="${ref}" s="${st}">${fx}<v>${+c0.toPrecision(15)}</v></c>`;
+          if (typeof c0 === "boolean") return `<c r="${ref}" s="${st}" t="b">${fx}<v>${c0 ? 1 : 0}</v></c>`;
+          if (typeof c0 === "string") return `<c r="${ref}" s="${st}" t="str">${fx}<v>${X(c0)}</v></c>`;
+          if (c0 && c0.e) return `<c r="${ref}" s="${st}" t="e">${fx}<v>${X(c0.e)}</v></c>`;
+          return `<c r="${ref}" s="${st}">${fx}</c>`; }
         let s = o.s ? ST[o.s] : 0; if (typeof o.v === "number" && isFinite(o.v)){ if (!o.s) s = Math.abs(o.v) < 1 && o.v !== 0 && a.pct?.includes(ci) ? 4 : 3; return `<c r="${ref}" s="${s}"><v>${o.v}</v></c>`; }
         return `<c r="${ref}" t="inlineStr" s="${s}"><is><t xml:space="preserve">${X(o.v)}</t></is></c>`; }).join("")}</row>`).join("");
     const cols = (a.larguras || []).length ? `<cols>${a.larguras.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : "";
@@ -32,6 +130,7 @@
   function gerar(abas){
     const enc = new TextEncoder(), nomes = []; const nm = n => { let b = String(n).replace(/[\\\/\?\*\[\]:]/g, " ").slice(0, 31) || "Aba", k = b, i = 2; while (nomes.includes(k)) k = b.slice(0, 28) + " " + i++; nomes.push(k); return k; };
     abas.forEach(a => a._n = nm(a.nome));
+    try{ calcular(abas); }catch(e){ console.warn("valores das fórmulas", e); } /* resultado gravado junto da fórmula */
     const F = [["[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${abas.map((a, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`],
       ["_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
       ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${abas.map((a, i) => `<sheet name="${X(a._n)}" sheetId="${i + 1}"${a.oculta ? ' state="hidden"' : ""} r:id="rId${i + 1}"/>`).join("")}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],

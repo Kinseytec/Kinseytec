@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.45 — 2026-12-02 · Planilhas do Excel abrem completas em qualquer lugar
+- As fórmulas das planilhas (valuation, PPA, avaliação de ativos, impairment) saíam sem o resultado gravado: só o Excel do computador recalculava, e no iPhone, no WhatsApp e no Google Drive as abas de WACC, histórico (balanços e DRE), DRE projetada, FCD e resumo apareciam vazias. Agora o sistema calcula cada fórmula e grava o resultado junto (as fórmulas continuam editáveis).
+- Conferido célula a célula com o recálculo do LibreOffice: valuation (364 fórmulas) e PPA (539) sem nenhuma diferença; Monte Carlo com números aleatórios recalculados ao abrir no Excel.
+
 ## v3.44 — 2026-12-02 · Backup no lugar certo, funções em Node 22 e planilhas em R$ mi e R$ mil
 - Backup antes de publicar: a exportação do banco e a lixeira de 30 dias dos documentos agora usam o bucket de documentos do sistema (<projeto>.firebasestorage.app), nunca os buckets internos do Google; o mesmo vale para a liberação de download (CORS).
 - Funções do servidor publicadas em Node.js 22 (o Node 20 foi desativado pelo Google em 31/10/2026 e impedia a publicação das funções).
