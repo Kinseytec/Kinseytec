@@ -2,11 +2,11 @@
 const KT_FB = !KT_AUTH ? null : {
   me: null,
   async start(){
-    const r = await KT_AUTH.gate(["admin","editor","colaborador"]);
+    const r = await KT_AUTH.gate(["admin","editor","colaborador","empresa"]);
     KT_FB.me = r;
     const db = KT_AUTH.db, st = window.KT_USE_STORAGE ? firebase.storage() : null;
     Store.db = db; Store.mode = "live"; Store.sample = null;
-    Store.me = {id: r.email, email: r.email, role: r.role, canEdit: r.role === "admin" || r.role === "editor", canWrite: true};
+    Store.me = {id: r.email, email: r.email, role: r.role, rtId: r.rtId || "", canEdit: r.role === "admin" || r.role === "editor", canWrite: true};
     Store.user = {profiles: async ids => Object.fromEntries(ids.map(i => [i, {name: i}]))};
     /* ---------- vários clientes: cada um com sua base; o administrador escolhe o cliente atual ---------- */
     const SCOPED = ["suppliers", "evidences", "contracts", "pareceres", "operacoes", "prospects", "presenca", "ativos", "rtemp"], CFGS = ["geral", "precos", "relatorio", "relatorio_log", "personalizado", "portal", "consultas", "esg_cadeias", "esg_validacao", "reforma_tributaria"];
@@ -83,6 +83,8 @@ const KT_FB = !KT_AUTH ? null : {
           db.collection("ddbal").where("clienteId", "==", cid).onSnapshot(q => { Object.keys(BAL).forEach(k => delete BAL[k]);
             q.docs.forEach(d => { const x = dec(d.data()); if (x.sup && x.per && x.b) (BAL[x.sup] = BAL[x.sup] || {})[x.per] = x.b; }); balPronto = true; emit(); migraBal(sup); }, e => { balPronto = false; err(e); });
           return; }
+        /* empresa atendida (Portal da reforma): só o registro da própria empresa; o resto fica vazio */
+        if (r.role === "empresa"){ if (col === "rtemp" && r.rtId){ db.collection("rtemp").doc(r.rtId).onSnapshot(d => cb(d.exists ? [{id: d.id, ...dec(d.data())}] : []), err); return; } if (SCOPED.includes(col) || col === "config"){ cb([]); return; } }
         if (SCOPED.includes(col)){ if (!cid){ cb([]); return; } db.collection(col).where("clienteId", "==", cid).onSnapshot(q => cb(q.docs.map(d => ({id: d.id, ...dec(d.data())}))), err); return; }
         if (col === "config"){ if (!cid){ cb([]); return; } const st = {}, emit = () => cb(Object.values(st));
           CFGS.forEach(id => db.collection("config").doc(id + "__" + cid).onSnapshot(d => { if (d.exists) st[id] = {...dec(d.data()), id}; else delete st[id]; emit(); }, err));

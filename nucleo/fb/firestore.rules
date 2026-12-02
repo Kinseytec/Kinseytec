@@ -20,14 +20,17 @@ service cloud.firestore {
     function doCliente(cid) { return isAdmin() || (isStaff() && cid != '' && myCli() == cid); }
     function editaCliente(cid) { return isAdmin() || (isEditor() && cid != '' && myCli() == cid); }
     function cliDe(d) { return d.get('clienteId', ''); }
+    // empresa atendida (Portal da reforma): o usuário vê e atualiza só a empresa do convite, e só os campos do portal
+    function empresaDe(id) { return verified() && hasUser() && myRole() == 'empresa' && userDoc().get('rtId', '') == id; }
+    function camposPortal() { return ['docs', 'q', 'fiscal', 'contabil', 'extratos', 'fornImp', 'precos', 'contratos', 'lalur', 'p', 'com', 'plano', 'monitor', 'portal']; }
 
     // convites: só o administrador cria; cada pessoa pode ler o próprio convite
     match /invites/{em} {
       allow read: if isAdmin() || (verified() && em == myEmail()) || (isStaff() && myCli() != '' && cliDe(resource.data) == myCli());
       // a equipe do cliente convida só fornecedores do próprio cliente (perfil fornecedor); demais perfis só o administrador
-      allow create: if isAdmin() || (isStaff() && myCli() != '' && request.resource.data.role == 'fornecedor' && cliDe(request.resource.data) == myCli());
-      allow update: if isAdmin() || (isStaff() && myCli() != '' && resource.data.role == 'fornecedor' && cliDe(resource.data) == myCli() && request.resource.data.role == 'fornecedor' && cliDe(request.resource.data) == myCli());
-      allow delete: if isAdmin() || (isStaff() && myCli() != '' && resource.data.role == 'fornecedor' && cliDe(resource.data) == myCli());
+      allow create: if isAdmin() || (isStaff() && myCli() != '' && request.resource.data.role in ['fornecedor', 'empresa'] && cliDe(request.resource.data) == myCli());
+      allow update: if isAdmin() || (isStaff() && myCli() != '' && resource.data.role in ['fornecedor', 'empresa'] && cliDe(resource.data) == myCli() && request.resource.data.role in ['fornecedor', 'empresa'] && cliDe(request.resource.data) == myCli());
+      allow delete: if isAdmin() || (isStaff() && myCli() != '' && resource.data.role in ['fornecedor', 'empresa'] && cliDe(resource.data) == myCli());
     }
     // usuários: criados no primeiro acesso, conforme o convite (perfil e cliente); só o administrador altera
     match /users/{uid} {
@@ -37,7 +40,8 @@ service cloud.firestore {
         (verified() && exists(/databases/$(database)/documents/invites/$(myEmail()))
           && request.resource.data.role == inviteFor(myEmail()).role
           && request.resource.data.email == myEmail()
-          && cliDe(request.resource.data) == inviteFor(myEmail()).get('clienteId', '')));
+          && cliDe(request.resource.data) == inviteFor(myEmail()).get('clienteId', '')
+          && request.resource.data.get('rtId', '') == inviteFor(myEmail()).get('rtId', '')));
       allow update, delete: if isAdmin();
     }
     // clientes contratantes: o administrador cadastra; cada usuário lê só o próprio
@@ -90,9 +94,10 @@ service cloud.firestore {
     }
     // reforma tributária: empresas em prospecção e diagnóstico (dados fiscais agregados, contratos analisados), por cliente
     match /rtemp/{id} {
-      allow read: if doCliente(cliDe(resource.data));
+      allow read: if doCliente(cliDe(resource.data)) || empresaDe(id);
       allow create: if doCliente(cliDe(request.resource.data));
-      allow update: if doCliente(cliDe(resource.data)) && (isAdmin() || cliDe(request.resource.data) == cliDe(resource.data));
+      allow update: if (doCliente(cliDe(resource.data)) && (isAdmin() || cliDe(request.resource.data) == cliDe(resource.data)))
+        || (empresaDe(id) && cliDe(request.resource.data) == cliDe(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(camposPortal()));
       allow delete: if editaCliente(cliDe(resource.data));
     }
     // bens do ativo imobilizado (avaliação de ativos e inventário físico), por cliente

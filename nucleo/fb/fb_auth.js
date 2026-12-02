@@ -1,7 +1,7 @@
 /* ================= KinseyTec · acesso (Firebase Auth) ================= */
 /* administradores gerais (KinseyTec Inovação Tecnológica · grupo Kinsey BR): liberam o acesso do time de M&A e dos demais usuários */
 const KT_ADMINS = ["ia@kinsey.com.br", "newton.kao@kinsey.com.br"];
-const KT_ROLES = {admin:"Administrador", editor:"Editor (cliente / Jurídico)", colaborador:"Colaborador (equipe Kinsey)", fornecedor:"Fornecedor (Portal)"};
+const KT_ROLES = {admin:"Administrador", editor:"Editor (cliente / Jurídico)", colaborador:"Colaborador (equipe Kinsey)", fornecedor:"Fornecedor (Portal)", empresa:"Empresa atendida (Portal da reforma)"};
 const KT_AUTH = (() => {
   const hasFb = typeof firebase !== "undefined" && firebase.apps && firebase.apps.length;
   if (!hasFb) return null;
@@ -95,7 +95,7 @@ const KT_AUTH = (() => {
     if (us && us.exists) return {email, ...us.data()};
     if (!u.emailVerified) return {role:null, notVerified:true, email};
     const inv = await safe(db.collection("invites").doc(email).get());
-    if (inv && inv.exists){ const d = inv.data(); const body = {email, role:d.role, nome:d.nome || u.displayName || email, empresa:d.empresa || "", clienteId:d.clienteId || "", clienteNome:d.clienteNome || "", criadoEm:new Date().toISOString()};
+    if (inv && inv.exists){ const d = inv.data(); const body = {email, role:d.role, nome:d.nome || u.displayName || email, empresa:d.empresa || "", clienteId:d.clienteId || "", clienteNome:d.clienteNome || "", ...(d.rtId ? {rtId:d.rtId} : {}), criadoEm:new Date().toISOString()};
       try{ await withTimeout(db.collection("users").doc(u.uid).set(body), 9000); return body; }catch(e){ if (e.message === TIMEOUT) throw e; return {role:null, email}; } }
     return {role:null, email};
   }

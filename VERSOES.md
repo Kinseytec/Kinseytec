@@ -9,6 +9,7 @@
 - Monitor mensal (nova aba): apuração da empresa × apuração assistida do governo × esperado pelo estudo, com importação em CSV e diferenças acima de 2% em destaque.
 - Recuperação de créditos (nova aba): créditos que acabam com a reforma, prazos, honorários por êxito e proposta em PDF.
 - Aditivos de reequilíbrio tributário dos contratos em Word, prontos para o jurídico.
+- Portal do cliente: na aba "Plano de ação e portal" da ficha, o consultor convida o e-mail do cliente (perfil novo "empresa"). O cliente entra e vê só a própria empresa, sem o menu do sistema: andamento, o que falta enviar, envio dos documentos (analisados na hora), as perguntas, o plano de ação para aprovar e o resumo executivo e o dossiê em PDF. As regras do banco limitam esse perfil à empresa do convite e aos campos do portal.
 
 ## v3.79 — 2026-12-02 · Reforma Tributária: rolagem estável, documentos acumulados e split payment em um só fluxo
 - Rolagem: ao responder perguntas, escrever explicações, anexar documentos ou alterar premissas, a tela fica no mesmo lugar e os quadros abertos continuam abertos (ficha e abas).

@@ -173,13 +173,44 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       {t:"Permanecem inalteradas as demais cláusulas do contrato.", before:160}, {t:"[Local], [data].", before:240}, {t:"_____________________________          _____________________________", before:480, jc:"center"}, {t:"[CONTRATANTE]                                        " + (x.e.nome || "[CONTRATADA]"), jc:"center"}); });
     const bytes = KT_DOCX.build(P, {autor:"Kinsey BR"}); await rptSave(bytes, `Kinsey_aditivos_reequilibrio_${slug(nome)}.docx`, "application/vnd.openxmlformats-officedocument.wordprocessingml.document"); toast(`${lista.length} aditivo(s) gerado(s)`); }
 
+  /* ---------- 6. portal do cliente ---------- */
+  /* convite: o consultor libera o acesso do cliente à empresa (perfil "empresa", só esta empresa) e envia o link por e-mail ou WhatsApp */
+  function vConvite(x, ed){ const P = dado(x.e, "portal") || {}, L = P.convidados || [];
+    return `<div class="card" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><b style="font-size:14px">Portal do cliente</b>
+      <span class="sub" style="margin:0;font-size:12.5px">O cliente entra com o e-mail convidado e vê só esta empresa: o que falta enviar, o envio dos documentos (analisados na hora), as perguntas, o plano de ação para aprovar e o resumo executivo.</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="pt-em" type="email" placeholder="e-mail do cliente" style="min-width:240px" ${ed}><input id="pt-nm" placeholder="nome" style="width:160px" ${ed}><button type="button" class="btn sm primary" id="pt-conv" ${ed}>Convidar para o portal</button></div>
+      ${L.length ? `<div class="sub" style="margin:0;font-size:12px">Convidados: ${L.map(c => esc(`${c.nome ? c.nome + " · " : ""}${c.email} (${fmtD(String(c.em || "").slice(0, 10))})`)).join("; ")}</div>` : ""}</div>`; }
+  function bindConvite(h, x, salvar){ const b = $("#pt-conv", h); if (!b) return; b.onclick = async () => { const em = ($("#pt-em", h).value || "").trim().toLowerCase(), nm = ($("#pt-nm", h).value || "").trim();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast("Informe um e-mail válido"); const url = location.origin + location.pathname.replace(/[^\/]*$/, "");
+      if (window.KT_AUTH && KT_AUTH.db && window.KT_FB?.cid){ try{ await KT_AUTH.db.collection("invites").doc(em).set({role:"empresa", nome:nm, empresa:x.e.nome || "", clienteId:KT_FB.cid, clienteNome:(S.config?.cliente?.nome || ""), rtId:x.id, criadoEm:new Date().toISOString(), por:Store.me?.email || ""}); }catch(er){ console.error(er); return toast("Não foi possível criar o convite (permissão)", 6000); } }
+      else toast("No modo local o convite fica registrado; o acesso vale no sistema publicado", 6000);
+      const P = dado(x.e, "portal") || {}; await salvar({portal:{...P, convidados:[...(P.convidados || []).filter(c => c.email !== em), {email:em, nome:nm, em:new Date().toISOString()}]}});
+      const msg = `Olá${nm ? " " + nm : ""}! A Kinsey liberou o seu acesso ao Portal da reforma tributária de ${x.e.nome || "sua empresa"}.\n\nEntre em ${url} com este e-mail (${em}): use "Entrar com Google" ou "Primeiro acesso: criar senha". Lá você envia os documentos, responde as perguntas, acompanha e aprova o plano de ação.\n\nKinsey BR`;
+      if (confirm("Convite criado. Abrir o WhatsApp com a mensagem? (Cancelar abre o e-mail)")) window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank", "noopener"); else location.href = `mailto:${em}?subject=${encodeURIComponent("Portal da reforma tributária · Kinsey BR")}&body=${encodeURIComponent(msg)}`; }; }
+  /* tela do cliente: só a própria empresa */
+  function vPortal(){ const x = (L0 => L0.find(y => y.id === Store.me?.rtId) || L0[0])(window.KT_RTC ? KT_RTC.empresas() : []); if (!x) return `<div class="empty">Carregando a sua empresa… Se não aparecer, peça ao consultor da Kinsey para conferir o convite.</div>`;
+    const st = window.KT_RTDOC ? KT_RTDOC.situacao(x) : {pct:0, falta:[]}, L = dado(x.e, "plano") || [], ok = L.filter(t => t.status === "feita").length, ap = L.filter(t => t.aprov).length, R = x.R || R_.simular(x.e);
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Portal da reforma tributária · Kinsey BR</div><h3 style="margin:2px 0 0">${esc(x.e.nome || "")}</h3></div>
+        <div class="dd-kpis">${kp("Documentação", `${st.pct}%`, `${st.falta.length} pendente(s)`, st.pct >= 80 ? "var(--ok,#2fbf71)" : "var(--warn)")}${kp("Plano de ação", `${ok}/${L.length}`, "ações concluídas")}${kp("Aprovadas por você", `${ap}/${L.length}`, "")}${kp("Carga hoje → 2033", `${pcs(R.atual)} → ${pcs(R.fim.c)}`, R_.ppP(R.dc2033), cor(R.dc2033))}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="pt-1p">Resumo executivo (PDF)</button><button type="button" class="btn sm" id="pt-dos">Dossiê completo (PDF)</button></div></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px;margin-top:14px"><b style="font-size:14px">Plano de ação: acompanhe e aprove</b>${L.length ? `<div class="tbl"><table><thead><tr><th>Ação</th><th>Prazo</th><th>Responsável</th><th>Situação</th><th>Aprovação</th></tr></thead><tbody>${L.map(t => `<tr><td style="font-size:12.5px">${esc(t.txt)}</td><td>${fmtD(t.prazo)}${situ(t) === "atrasada" ? ` <b style="color:var(--bad);font-size:11px">atrasada</b>` : ""}</td><td style="font-size:12px">${esc(t.resp || "—")}</td><td style="font-size:12px">${(STATUS.find(z => z[0] === t.status) || [, ""])[1]}</td><td><label style="display:flex;gap:6px;align-items:center;font-size:12px"><input type="checkbox" data-pl="${t.id}" data-k="aprov" ${t.aprov ? "checked" : ""}>${t.aprov ? "aprovada" : "aprovar"}</label></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">O consultor ainda não publicou o plano de ação.</div>`}</div>
+      <div id="pt-docs" style="margin-top:14px">${window.KT_RTDOC ? KT_RTDOC.html(x, "") : ""}</div>`; }
+  function bindPortal(h){ const x = (L0 => L0.find(y => y.id === Store.me?.rtId) || L0[0])(window.KT_RTC ? KT_RTC.empresas() : []); if (!x) return; const salvar = patch => KT_RTC.salvarEmp(x, patch).then(() => renderView());
+    const d = $("#pt-docs", h); if (d && window.KT_RTDOC) KT_RTDOC.bind(d, x, salvar);
+    $$("[data-pl][data-k=aprov]", h).forEach(i => i.onchange = () => { const N = (dado(x.e, "plano") || []).map(t => ({...t})), t = N.find(z => z.id === i.dataset.pl); if (!t) return; t.aprov = i.checked ? {por:Store.me?.email || "cliente", em:new Date().toISOString()} : null; salvar({plano:N}); });
+    const a = $("#pt-1p", h); if (a) a.onclick = () => resumo1p(x).catch(er => console.error(er)); const b = $("#pt-dos", h); if (b && window.KT_RTD) b.onclick = () => KT_RTD.pdf(x).catch(er => console.error(er)); }
+  /* depois de todos os módulos: para o perfil "empresa", a aba da reforma mostra só o portal (sem menu) */
+  setTimeout(() => { const fin = EXT_VIEWS.reforma; let css = false; EXT_VIEWS.reforma = function(){ if (Store.me?.role !== "empresa") return fin.apply(this, arguments);
+    if (!css){ css = true; const st = document.createElement("style"); st.textContent = "nav.tabs,#rtn-bar,#kimr-bt{display:none!important}"; document.head.appendChild(st); }
+    const h = $("#rtab"); if (!h) return; h.innerHTML = vPortal(); bindPortal(h); }; if (Store.me?.role === "empresa" && typeof go === "function" && S.view !== "reforma") go("reforma"); }, 0);
+
   /* ---------- abas novas na ficha e na aba Relatórios ---------- */
   window.KT_RTFICHA_EXTRA = {...(window.KT_RTFICHA_EXTRA || {}),
-    plano:{n:"Plano de ação", view:vPlano, bind:bindPlano},
+    plano:{n:"Plano de ação e portal", view:(x, ed) => vPlano(x, ed) + vConvite(x, ed), bind:(h, x, salvar) => { bindPlano(h, x, salvar); bindConvite(h, x, salvar); }},
     simul:{n:"Simulador", view:vSimulador, bind:bindSimulador},
     monitor:{n:"Monitor mensal", view:vMonitor, bind:bindMonitor},
     recup:{n:"Recuperação de créditos", view:vRecupera, bind:bindRecupera}};
   /* painel: alertas do plano de ação */
   if (EXT_VIEWS.reforma){ const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ _v.apply(this, arguments); if (S.rtTab !== "painel") return; const h = $("#rtab"); const c = h && $(".dd-tabs", h)?.nextElementSibling; if (!c) return; const a = vAlertas(); if (!a) return; c.insertAdjacentHTML("afterbegin", a); $$("[data-pl-ab]", c).forEach(b => b.onclick = () => { S.rtFT = "plano"; KT_RTC.abrir(b.dataset.plAb); }); }; }
-  window.KT_RTMAIS = {resumo1p, simular, cenarios, bench, benchHtml, sugerido, vPlano, vAlertas, vMonitor, creditos, propostaRec, aditivos, GLOSS};
+  window.KT_RTMAIS = {vPortal, bindPortal, resumo1p, simular, cenarios, bench, benchHtml, sugerido, vPlano, vAlertas, vMonitor, creditos, propostaRec, aditivos, GLOSS};
 })();
