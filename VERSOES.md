@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.79 — 2026-12-02 · Reforma Tributária: rolagem estável, documentos acumulados e split payment em um só fluxo
+- Rolagem: ao responder perguntas, escrever explicações, anexar documentos ou alterar premissas, a tela fica no mesmo lugar e os quadros abertos continuam abertos (ficha e abas).
+- Extratos bancários: reconhecidos sozinhos na importação (OFX, CSV, Excel e PDF, mesmo sem "extrato" no nome), vários bancos, contas e anos se somam, cada arquivo pode ser excluído (o total é recalculado) e as transações com partes relacionadas (empresa, filiais e grupo) ficam separadas.
+- Balanços, balancetes e ECD por exercício (2023, 2024, 2025…): todos ficam guardados, o mais recente é a base e os anteriores formam o histórico; cada exercício pode ser excluído.
+- Split payment em um só fluxo: o fluxo de caixa até 2033 é o mesmo do valuation (receita, impostos, EBITDA, IRPJ/CSLL, investimentos e capital de giro), com o efeito do split; o valuation passa a usar o capital de giro pelos prazos reais do balanço, o mesmo do split. Explicação "da nota fiscal ao caixa" em 5 passos; orientação e premissas em quadros recolhíveis.
+- Menu: Split payment antes do Estudo geral e Valuation logo depois do Estudo geral; Relatórios continua por último.
+
 ## v3.78 — 2026-12-01 · Publicação: funções do servidor em Node.js 22
 - As funções do servidor (leitura de arquivos, convites, consulta de CNPJ, prospecção, atualização de notícias) passam a usar Node.js 22: o Google desativou o Node.js 20 em 31/10/2026 e a publicação das funções estava sendo recusada.
 - O log da publicação passa a indicar o motivo quando as funções não sobem (versão do Node.js ou plano Blaze).

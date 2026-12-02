@@ -55,7 +55,31 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     const prio = s >= 8 ? "alta" : s >= 5 ? "media" : "triagem"; return {s, prio, por, pf}; }
   const ACAO = {selecao:"Abordar o decisor (não o fiscal) com o gancho do calendário de 2027", abordagem:"Agendar a descoberta de 30 minutos com o roteiro do perfil", descoberta:"Registrar as respostas com as palavras do cliente e encaminhar à equipe técnica", encaminhamento:"Equipe técnica monta a proposta sobre a dor registrada", proposta:"Acompanhar a apresentação e conduzir o fechamento", fechado:"Abrir o projeto e o próximo degrau da escada", retomar:"Retomar na data registrada"};
   const closeLayer = () => { $("#layer").innerHTML = ""; S.rtAberta = null; };
-  const reabrir = id => setTimeout(() => { if ($("#layer").innerHTML && S.rtAberta === id){ const sc = $("#layer .sheet-b")?.scrollTop || 0; abrir(id); const b = $("#layer .sheet-b"); if (b) b.scrollTop = sc; } }, 60);
+  /* quadros recolhíveis abertos continuam abertos depois de salvar */
+  const abertos = root => [...root.querySelectorAll("details[open] > summary")].map(z => z.textContent.trim());
+  const reabreDet = (root, L) => L.forEach(t => { const z = [...root.querySelectorAll("details > summary")].find(q => q.textContent.trim() === t); if (z) z.parentElement.open = true; });
+  /* abas do sistema: redesenhar a tela mantendo o campo usado na mesma posição e os quadros abertos */
+  if (typeof renderView === "function" && !window.__rvPos){ window.__rvPos = true; const _rv = renderView; let ult = null;
+    document.addEventListener("change", ev => { const el = ev.target; if (el && el.closest && el.closest("#app") && !el.closest("#layer")) ult = el; }, true);
+    window.renderView = renderView = function(){ const app = document.getElementById("app"); if (!app || S.view !== "reforma") return _rv.apply(this, arguments);
+      const det = abertos(app), el = ult && document.contains(ult) ? ult : null, sel = el ? (el.closest("label") && el.type === "file" ? null : seletor(el)) : null, top = el ? el.getBoundingClientRect().top : null, sy = scrollY;
+      const r = _rv.apply(this, arguments); reabreDet(app, det);
+      const novo = sel && app.querySelector(sel); if (novo && top != null){ window.scrollBy(0, novo.getBoundingClientRect().top - top); } else if (Math.abs(scrollY - sy) > 2) window.scrollTo(0, sy);
+      return r; }; }
+  /* reabrir a ficha sem perder o lugar: guarda o campo usado por último (ou o primeiro visível) e a posição dele na tela */
+  let ancora = null;
+  document.addEventListener("focusin", ev => { const el = ev.target; if (el && el.closest && el.closest("#layer .sheet-b")) ancora = el; }, true);
+  document.addEventListener("change", ev => { const el = ev.target; if (el && el.closest && el.closest("#layer .sheet-b")) ancora = el; }, true);
+  const seletor = el => { if (!el || !el.attributes) return null; for (const a of el.attributes) if (/^(data-|id$|name$)/.test(a.name) && a.value) return `${el.tagName.toLowerCase()}[${a.name}="${CSS.escape(a.value)}"]`; return null; };
+  const reabrir = id => setTimeout(() => { if (!($("#layer").innerHTML && S.rtAberta === id)) return; const b0 = $("#layer .sheet-b"), sc = b0?.scrollTop || 0;
+    let sel = null, top = null; const viz = el => { const r = el.getBoundingClientRect(), rb = b0.getBoundingClientRect(); return r.bottom > rb.top && r.top < rb.bottom; };
+    if (b0){ const alvo = ancora && b0.contains(ancora) && viz(ancora) ? ancora : [...b0.querySelectorAll("[data-rtq],[data-rtqn],[data-rtqa],input,select,textarea,button,h3,h4")].find(el => seletor(el) && viz(el));
+      sel = seletor(alvo); if (sel) top = alvo.getBoundingClientRect().top; }
+    const foco = document.activeElement && b0 && b0.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type !== "file" ? seletor(document.activeElement) : null;
+    const det = b0 ? abertos(b0) : [];
+    abrir(id); const b = $("#layer .sheet-b"); if (!b) return; reabreDet(b, det); b.scrollTop = sc;
+    const novo = sel && b.querySelector(sel); if (novo && top != null) b.scrollTop += novo.getBoundingClientRect().top - top;
+    if (foco){ const f = b.querySelector(foco); if (f && f !== document.activeElement){ try{ f.focus({preventScroll:true}); }catch(er){} } } }, 60);
   function salvarEmp(x, patch){ if (x.k === "t") return Promise.resolve(D.up(x.e, {rt:patch})).then(() => reabrir(x.id));
     const novo = !PROS().some(q => q.id === x.id); let pr;
     if (novo){ const o = JSON.parse(JSON.stringify(x.e)); o.id = null; const mg = (a, b) => { for (const k in b){ if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])){ a[k] = a[k] && typeof a[k] === "object" ? a[k] : {}; mg(a[k], b[k]); } else a[k] = b[k]; } return a; }; const z = mg(o, patch); const { id: _i, ...semId } = z; pr = Store.set("rtemp", x.id, semId); }

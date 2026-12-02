@@ -64,8 +64,8 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
   const vFicha = x => corpo(x, S.rtDiagModo || "resumo", true);
   /* ---------- aba Split payment (base) ---------- */
   function vSplit(){ const x = atual("rtSplitId"), G = window.KT_RTGIRO;
-    return `${G ? G.vComo() : ""}
-      <div class="card" style="display:flex;flex-direction:column;gap:10px;margin-top:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><div class="eyebrow">Simulação por empresa · previsto na LC 214/2025, arts. 31 a 35</div><h3 style="margin:2px 0 0">Split payment da empresa</h3></div>${x ? sel("rtSplitId", x) : ""}</div>
+    return `
+      <div class="card" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end"><div><div class="eyebrow">Simulação por empresa · previsto na LC 214/2025, arts. 31 a 35</div><h3 style="margin:2px 0 0">Split payment da empresa</h3></div>${x ? sel("rtSplitId", x) : ""}</div>
         ${x ? `<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-rtsb="pdf">Relatório do split (PDF)</button><button type="button" class="btn sm primary" data-rtsb="xlsx">Excel com fórmulas</button><button type="button" class="btn sm" data-rtsb="pptx">PowerPoint</button></div>` : `<div class="empty">Cadastre uma empresa para simular.</div>`}</div>
       ${x && window.KT_RTSP ? `<div id="rtsb-emp" style="margin-top:14px">${KT_RTSP.view(x, D_ed())}</div>` : ""}`; }
   const D_ed = () => KT_DD && KT_DD.ed && !KT_DD.ed() ? "disabled" : "";
@@ -154,7 +154,7 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
       Promise.resolve(p).catch(er).finally(() => b.disabled = false); }); }
   /* abas novas e ordem do menu: cadastro e documentos → análises → comercial e cursos → notícias e relatórios */
   const ABAS = [["documentos", "Documentos", vDocs], ["diagnostico", "Diagnóstico", vDiag], ["splitbase", "Split payment", vSplit], ["relatorios", "Relatórios", vRel]];
-  const ORDEM = ["orbita", "cadastro", "documentos", "empresas", "diagnostico", "precos", "splitbase", "estudo", "segmentos", "transfer", "controles", "leis", "painel", "comercial", "propostas", "curso", "noticias", "valuation", "relatorios"];
+  const ORDEM = ["orbita", "cadastro", "documentos", "empresas", "diagnostico", "precos", "splitbase", "estudo", "valuation", "segmentos", "transfer", "controles", "leis", "painel", "comercial", "propostas", "curso", "noticias", "relatorios"];
   const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
     ABAS.forEach(([k, l]) => { if (!$(`[data-rt-tab=${k}]`, tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = k; b.textContent = l; b.setAttribute("aria-pressed", String(tab === k)); b.onclick = () => { S.rtTab = k; renderView(); }; tb.appendChild(b); } });
     ORDEM.forEach(k => { const b = $(`[data-rt-tab=${k}]`, tb); if (b) tb.appendChild(b); });
