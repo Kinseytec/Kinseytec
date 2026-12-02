@@ -36,7 +36,17 @@ else
 fi
 
 echo "== 4/4 Exportação completa do banco antes de publicar"
-if [ -n "$BUCKET" ]; then
+# o Google só exporta o banco para um bucket na mesma região do banco: bucket próprio de backups, criado uma vez nessa região
+LOC="$(gcloud firestore databases describe --database='(default)' --project="$PROJ" --format='value(locationId)' 2>/dev/null)"
+BKP="$BUCKET"
+if [ -n "$LOC" ]; then
+  BKP="$PROJ-backups"
+  gcloud storage buckets describe "gs://$BKP" --project="$PROJ" >/dev/null 2>&1 || \
+    gcloud storage buckets create "gs://$BKP" --project="$PROJ" --location="$LOC" --uniform-bucket-level-access >/dev/null 2>&1 && echo "   bucket de backups: gs://$BKP ($LOC)"
+  gcloud storage buckets describe "gs://$BKP" --project="$PROJ" >/dev/null 2>&1 || BKP="$BUCKET"
+fi
+if [ -n "$BKP" ]; then
+  BUCKET="$BKP"
   DEST="gs://$BUCKET/backups/firestore-$(date +%Y%m%d-%H%M)"
   NUM="$(gcloud projects describe "$PROJ" --format='value(projectNumber)' 2>/dev/null)"
   [ -n "$NUM" ] && gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:service-$NUM@gcp-sa-firestore.iam.gserviceaccount.com" --role=roles/storage.objectAdmin >/dev/null 2>&1 || true
