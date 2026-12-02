@@ -38,13 +38,15 @@ fi
 echo "== 4/4 Exportação completa do banco antes de publicar"
 if [ -n "$BUCKET" ]; then
   DEST="gs://$BUCKET/backups/firestore-$(date +%Y%m%d-%H%M)"
-  if gcloud firestore export "$DEST" --project="$PROJ" >/dev/null 2>&1; then
+  NUM="$(gcloud projects describe "$PROJ" --format='value(projectNumber)' 2>/dev/null)"
+  [ -n "$NUM" ] && gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" --member="serviceAccount:service-$NUM@gcp-sa-firestore.iam.gserviceaccount.com" --role=roles/storage.objectAdmin >/dev/null 2>&1 || true
+  if ERRO="$(gcloud firestore export "$DEST" --project="$PROJ" 2>&1 >/dev/null)"; then
     echo "   OK: $DEST"
     # guarda só o último e o penúltimo backup das publicações (os mais antigos são removidos)
     ANTIGOS="$(gcloud storage ls "gs://$BUCKET/backups/" 2>/dev/null | grep 'firestore-' | sort | head -n -2)"
     for A in $ANTIGOS; do gcloud storage rm -r "$A" >/dev/null 2>&1 && echo "   backup antigo removido: $A"; done
   else
-    echo "   a exportação não rodou (comum na primeira vez: confira permissões). O backup diário do passo 2 continua valendo."
+    echo "   a exportação não rodou. O backup diário do passo 2 continua valendo. Motivo: $(echo "$ERRO" | tail -2 | tr '\n' ' ' | cut -c1-300)"
   fi
 else
   echo "   sem bucket para exportar; o backup diário do passo 2 continua valendo"
