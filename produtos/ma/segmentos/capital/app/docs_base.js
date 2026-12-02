@@ -265,7 +265,7 @@ if (window.KT_DD) (() => {
       if (!confirm(`Remover ${apagar.length} documento(s) repetido(s)? Fica a primeira cópia de cada um (${G.length} documento(s)).`)) return;
       rb.disabled = true; let n = 0; for (const e of apagar){ await Store.del("evidences", e.id).catch(() => {}); n++; }
       toast(`${n} documento(s) repetido(s) removido(s)`); const w = host.closest("#dc-sinow") || host; setTimeout(() => { const x = $("#dc-sino-b"); if (x) x.click(); }, 0); if (w.id === "dc-sinow"){ w.innerHTML = sinoHTML(supById(s.id) || s, true); bindSino(w, s, close); } }; }
-  function importar(pre){
+  function importar(pre, op = {}){
     const L0 = S.suppliers.slice().sort((a, b) => a.nivel.localeCompare(b.nivel) || (a.nome || "").localeCompare(b.nome || "", "pt"));
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Base inicial</div><h2>Importação de documentos</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
       <div class="sheet-b" style="display:flex;flex-direction:column;gap:12px">
@@ -277,7 +277,7 @@ if (window.KT_DD) (() => {
         <div class="fld" id="dc-tw" hidden><label for="dc-tipo">Tipo de documento</label><select id="dc-tipo">${optsHTML("")}</select><span class="hint">Todos os arquivos escolhidos entram com este tipo.</span></div>
         <label class="btn primary" style="align-self:flex-start;min-height:46px;display:flex;align-items:center">Escolher documentos<input type="file" id="dc-f" multiple accept=".pdf,.docx,.xlsx,.xlsm,.csv,.ods,.txt,.xml,.zip,image/*" hidden></label>
         <div id="dc-prev"></div><p class="err" id="dc-err" hidden></p>
-        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn ghost" data-x>Fechar</button><button type="button" class="btn primary" id="dc-go" disabled>Importar</button></div></div>`);
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn ghost" data-x>Fechar</button><button type="button" class="btn primary" id="dc-go" disabled>Importar</button></div></div>`, op.depois);
     let R = [], modo = "varios"; const abertos = new Set(), urls = new Map();
     const sino = (aberto) => { const w = $("#dc-sinow"); if (!w) return; const s = supById($("#dc-sup").value); w.innerHTML = s ? sinoHTML(s, aberto) : ""; if (s) bindSino(w, s, close); };
     const nq = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");

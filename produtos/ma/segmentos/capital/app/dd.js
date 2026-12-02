@@ -121,6 +121,9 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       ci.cod = amostra.length ? amostra[0].findIndex(isCod) : 0; ci.desc = ci.cod + 1;
       const nums = amostra[0] ? amostra[0].map((c, i) => numero(c) && i > ci.desc ? i : -1).filter(i => i > -1) : []; ci.saldo = nums[nums.length - 1] ?? -1;
     }
+    /* unidade declarada antes das contas ("em milhares de reais", "R$ mil", "R$ 1.000", "R$ mi"): o sistema guarda sempre em R$ */
+    const topo = norm(rows.slice(0, Math.max(hi, 0) + 1).concat(hi < 0 ? rows.slice(0, 6) : []).map(r => r.join(" ")).join(" "));
+    const escala = /milh(oes|ao) de reais|r\$ ?mi\b|r\$ ?mm\b|em milh(oes|ao)/.test(topo) ? 1e6 : /milhares|r\$ ?mil\b|\(mil\)|r\$ ?1\.000|mr\$|em mil\b|r\$ ?000/.test(topo) ? 1e3 : 1;
     const corpo = rows.slice(hi + 1), out = [];
     corpo.forEach(r => {
       const cod = r[ci.cod] || "", desc = r[ci.desc] || ""; if (!desc && !cod) return; if (!isCod(cod)) return;
@@ -128,7 +131,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       if (n && !n.dc && ci.dc > -1 && /^[DC]$/i.test(r[ci.dc] || "")) n.dc = r[ci.dc].toUpperCase();
       if (n && !n.dc && ci.saldo > -1 && /^[DC]$/i.test(r[ci.saldo + 1] || "")) n.dc = r[ci.saldo + 1].toUpperCase();
       if (!n && ci.deb > -1 && ci.cred > -1){ const a = numero(r[ci.ini])?.v || 0, d = numero(r[ci.deb])?.v || 0, c = numero(r[ci.cred])?.v || 0; n = {v: a + d - c, dc: "S"}; }
-      if (!n) return; out.push({cod, desc, n});
+      if (!n) return; if (escala !== 1) n = {...n, v:n.v * escala}; out.push({cod, desc, n});
     });
     if (!out.length) throw new Error("Não encontrei contas com código e saldo. Confira se a planilha tem as colunas conta, descrição e saldo final.");
     /* só contas analíticas (sem as sintéticas, que somam as de baixo) */

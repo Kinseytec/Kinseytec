@@ -27,6 +27,7 @@ if (window.KT_DD && window.KT_DOCS) (() => {
     return o;
   }
   async function rodar(s, op = {}){
+    if (window.KT_UNID){ try{ await KT_UNID.corrigir(supById(s.id) || s); }catch(e){} } /* períodos em R$ mil misturados com R$ */
     s = supById(s.id) || s; let rep = null;
     if (op.consultar !== false && window.KT_CNPJ?.consultarTudo && s.doc) await Promise.race([KT_CNPJ.consultarTudo(s.id).catch(() => {}), new Promise(r => setTimeout(r, 8000))]); /* Receita, listas oficiais, notícias */
     if (op.reler !== false && window.KT_FINX?.reprocessar) rep = await KT_FINX.reprocessar(s).catch(() => null);
@@ -60,26 +61,27 @@ if (window.KT_DD && window.KT_DOCS) (() => {
   function bind(host, s, fechar){
     const ir = v => { if (fechar) fechar(); S.ddSel = s.id; S.sel = s.id; if (v === "pos") S.posTab = "ppa"; go(v); };
     $$("[data-aago]", host).forEach(b => b.onclick = () => ir(b.dataset.aago));
-    $$("[data-aaimp]", host).forEach(b => b.onclick = () => { if (fechar) fechar(); KT_DOCS.importar(s.id); });
+    $$("[data-aaimp]", host).forEach(b => b.onclick = () => { const sb = b.closest(".sheet-b"), y = sb ? sb.scrollTop : 0; if (fechar) fechar();
+      KT_DOCS.importar(s.id, {depois:() => setTimeout(() => { abrir(s.id, {y}); }, 0)}); });
     $$("[data-aadocs]", host).forEach(b => b.onclick = () => { if (fechar) fechar(); abrir(s.id); });
     $$("[data-aarun]", host).forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = "Analisando…"; try{ const o = await rodar(s); host.innerHTML = html(supById(s.id) || s, o); bind(host, supById(s.id) || s, fechar); toast("Análise automática atualizada"); }catch(e){ console.error(e); b.disabled = false; b.textContent = "Analisar de novo"; } });
   }
   /* ---------- tela: escolher a empresa, documentos (ler / excluir / importar) e análise ---------- */
-  function abrir(pre){
+  function abrir(pre, op = {}){
     const L0 = S.suppliers.filter(x => x.nivel === "N3"), nq = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Base inicial</div><h2>Analisar documentos importados</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
       <div class="sheet-b" style="display:flex;flex-direction:column;gap:12px">
         <div class="fld"><label for="aa-q">Empresa</label><input type="search" id="aa-q" autocomplete="off" placeholder="Digite o nome ou o CNPJ"><div id="aa-res" style="display:flex;flex-direction:column;gap:4px;margin-top:4px"></div></div>
         <div id="aa-docs"></div><div id="aa-out"></div></div>`);
     const docsHtml = s => { const L = docs(s); return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:14px">Documentos de ${esc(s.nome)} (${L.length})</b><button type="button" class="btn sm primary" data-aaimp>Importar novo documento</button></div>
-      ${L.length ? `<div style="display:flex;flex-direction:column;max-height:420px;overflow:auto">${L.map(e => { const k = e.tipoDoc || "", nomeT = k ? KT_DOCS.rotulo(k) : "", semTipo = !k || k === "outro";
+      ${L.length ? `<div style="display:flex;flex-direction:column">${L.map(e => { const k = e.tipoDoc || "", nomeT = k ? KT_DOCS.rotulo(k) : "", semTipo = !k || k === "outro";
         return `<div style="border-top:1px solid var(--line);padding:8px 0;display:flex;flex-direction:column;gap:6px">
           <div style="font-size:13px;overflow-wrap:anywhere;word-break:normal;min-width:0">${esc(fixMoji(e.nome || "documento"))}<div class="sub" style="margin:0;font-size:11px">${semTipo ? `<b style="color:var(--warn)">tipo não identificado</b>` : esc(nomeT)} · ${esc(e.tipo || "")} · ${dBR(e.criadoEm)}</div><div class="sub" style="margin:0;font-size:11px" data-aamsg="${e.id}"></div></div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${Store.me?.canWrite === false ? "" : `<select data-aatipo="${e.id}" aria-label="Tipo do documento ${esc(e.nome || "")}" style="max-width:230px;font-size:12.5px"><option value="">${semTipo ? "— escolher o tipo —" : "Trocar o tipo…"}</option>${KT_DOCS.optsHTML("")}</select>`}
             ${e.url ? `<a class="btn sm ghost" href="${esc(e.url)}" target="_blank" rel="noopener">Ver</a>` : ""}${Store.me?.canWrite === false ? "" : `<button type="button" class="btn sm ghost" data-aaler="${e.id}">Ler documento</button><button type="button" class="btn sm ghost" data-aadel="${e.id}" style="color:var(--bad)">Excluir</button>`}</div></div>`; }).join("")}</div>
         ${Store.me?.canWrite === false ? "" : `<div><button type="button" class="btn sm ghost" data-aatipos>Tipos de documento cadastrados</button></div>`}` : `<p class="sub" style="margin:0;font-size:12.5px">Nenhum documento no dossiê.</p>`}</div>`; };
     const mostra = async s => { $("#aa-res").innerHTML = ""; $("#aa-q").value = s.nome; const D0 = $("#aa-docs"), O = $("#aa-out");
-      const ligaDocs = () => { D0.innerHTML = docsHtml(supById(s.id) || s); bind(D0, s, close);
+      const ligaDocs = () => { const sb = D0.closest(".sheet-b"), y = sb ? sb.scrollTop : 0; D0.style.minHeight = D0.offsetHeight + "px"; D0.innerHTML = docsHtml(supById(s.id) || s); D0.style.minHeight = ""; if (sb) sb.scrollTop = y; bind(D0, s, close);
         $$("[data-aaler]", D0).forEach(b => b.onclick = async () => { const e = S.evidences.find(x => x.id === b.dataset.aaler), m = D0.querySelector(`[data-aamsg="${e.id}"]`); b.disabled = true; b.textContent = "Lendo…";
           try{ const bl = await ktBaixar(e), r = await KT_DOCS.ler(new File([bl], e.nome || "documento", {type:e.mime || bl.type}));
             if (!r.tipo && e.tipoDoc && e.tipoDoc !== "outro"){ r.tipo = e.tipoDoc; r.como = "tipo informado"; }
@@ -106,8 +108,8 @@ if (window.KT_DD && window.KT_DOCS) (() => {
           let n = 0; for (const nome of refazer){ const ev = S.evidences.find(x => x.supplierId === s.id && x.nome === nome && x.url); if (!ev) continue;
             try{ const bl = await ktBaixar(ev), r = await KT_DOCS.ler(new File([bl], nome, {type:ev.mime || bl.type})); if (r.tipo){ await KT_DOCS.aplicar(supById(s.id) || s, r, {semArquivo:true}); n++; } }catch(err){ console.warn(err); } }
           toast(`Documento excluído${Object.keys(up).length ? ` · ${Object.keys(up).length} período(s) refeito(s) com ${n} documento(s) restante(s)` : ""}`); setTimeout(() => { ligaDocs(); analisa(); }, 300); })); };
-      const analisa = async () => { O.innerHTML = `<div class="result">Analisando ${esc(s.nome)}…</div>`; try{ const o = await rodar(s); O.innerHTML = html(supById(s.id) || s, o); bind(O, supById(s.id) || s, close); }catch(e){ console.error(e); O.innerHTML = `<div class="result">Análise não concluída: ${esc(e.message || "erro")}</div>`; } };
-      ligaDocs(); await analisa(); };
+      const analisa = async () => { if (O.offsetHeight > 80){ O.style.minHeight = O.offsetHeight + "px"; O.style.opacity = ".55"; } else O.innerHTML = `<div class="result">Analisando ${esc(s.nome)}…</div>`; try{ const o = await rodar(s); O.innerHTML = html(supById(s.id) || s, o); O.style.minHeight = ""; O.style.opacity = ""; bind(O, supById(s.id) || s, close); }catch(e){ O.style.minHeight = ""; O.style.opacity = ""; console.error(e); O.innerHTML = `<div class="result">Análise não concluída: ${esc(e.message || "erro")}</div>`; } };
+      ligaDocs(); const volta = () => { const sb = $("#aa-docs")?.closest(".sheet-b"); if (sb && op.y) sb.scrollTop = op.y; }; volta(); await analisa(); volta(); };
     $("#aa-q").oninput = () => { const q = nq($("#aa-q").value.trim()), d = String($("#aa-q").value).replace(/\D/g, ""); if (q.length < 2 && d.length < 3){ $("#aa-res").innerHTML = ""; return; }
       const L = L0.filter(x => nq([x.nome, x.receita?.razao, x.receita?.fantasia, x.mandato?.codinome].join(" ")).includes(q) || (d.length >= 3 && String(x.doc || "").replace(/\D/g, "").includes(d))).slice(0, 8);
       $("#aa-res").innerHTML = L.length ? L.map(x => `<button type="button" class="btn sm ghost" data-aas="${x.id}" style="justify-content:flex-start;text-align:left">${esc(x.nome)}<span class="sub" style="margin-left:6px;font-size:11.5px">${esc(x.doc || "")}</span></button>`).join("") : `<span class="sub" style="font-size:12.5px">Nenhuma empresa encontrada.</span>`;

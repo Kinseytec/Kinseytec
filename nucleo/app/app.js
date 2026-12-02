@@ -398,7 +398,20 @@ function go(v){
   renderView();
   try{ history.replaceState(null, "", v==="orbita" ? location.pathname : "#"+v); }catch(e){}
 }
-function renderView(){ ({cadeia:renderCadeia, auditoria:renderAuditoria, juridico:renderJuridico, evidencias:renderEvidencias}[S.view] || EXT_VIEWS[S.view] || (()=>{}))(); }
+/* redesenha a tela atual mantendo a posição da rolagem (a página e as listas com rolagem própria não voltam ao topo) */
+function renderView(){
+  const v = document.querySelector(`main .view[data-view="${S.view}"]`), y = v ? v.scrollTop : 0;
+  const caixas = v ? [...v.querySelectorAll(".tbl, [style*='overflow']")].map(e => e.scrollTop) : [];
+  ({cadeia:renderCadeia, auditoria:renderAuditoria, juridico:renderJuridico, evidencias:renderEvidencias}[S.view] || EXT_VIEWS[S.view] || (()=>{}))();
+  if (v){ if (y && v.scrollTop !== y) v.scrollTop = y;
+    if (caixas.some(Boolean)){ const L = [...v.querySelectorAll(".tbl, [style*='overflow']")]; if (L.length === caixas.length) L.forEach((e, i) => { if (caixas[i]) e.scrollTop = caixas[i]; }); } }
+}
+/* avisos do banco chegam em rajada (um por registro gravado): junta tudo num redesenho só, a cada 60 ms no máximo */
+const agendaRender = (() => { let t = 0, tudo = false, vistas = new Set();
+  return (soVista) => { if (soVista) vistas.add(soVista); else tudo = true; if (t) return;
+    t = setTimeout(() => { t = 0; const a = tudo, V = vistas; tudo = false; vistas = new Set();
+      const v = document.querySelector(`main .view[data-view="${S.view}"]`), y = v ? v.scrollTop : 0, volta = () => { if (v && y && v.scrollTop !== y) v.scrollTop = y; };
+      if (a) renderAll(); else if (V.has(S.view)) renderView(); volta(); requestAnimationFrame(volta); setTimeout(volta, 250); }, 60); }; })();
 function renderAll(){ renderStrip(); renderTarget(); renderView(); renderPriceBar(); G.dirty = true; if (window.KT_FB && KT_FB.cliChip) KT_FB.cliChip();
   const pend = S.contracts.filter(k => !S.pareceres[k.id]).length + S.suppliers.filter(s => s.nda?.aceito && !s.nda?.validado).length + (typeof DOCAN !== "undefined" ? DOCAN.pendentes() : 0);
   const b = $("#b-jur"); b.hidden = !pend; b.textContent = pend;
@@ -1227,14 +1240,14 @@ function setMode(m){
   else { c.className = "modechip"; c.textContent = "Modo local"; c.title = "Dados salvos só neste aparelho"; }
 }
 function subscribe(){
-  Store.listen("suppliers", a => { S.suppliers = a; renderAll(); });
-  Store.listen("evidences", a => { S.evidences = a; renderAll(); });
-  Store.listen("contracts", a => { S.contracts = a; renderAll(); });
-  Store.listen("pareceres", a => { S.pareceres = Object.fromEntries(a.map(p => [p.id, p])); renderAll(); });
-  Store.listen("config", a => { S.config = Object.fromEntries(a.map(p => [p.id, p])); renderAll(); });
-  Store.listen("operacoes", a => { S.operacoes = a; renderAll(); });
-  if (EXT_VIEWS.prospeccao) Store.listen("prospects", a => { S.prospects = a; if (S.view === "prospeccao") renderView(); });
-  if (EXT_VIEWS.ativos) Store.listen("ativos", a => { S.ativos = a; if (S.view === "ativos") renderView(); });
+  Store.listen("suppliers", a => { S.suppliers = a; agendaRender(); });
+  Store.listen("evidences", a => { S.evidences = a; agendaRender(); });
+  Store.listen("contracts", a => { S.contracts = a; agendaRender(); });
+  Store.listen("pareceres", a => { S.pareceres = Object.fromEntries(a.map(p => [p.id, p])); agendaRender(); });
+  Store.listen("config", a => { S.config = Object.fromEntries(a.map(p => [p.id, p])); agendaRender(); });
+  Store.listen("operacoes", a => { S.operacoes = a; agendaRender(); });
+  if (EXT_VIEWS.prospeccao) Store.listen("prospects", a => { S.prospects = a; agendaRender("prospeccao"); });
+  if (EXT_VIEWS.ativos) Store.listen("ativos", a => { S.ativos = a; agendaRender("ativos"); });
 }
 function openKim(){
   sheet(`<div class="sheet-h"><div><div class="eyebrow">KinseyTec – Cacau</div><h2>Tour com a Kim</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>

@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.43 — 2026-12-02 · Sistema sem travar com muitos documentos e bens, tela sem voltar ao topo, unidades conferidas
+- Travamento corrigido: cada registro gravado (bem do CIB, documento, seleção da amostra) redesenhava a tela inteira; com 300 bens eram 5.100 redesenhos e 70 segundos de tela travada. Agora os avisos do banco são agrupados em um redesenho (300 bens: 0,8 s; 3.000 bens: 1 redesenho). Apagar a base de bens também é feito em lote.
+- A tela não volta mais ao topo ao incluir ou classificar documentos: a posição da rolagem é mantida em todas as telas e nas listas; a lista de documentos da empresa rola junto com a janela; ao terminar "Importar novo documento", a lista da mesma empresa reabre na mesma posição.
+- Unidades: o leitor de balancete reconhece "em milhares", "R$ mil" ou "R$ mi" no título e no cabeçalho e grava em R$. Conferência automática entre os períodos de cada empresa: o período cerca de mil vezes menor que os demais (lido em R$ mil sem aviso) é convertido para R$, com alerta na Due Diligence; casos ambíguos ficam para o consultor.
+
 ## v3.42 — 2026-12-02 · Tipo de documento escolhido ou cadastrado pelo usuário
 - Analisar documentos importados: cada documento mostra o tipo (ou "tipo não identificado") e uma lista para escolher ou trocar o tipo, inclusive dos documentos já guardados. Para balanço, DRE, balancete e demais tipos que o sistema conhece, o documento é lido de novo com o tipo escolhido e levado ao lugar certo.
 - Cadastro de tipos de documento do cliente: nome, pasta (natureza) onde o arquivo fica guardado e palavras que identificam o documento; nas próximas importações, o documento com essas palavras no texto ou no nome do arquivo já vem com o tipo. Os tipos cadastrados aparecem na Importação de documentos ("+ Cadastrar novo tipo…").

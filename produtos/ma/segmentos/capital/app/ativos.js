@@ -31,6 +31,9 @@ if (window.KT_DD) (() => {
     if (Store.db){ const cid = window.KT_FB?.cid || ""; for (let i = 0; i < L.length; i += 400){ const b = Store.db.batch(); L.slice(i, i + 400).forEach(([id, o]) => b.set(Store.db.collection("ativos").doc(id), {...o, clienteId:cid})); await b.commit(); } return; }
     L.forEach(([id, o]) => { Store.local.ativos[id] = JSON.parse(JSON.stringify(o)); }); Store.saveLocal(); Store.emit("ativos");
   }
+  async function apagarMuitos(ids){ /* em lotes de 400 (uma atualização da tela por lote, não uma por bem) */
+    if (Store.db){ for (let i = 0; i < ids.length; i += 400){ const b = Store.db.batch(); ids.slice(i, i + 400).forEach(id => b.delete(Store.db.collection("ativos").doc(id))); await b.commit(); } return; }
+    ids.forEach(id => { delete Store.local.ativos[id]; }); Store.saveLocal(); Store.emit("ativos"); }
   const upd = (a, patch) => save(Store.update("ativos", a.id, patch));
 
   /* ---------------- importação do CIB ---------------- */
@@ -325,7 +328,7 @@ if (window.KT_DD) (() => {
         const L = lerCIB(rows), ja = new Map(bens(s).map(a => [String(a.codigo), a])), base = Date.now().toString(36);
         await gravarMuitos(L.map((o, i) => { const j = ja.get(String(o.codigo)); return [j ? j.id : `at${base}${i.toString(36)}`, {...(j || {}), ...o, alvoId:s.id, origem:"cib", arquivo:fl.name, importadoEm:nowISO(), ...(j ? {id:undefined} : {})}]; }).map(([id, o]) => { delete o.id; return [id, o]; }));
         toast(`${L.length} bens importados do CIB`); }catch(e){ console.error(e); err("CIB: " + (e.message || "não foi possível ler")); } };
-    const lp = $("#at-limpa", host); if (lp) lp.onclick = async () => { if (!confirm(`Apagar os ${bens(s).length} bens deste target?`)) return; for (const a of bens(s)) await Store.del("ativos", a.id); toast("Base apagada"); };
+    const lp = $("#at-limpa", host); if (lp) lp.onclick = async () => { if (!confirm(`Apagar os ${bens(s).length} bens deste target?`)) return; await apagarMuitos(bens(s).map(a => a.id)); toast("Base apagada"); };
     const db = $("#at-db", host); if (db) db.onchange = () => D.up(s, {ativos:{dataBase:db.value}});
     const cf = $("#at-cf", host); if (cf) cf.onsubmit = async e => { e.preventDefault(); const v = id => $("#" + id, host).value.trim();
       await D.up(s, {ativos:{base:v("at-base"), cobertura:n(v("at-cob")) || 80, metodo:v("at-met"), residual:n(v("at-res")) ?? 10, obsoleto:n(v("at-obs")) ?? 30, intern:n(v("at-int")) || 0, ptax:{...(cfg(s).ptax || {}), USD:n(v("at-px-USD")) || null, EUR:n(v("at-px-EUR")) || null}}}); toast("Premissas salvas"); };
