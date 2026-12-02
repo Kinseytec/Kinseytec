@@ -9,10 +9,10 @@
   window.KT_UN = window.KT_UN || "mil";
   /* valores do grupo do M&A usados nas telas da Reforma (balancete, capital de giro) também em milhares */
   if (window.KT_DD) KT_DD.mi = (v, d) => KT_RT.miP(v, d);
-  const EXCLUI = /modelo|proposta|importar|anexar|curso|treinamento|tutorial|cartilha|roteiro|legenda|trilha|v[ií]deo|kim/i;
+  const EXCLUI = /word|aditivo|modelo|proposta|importar|anexar|curso|treinamento|tutorial|cartilha|roteiro|legenda|trilha|v[ií]deo|kim/i;
   const ALVO = '[data-rtrel],[data-rt-rel],[data-rtsb],[data-rtdg],[data-rtlt-pdf],#rt-dossie,#rt-xlsx,#rt-diag,#rtval-pdf,#rtval-xlsx';
   const ehRelatorio = el => { if (!el || el.dataset.unOk) return false; const id = el.dataset.rtrel || el.dataset.rtRel || el.dataset.rtdg || "";
-    if (/^(mod-|imp$|prop$|rt-prop$|ficha$)/.test(id)) return false; const t = (el.textContent || "") + " " + (el.getAttribute("aria-label") || "");
+    if (/^(mod-|imp$|prop$|rt-prop$|ficha$|aditivos$)/.test(id)) return false; const t = (el.textContent || "") + " " + (el.getAttribute("aria-label") || "");
     if (EXCLUI.test(t)) return false; return el.matches(ALVO) || /\b(PDF|Excel|PowerPoint)\b/.test(t); };
   function perguntar(){ return new Promise(ok => { const d = document.createElement("div");
     d.innerHTML = `<div style="position:fixed;inset:0;z-index:2147483600;background:rgba(1,10,30,.6);display:flex;align-items:center;justify-content:center;padding:16px"><div class="card" role="dialog" aria-modal="true" style="max-width:420px;width:100%;display:flex;flex-direction:column;gap:10px">

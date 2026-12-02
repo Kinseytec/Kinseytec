@@ -1,5 +1,15 @@
 # Registro de versões
 
+## v3.80 — 2026-12-02 · Reforma Tributária: ferramentas para atender o cliente
+- Resumo executivo de uma página (PDF) para o CEO e o CFO: semáforo, carga, EBITDA, caixa e valor da empresa, sai e entra, as 3 ações principais e os próximos passos (Relatórios e ficha da empresa).
+- Simulador ao vivo (nova aba da ficha): clientes do lucro real ou presumido, do Simples e pessoas físicas, repasse ao preço e crescimento; o resultado muda na hora e pode virar premissa do estudo. Três cenários (pessimista, base e otimista), também no dossiê.
+- Comparação com o setor no diagnóstico: empresa × média do segmento (empresas da base sem nomes ou referência Kinsey).
+- "Kim explica": tocar no nome de um indicador (carga, EBITDA, split, capital de giro, valor da empresa, repasse, créditos…) mostra o que ele significa.
+- Plano de ação (nova aba): ações sugeridas pelo diagnóstico e pelo Plano B com prazo, responsável, situação e aprovação do cliente; lembretes por e-mail e WhatsApp; ações atrasadas e da semana de todas as empresas no Painel.
+- Monitor mensal (nova aba): apuração da empresa × apuração assistida do governo × esperado pelo estudo, com importação em CSV e diferenças acima de 2% em destaque.
+- Recuperação de créditos (nova aba): créditos que acabam com a reforma, prazos, honorários por êxito e proposta em PDF.
+- Aditivos de reequilíbrio tributário dos contratos em Word, prontos para o jurídico.
+
 ## v3.79 — 2026-12-02 · Reforma Tributária: rolagem estável, documentos acumulados e split payment em um só fluxo
 - Rolagem: ao responder perguntas, escrever explicações, anexar documentos ou alterar premissas, a tela fica no mesmo lugar e os quadros abertos continuam abertos (ficha e abas).
 - Extratos bancários: reconhecidos sozinhos na importação (OFX, CSV, Excel e PDF, mesmo sem "extrato" no nome), vários bancos, contas e anos se somam, cada arquivo pode ser excluído (o total é recalculado) e as transações com partes relacionadas (empresa, filiais e grupo) ficam separadas.
