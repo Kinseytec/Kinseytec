@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.81 — 2026-12-03 · Reforma Tributária: alíquotas de CBS e IBS em destaque
+- Quadro "Alíquotas utilizadas no cálculo · débito e crédito" em destaque: CBS e IBS de referência, total, alíquota com o tratamento (reduções de 30%, 40%, 60%), regra do crédito nas compras e situação oficial (CBS de 2027 calculada pelo TCU em 11,3%, resolução do Senado até 15/12/2026; aviso quando o estudo usa outra alíquota).
+- Tabela ano a ano de 2026 a 2033: CBS e IBS no débito e no crédito, total, ICMS/ISS mantido e carga líquida sobre a receita (2026 em teste; 2027 e 2028 com CBS = referência − 0,1 p.p. e IBS de 0,1%).
+- Nas telas (Estudo, Split payment, Simulador e fluxo de caixa), nos PDFs (diagnóstico preliminar, dossiê, split payment, resumo executivo), no diagnóstico em PDF e PowerPoint (slide próprio) e nas planilhas (aba "Alíquotas" com fórmulas na memória de cálculo, fluxo de caixa, valuation e split payment).
+
 ## v3.80 — 2026-12-02 · Reforma Tributária: ferramentas para atender o cliente
 - Resumo executivo de uma página (PDF) para o CEO e o CFO: semáforo, carga, EBITDA, caixa e valor da empresa, sai e entra, as 3 ações principais e os próximos passos (Relatórios e ficha da empresa).
 - Simulador ao vivo (nova aba da ficha): clientes do lucro real ou presumido, do Simples e pessoas físicas, repasse ao preço e crescimento; o resultado muda na hora e pode virar premissa do estudo. Três cenários (pessimista, base e otimista), também no dossiê.

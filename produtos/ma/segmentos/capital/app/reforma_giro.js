@@ -136,9 +136,9 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
     ["Capital de giro sem o split", a => a.ncgSem], ["(+) Efeito do split no capital de giro", a => a.giro, 0, 1], ["Capital de giro com o split", a => a.ncgCom, 1], ["(−) Variação do capital de giro no ano", a => -a.dN],
     ["Fluxo de caixa livre com a reforma e o split", a => a.fc, 1], ["Fluxo de caixa livre sem a reforma", a => a.fc0], ["Custo financeiro do capital de giro do split", a => -a.custo, 0, 1]];
   function vFluxo(x){ const F = fluxoDe(x.e, x.R); if (!F) return ""; const cor = v => v > 0 ? "var(--bad)" : "var(--ok,#2fbf71)";
-    return `<div><b style="font-size:14px">Fluxo de caixa único até 2033 (R$)</b><p class="sub" style="margin:2px 0 6px;font-size:11.5px">O mesmo fluxo do valuation: receita e EBITDA com a reforma, impostos ano a ano, IRPJ/CSLL, investimentos e o capital de giro (${pcs(F.ncgR, 1)} da receita, ${esc(F.ncgFonte)}) somado ao efeito do split payment.</p>
+    return `<div>${window.KT_RTALQ && !x.semAliq ? KT_RTALQ.html(x.R || R_.simular(x.e), {semTabela:true}) : ""}<b style="font-size:14px;display:block;margin-top:10px">Fluxo de caixa único até 2033 (R$)</b><p class="sub" style="margin:2px 0 6px;font-size:11.5px">O mesmo fluxo do valuation: receita e EBITDA com a reforma, impostos ano a ano, IRPJ/CSLL, investimentos e o capital de giro (${pcs(F.ncgR, 1)} da receita, ${esc(F.ncgFonte)}) somado ao efeito do split payment.</p>
       <div class="tbl" data-modo="tabela"><table><thead><tr><th>R$ por ano</th>${F.anos.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>${LINF.map(([r, f, b, c]) => `<tr${b ? ' style="background:rgba(56,182,255,.07)"' : ""}><td${b ? ' style="font-weight:700"' : ""}>${r}</td>${F.anos.map(a => { const v = f(a); return `<td class="dd-num"${c && v ? ` style="color:${cor(c && r.includes("Efeito") ? v : -v)}"` : ""}>${b ? "<b>" + mi(v) + "</b>" : mi(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div></div>`; }
-  function secaoFluxo(P, e, R, sec, par, tab){ const F = fluxoDe(e, R); if (!F) return false; sec("Fluxo de caixa e capital de giro até 2033");
+  function secaoFluxo(P, e, R, sec, par, tab){ const F = fluxoDe(e, R); if (!F) return false; sec("Fluxo de caixa e capital de giro até 2033"); if (window.KT_RTALQ) KT_RTALQ.pdf(P, R, {semTabela:!!P.rtAliq}); P.rtAliq = true;
     par(`Mesmo fluxo do valuation: receita e EBITDA com a reforma, impostos ano a ano, IRPJ/CSLL, investimentos e capital de giro (${pcs(F.ncgR, 1)} da receita, ${F.ncgFonte}) com o efeito do split payment. Valores em ${KT_RT.unTxt()}.`, {size:9});
     const AN = F.anos, v = x => KT_RT.miP(x).replace(/^R\$ /, "").replace(/ mil$/, "");
     tab(P, [KT_RT.unTxt(), ...AN.map(a => String(a.y))], LINF.map(([r, f]) => [r.replace("−", "-"), ...AN.map(a => v(f(a)))]), [.3, ...AN.map(() => .7 / AN.length)]);
@@ -264,6 +264,7 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
     rr.capa(P, "Reforma tributária · split payment (simulação)", nome, [["Segmento", R.p.seg.n], ["Base do balanço", G.fonteBal], ["Extratos", A ? `${A.ms.length} meses` : "não importados"], ["Emitido em", new Date().toLocaleDateString("pt-BR")]]);
     sec("Sumário");
     rr.kpisPdf(P, [["Capital de giro 2027", miP(G.a27.giro), G.a27.giro >= 0 ? "a mais" : "liberado"], ["Capital de giro 2033", miP(G.a33.giro), G.a33.giro >= 0 ? "a mais" : "liberado"], ["Custo financeiro 2033", miP(G.a33.custo), "por ano"], ["Valor da empresa", miP(G.vpGiro), "efeito do split"]]);
+    if (window.KT_RTALQ) KT_RTALQ.pdf(P, R);
     par(`${nome}: com o split payment, o tributo das vendas é separado no momento do pagamento. Recebendo em ${fmD(G.pmr)} dias e recolhendo hoje em ~${fmD(G.P.recolh)} dias, a empresa ${G.a33.giro >= 0 ? "perde" : "deixa de financiar"} esse prazo sobre o imposto: a necessidade de capital de giro passa de ${miP(G.anos[0].ncgSem)} para ${miP(G.a33.ncgCom)} em 2033 (${G.a33.giro >= 0 ? "+" : ""}${miP(G.a33.giro)}), com custo financeiro de ${miP(G.a33.custo)} por ano e efeito de ${miP(G.vpGiro)} no valor da empresa.`);
     par(SP.STATUS, {size:8.5});
     sec("Como funciona o split payment"); COMO.forEach(([t, d]) => par(`${t}: ${d}`, {size:9}));
@@ -345,7 +346,7 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
     const abas = [{nome:PR, larguras:[46, 18, 60], linhas:pr}, {nome:"Fluxos", larguras:[10, 18, 18, 18, 22, 24, 18], linhas:fl}, {nome:"Balanço projetado", larguras:[44, ...AN.map(() => 15)], linhas:bal}];
     /* fluxo de caixa único até 2033 (o mesmo do valuation), com fórmulas */
     const FX = fluxoDe(e, R); if (FX){ const N = FX.anos.length, c = k => String.fromCharCode(66 + k), lin = (rot, fn) => fc.push([rot, ...FX.anos.map((a, k) => fn(c(k), a, k))]);
-      const fc = [[T(`Fluxo de caixa único até 2033 · ${nome}`)], ["Mesmo fluxo do valuation: entradas em azul (cálculo do sistema) e fórmulas nas demais linhas."], [Hd("R$ por ano"), ...FX.anos.map(a => Hd(String(a.y)))]];
+      const fc = [[T(`Fluxo de caixa único até 2033 · ${nome}`)], ["Mesmo fluxo do valuation: entradas em azul (cálculo do sistema) e fórmulas nas demais linhas."], [window.KT_RTALQ ? {v:KT_RTALQ.linhaTexto(R), s:"h"} : ""], [Hd("R$ por ano"), ...FX.anos.map(a => Hd(String(a.y)))]];
       lin("Receita bruta", (q, a) => In(a.rec)); lin("Tributos sobre consumo", (q, a) => In(a.tribCons)); lin("CBS e IBS destacados", (q, a) => In(a.D)); lin("(-) Créditos de CBS e IBS", (q, a) => In(a.C));          /* 4 a 7 */
       lin("CBS e IBS líquidos", q => Fn(`${q}6-${q}7`)); lin("Imposto separado no pagamento (split)", (q, a) => In(a.sep)); lin("EBITDA com a reforma", (q, a) => In(a.eb)); lin("(-) IRPJ e CSLL", (q, a) => In(a.ir)); /* 8 a 11 */
       lin("(-) Investimentos", (q, a) => In(a.capex)); lin("Capital de giro / receita", () => Ip(FX.ncgR)); lin("Capital de giro sem o split", q => Fn(`${q}4*${q}13`)); lin("Efeito do split no capital de giro", (q, a) => In(a.giro)); /* 12 a 15 */
@@ -361,6 +362,7 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
         [], [`Arquivos: ${A.X.arquivos.map(a => `${a.arquivo} (${a.n} lançamentos${a.nPartes ? `, ${a.nPartes} com partes relacionadas` : ""})`).join("; ")}. Partes relacionadas (empresa, filiais e grupo), resgates, empréstimos e transferências próprias ficam fora das entradas operacionais.`]);
       abas.push({nome:"Extratos", larguras:[12, 14, 14, 14, 14, 14, 14, 18, 16, 14, 16, 18, 16, 16], linhas:ex}); }
     abas.push({nome:"Fontes", larguras:[40, 90], linhas:[[T("Fontes e regras")], [], [Hd("Item"), Hd("Fonte")], ["Split payment", "LC 214/2025, arts. 31 a 35 (recolhimento na liquidação financeira); regras operacionais em regulamentação"], ["Transição", "EC 132/2023 e LC 214/2025: CBS cheia em 2027; IBS de 2029 a 2033"], ["Balanço", G.fonteBal], ["Taxas", `${G.x.fonte}; custo do capital ${pcs(P.taxa, 1)} a.a.`], ["Extratos", A ? `${A.ms.length} meses importados` : "não importados"]]});
+    if (window.KT_RTALQ) KT_RTALQ.comAba(abas, R);
     await rptSave(KT_XLSX.gerar(abas), arq(nome, "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); }
 
   /* ---------- PowerPoint ---------- */

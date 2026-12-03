@@ -104,7 +104,8 @@ if (window.KT_RT && window.RT_BASE) (() => {
       ["Perpetuidade a valor presente (fluxo normalizado de 2033)", Fn(`(${F}!${u}6-${F}!${u}10-${F}!${u}12-${F}!${u}13*${r(13)}/(1+${r(13)}))*(1+${r(13)})/(${r(12)}-${r(13)})*${F}!${u}21`), Fn(`(${F}!${u}8-${F}!${u}11-${F}!${u}12-${F}!${u}15*${r(13)}/(1+${r(13)}))*(1+${r(13)})/(${r(12)}-${r(13)})*${F}!${u}21`)],
       ["Valor da empresa (enterprise value)", Fn("B4+B5"), Fn("C4+C5")], [], ["Efeito da reforma no valor", Fn("C6-B6")], ["Variação percentual", {f:"(C6-B6)/ABS(B6)", s:"fp"}], ["Pior caixa acumulado com a reforma", Fn(`MIN(${F}!C20:${u}20)`)], [],
       [Hd("Múltiplo de EBITDA"), Hd("Sem a reforma"), Hd("Com a reforma")], ["EBITDA", Fn(`${F}!B6`), Fn(`${F}!B6+${r(15)}`)], ["Valor da empresa (EBITDA × múltiplo)", Fn(`B13*${r(14)}`), Fn(`C13*${r(14)}`)], ["Efeito da reforma no valor", Fn("C14-B14")], ["Variação percentual", {f:"(C14-B14)/ABS(B14)", s:"fp"}]];
-    await rptSave(KT_XLSX.gerar([{nome:PR, larguras:[40, 18, 60], linhas:pr}, {nome:"Fluxo de caixa", larguras:[42, ...C.L.map(() => 15)], linhas:fl}, {nome:"Valuation", larguras:[42, 20, 20], linhas:va}]),
+    const ab = [{nome:PR, larguras:[40, 18, 60], linhas:pr}, {nome:"Fluxo de caixa", larguras:[42, ...C.L.map(() => 15)], linhas:fl}, {nome:"Valuation", larguras:[42, 20, 20], linhas:va}]; if (window.KT_RTALQ) KT_RTALQ.comAba(ab, x.R || R_.simular(e));
+    await rptSave(KT_XLSX.gerar(ab),
       `Kinsey_fluxo_de_caixa_reforma_${String(nome).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/^EXEMPLO /, "").replace(/[^\w]+/g, "_").slice(0, 40)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); }
   window.KT_RTFIN = {historico, premissas, calcular, view, bind, xlsx, grafico};
 })();

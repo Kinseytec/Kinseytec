@@ -232,6 +232,7 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTF) (() => {
     const abas = [{nome:"Premissas", larguras:[46, 14, 14, 12, 12, 12, 12, 60], linhas:pr}, {nome:"Vendas", larguras:[12, 30, 30, 14, 12, 12, 12, 12, 14, 10, 9, 10, 14, 10], linhas:ve, congela:[4, 2]},
       {nome:"Compras", larguras:[30, 40, 14, 14, 13, 13, 9, 9, 13, 13, 10, 13, 13], linhas:co, congela:[4, 1]}, {nome:"Apuração atual", larguras:[44, 16, 70], linhas:aa}, {nome:"Apuração nova", larguras:[44, 16, 70], linhas:an},
       {nome:"Transição", larguras:[8, 14, 12, 14, 14, 14, 12, 15, 10, 12, 15], linhas:ti}, {nome:"Erros e oportunidades", larguras:[14, 60, 14, 50, 60], linhas:er}, ...(window.KT_RTFORN ? KT_RTFORN.abas(x) : []), ...(window.KT_RTCONF ? KT_RTCONF.abas(x) : []), ...(window.KT_RTPRECO ? KT_RTPRECO.abas(x) : []), ...(window.KT_RTREG ? KT_RTREG.abas(x) : []), {nome:"Fontes", larguras:[50, 30, 50], linhas:fo}];
+    if (window.KT_RTALQ) KT_RTALQ.comAba(abas, R);
     await rptSave(KT_XLSX.gerar(abas), `Kinsey_memoria_calculo_reforma_${String(nome).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/^EXEMPLO /, "").replace(/[^\w]+/g, "_").slice(0, 40)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"); }
 
   window.KT_RTCAD = {vExemplos, bindExemplos, vExcluidas, exemplos, incluirExemplos, ehSocio, nomeSocio, excluir, restaurar, enviarAcesso, caixaEnvio, vEquipe, bindEquipe, xlsx, local};
