@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.84 — 2026-12-03 · Reforma Tributária: Órbita em tela inteira
+- O globo da Órbita deixa o quadro e ocupa toda a área de trabalho, como tela principal do sistema; filtros, lista de empresas (com "Esconder") e legenda flutuam por cima.
+- Zoom em destaque: botões + e − com o nível de aproximação, BRASIL, MUNDO e tela cheia; também roda do mouse, pinça e duplo clique (aproxima no ponto clicado).
+
 ## v3.83 — 2026-12-03 · Reforma Tributária: notícias relevantes piscando em amarelo
 - Notícias que mexem em alíquota ou têm impacto muito grande (resolução do Senado, TCU, trava, lei sancionada, adiamento, Imposto Seletivo) e os avisos de mudança de alíquota no sistema piscam em amarelo no menu Notícias (com o número de novas), na faixa de notícias (selo RELEVANTE) e no portal, até o consultor marcar "Ciente" (ou "Marcar todas como cientes").
 - Aviso do sistema registrado: CBS de referência de 11,3%.
