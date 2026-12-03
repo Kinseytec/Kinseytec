@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.49 — 2026-12-03 · Split payment como estimativa e conferência das unidades
+- Split payment: o valuation usa a estimativa do capital de giro (marcada como estimativa nas telas, nas red flags e no Excel); o cálculo efetivo, com os extratos bancários, fica como trabalho à parte de reforma tributária oferecido ao cliente.
+- Conferência de todas as telas: nenhum valor em reais na visualização (telas em R$ mil, dossiê em R$ mi). Cabeçalhos que ainda diziam "R$" no fluxo da reforma e no desdobramento do custo de aquisição do PPA passam a mostrar a unidade da tela. Câmbio continua em R$ por dólar.
+
 ## v3.48 — 2026-12-03 · Split payment, red flags da reforma e planilhas com fórmulas (PPA e diligência)
 - Menu: "Ref. tributária" (nome curto no fim do menu).
 - Red flags da reforma tributária: aumento relevante da carga sobre a receita, queda do EBITDA ou do valor, Imposto Seletivo, capital de giro do split payment e Simples com clientes empresas. Aparecem na aba Ref. tributária, nas red flags do valuation e no dossiê, com a oportunidade de trabalho de reforma tributária.
