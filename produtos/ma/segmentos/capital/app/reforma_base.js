@@ -40,8 +40,8 @@ window.RT_BASE = (() => {
     {id:"cgsn196", url:"https://www.gov.br/receitafederal/pt-br/assuntos/simples-nacional", camada:"Regulamentar", norma:"Resolução CGSN 196/2026 · Simples Nacional na reforma", data:"2026-11-16", status:"a conferir", vig:"divulgada em 24/11/2026",
       txt:"Adapta o Simples Nacional à reforma do consumo (IBS e CBS no DAS, opção pelo regime regular, documentos fiscais). Integra a série de resoluções do CGSN de 2026 (186, 190, 191 e 194: opção pelo regime regular do IBS e da CBS, opção pelo Simples em setembro a partir de 2027, NFS-e no padrão nacional). Conferir o texto oficial no Portal do Simples Nacional."}];
 
-  /* ---------- alíquotas (projeção até a resolução do Senado) ---------- */
-  const ALIQ = {cbsRef:8.8, ibsRef:17.7, trava:26.5, cbsTeste:0.9, ibsTeste:0.1, ibs2728:0.1, pisCofinsReal:9.25, pisCofinsPres:3.65};
+  /* ---------- alíquotas: CBS de referência 11,3% (cálculo do TCU, Acórdão 2933/2026, para 2027; resolução do Senado até 15/12/2026); IBS de referência projetado até a fixação pelo Senado ---------- */
+  const ALIQ = {cbsRef:11.3, ibsRef:17.7, trava:26.5, cbsTeste:0.9, ibsTeste:0.1, ibs2728:0.1, pisCofinsReal:9.25, pisCofinsPres:3.65};
   /* cronologia: pc = PIS/Cofins, ipi = IPI (fora da ZFM), ii = ICMS e ISS (fração mantida), cbs/ibs = fração do novo tributo */
   const TRANS = {2026:{pc:1, ipi:1, ii:1, cbs:0, ibs:0}, 2027:{pc:0, ipi:0, ii:1, cbs:1, ibs:0}, 2028:{pc:0, ipi:0, ii:1, cbs:1, ibs:0},
     2029:{pc:0, ipi:0, ii:.9, cbs:1, ibs:.1}, 2030:{pc:0, ipi:0, ii:.8, cbs:1, ibs:.2}, 2031:{pc:0, ipi:0, ii:.7, cbs:1, ibs:.3}, 2032:{pc:0, ipi:0, ii:.6, cbs:1, ibs:.4}, 2033:{pc:0, ipi:0, ii:0, cbs:1, ibs:1}};

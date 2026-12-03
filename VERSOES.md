@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.82 — 2026-12-03 · Reforma Tributária: CBS de referência de 11,3%
+- CBS de referência passa de 8,8% (projeção) para 11,3% (cálculo do TCU para 2027, Acórdão 2933/2026); em 2027 e 2028 a CBS cobrada é 11,2% mais 0,1% de IBS. IBS de referência segue projetado em 17,7% até a fixação pelo Senado.
+- Quadro de alíquotas pronto para registrar a resolução do Senado (número e data) quando publicada; Kim e treinamento atualizados.
+
 ## v3.81 — 2026-12-03 · Reforma Tributária: alíquotas de CBS e IBS em destaque
 - Quadro "Alíquotas utilizadas no cálculo · débito e crédito" em destaque: CBS e IBS de referência, total, alíquota com o tratamento (reduções de 30%, 40%, 60%), regra do crédito nas compras e situação oficial (CBS de 2027 calculada pelo TCU em 11,3%, resolução do Senado até 15/12/2026; aviso quando o estudo usa outra alíquota).
 - Tabela ano a ano de 2026 a 2033: CBS e IBS no débito e no crédito, total, ICMS/ISS mantido e carga líquida sobre a receita (2026 em teste; 2027 e 2028 com CBS = referência − 0,1 p.p. e IBS de 0,1%).

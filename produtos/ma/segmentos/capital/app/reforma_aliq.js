@@ -6,7 +6,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
   const B = RT_BASE, R_ = KT_RT, f1 = (v, d = 2) => v == null || !isFinite(v) ? "-" : fmt(v, d).replace(/(,\d*?)0+$/, "$1").replace(/,$/, "") + "%";
   /* situação oficial das alíquotas (atualizar quando o Senado publicar a resolução) */
   const SITUACAO = {
-    cbs2027:11.3, fonte:"TCU, Acórdão 2933/2026 (28/10/2026)", prazo:"15/12/2026",
+    cbs2027:11.3, fonte:"Acórdão 2933/2026, de 28/10/2026", prazo:"15/12/2026", resolucao:"", /* resolucao: número e data da resolução do Senado, quando publicada (ex.: "Resolução do Senado nº 1/2026, de 16/12/2026") */
     txt:"Alíquotas de referência da CBS e do IBS fixadas por resolução do Senado com base no cálculo do TCU. CBS de referência para 2027 calculada pelo TCU em 11,3% (Acórdão 2933/2026), com resolução do Senado prevista até 15/12/2026; sem deliberação, vale o cálculo do TCU. IBS de referência: a fixar (a partir de 2029). Cada estado e município pode fixar alíquota própria."};
   /* alíquotas por ano: nominais, sobre a base sem o tributo (por fora), já com a redução do tratamento */
   function anos(R){ const A = R.A || R_.aliq(), red = R.red || 0, k = 1 - red, ttRef = (A.cbsRef + A.ibsRef) * k;
@@ -25,8 +25,8 @@ if (window.KT_RT && window.RT_BASE) (() => {
     if (R.simples) L.push(R.fica ? "Empresa no Simples Nacional: CBS e IBS recolhidos dentro do DAS; as alíquotas valem para quem compra dela com crédito." : "Empresa do Simples com opção pelo regime regular de CBS e IBS.");
     if (R.calibrado) L.push("Serviços financeiros e planos de saúde: regime específico calibrado para manter a carga atual.");
     if (R.zfmCred || R.unidades?.some(u => u.zfmCred)) L.push("Zona Franca de Manaus: créditos presumidos de IBS e CBS (LC 214/2025, arts. 444 a 470) descontados.");
-    const st = Math.abs(A.cbsRef - SITUACAO.cbs2027) < .05 ? `Usando a CBS de ${f1(SITUACAO.cbs2027)} calculada pelo TCU (${SITUACAO.fonte}); resolução do Senado até ${SITUACAO.prazo}.`
-      : `Atenção: a CBS de referência para 2027 foi calculada pelo TCU em ${f1(SITUACAO.cbs2027)} (${SITUACAO.fonte}), diferente da usada neste estudo (${f1(A.cbsRef)}); resolução do Senado até ${SITUACAO.prazo}. Ajuste em Leis e alíquotas.`;
+    const st = SITUACAO.resolucao && Math.abs(A.cbsRef - SITUACAO.cbs2027) < .05 ? `CBS de referência de ${f1(SITUACAO.cbs2027)} fixada pelo Senado (${SITUACAO.resolucao}). IBS de referência ainda projetado (fixação pelo Senado para 2029).` : Math.abs(A.cbsRef - SITUACAO.cbs2027) < .05 ? `Usando a CBS de ${f1(SITUACAO.cbs2027)} calculada pelo TCU (${SITUACAO.fonte}); resolução do Senado até ${SITUACAO.prazo}. IBS de referência ainda projetado (fixação pelo Senado para 2029).`
+      : `Atenção: a CBS de referência para 2027 é ${f1(SITUACAO.cbs2027)} (${SITUACAO.resolucao || "cálculo do TCU, " + SITUACAO.fonte}), diferente da usada neste estudo (${f1(A.cbsRef)}); resolução do Senado até ${SITUACAO.prazo}. Ajuste em Leis e alíquotas.`;
     return {A, red, k, L, st}; }
 
   /* ---------- tela ---------- */
