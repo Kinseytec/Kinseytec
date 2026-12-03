@@ -63,11 +63,17 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
   const p2 = v => `${fmt(v * 100, 2)}%`;
   function aliqBox(RF){
     const M = RF.M, Pm = M.Pm, R = KT_REFORMA.REF, red = M.red || 0, ref = (Pm.cbs + Pm.ibs) / 100;
-    const dif = Math.abs(Pm.cbs - R.cbs.v) > 1e-9 || Math.abs(Pm.ibs - R.ibs.v) > 1e-9;
+    const dif = Math.abs(Pm.cbs - R.cbs.v) > 1e-9 || Math.abs(Pm.ibs - R.ibs.v) > 1e-9, a27 = KT_REFORMA.aliq(M, 2027);
     const trat = red ? ` · com a redução de ${fmt(red * 100, 0)}% do tratamento: CBS ${p2(M.cbs)} e IBS ${p2(M.ibs)} (${p2(M.cbs + M.ibs)})` : "";
     return `<div class="banner" style="margin:0;border-color:#F2C14E;background:rgba(242,193,78,.12)"><b>Alíquotas usadas no cálculo até 2033:</b> CBS <b>${p2(Pm.cbs / 100)}</b> · IBS <b>${p2(Pm.ibs / 100)}</b> · referência total <b>${p2(ref)}</b>${trat}.
-      ${M.simples ? " Empresa no Simples Nacional: sem IBS e CBS por fora no cálculo." : ""} ${dif ? "Alíquotas informadas pelo consultor para esta empresa." : "Padrão do sistema: estimativa do Ministério da Fazenda (2024)."}
-      <div class="sub" style="margin:4px 0 0;font-size:11.5px">O TCU calculou a CBS de referência de 2027 em 11,3% (Acórdão 2933/2026), pendente de resolução do Senado; em 2027 e 2028 a CBS cobrada é a referência menos 0,1 p.p. O IBS ainda não tem referência fixada. Para simular, altere as alíquotas em Premissas.</div></div>`;
+      ${M.simples ? " Empresa no Simples Nacional: sem IBS e CBS por fora no cálculo." : ""} ${Pm.cen === "fazenda" ? "Cenário de estudo: CBS 8,8% (estimativa do Ministério da Fazenda, 2024)." : Pm.cen === "manual" ? "Alíquotas informadas manualmente pelo consultor para esta empresa." : "Padrão do sistema: CBS 11,3% (cálculo do TCU para 2027) e IBS 17,7% (estimativa do Ministério da Fazenda)."}${Pm.cbsAntiga ? " A empresa tinha a CBS antiga (8,8%) salva: o cálculo passou para a referência atual." : ""}
+      ${a27.novo ? `<div style="margin:4px 0 0;font-size:12px">2027 e 2028: CBS <b>${p2(a27.cbs)}</b> e IBS <b>${p2(a27.ibs)}</b> (0,1 p.p. da CBS passa para o IBS, ajustado pela redução do setor); de 2029 a 2032 o IBS entra na proporção da saída do ICMS e do ISS; em 2033, CBS ${p2(M.cbs)} e IBS ${p2(M.ibs)}.</div>` : ""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:8px 0 0">
+        <div class="fld" style="min-width:230px;flex:1.5;margin:0"><label for="rt-cen">Alíquotas para o estudo</label><select id="rt-cen">${Object.entries(KT_REFORMA.CEN).map(([k, c]) => `<option value="${k}" ${Pm.cen === k ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}</select></div>
+        <div class="fld" style="min-width:90px;flex:.6;margin:0"><label for="rt-cbs">CBS (%)</label><input id="rt-cbs" type="number" step="0.01" value="${Pm.cbs}"></div>
+        <div class="fld" style="min-width:90px;flex:.6;margin:0"><label for="rt-ibs">IBS (%)</label><input id="rt-ibs" type="number" step="0.01" value="${Pm.ibs}"></div>
+        <button type="button" class="btn sm primary" id="rt-cen-ok">Aplicar no valuation</button></div>
+      <div class="sub" style="margin:4px 0 0;font-size:11.5px">A CBS de 11,3% depende da resolução do Senado (prevista para 15/12/2026); o IBS ainda não tem referência fixada. Mudança de alíquota muda o valuation: acompanhe as notícias da reforma no topo desta aba e, para simular, altere as alíquotas em Premissas.</div></div>`;
   }
   function fluxo(RF){
     const A = RF.anos, linha = (rot, f, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map(a => `<td class="dd-num">${b ? `<b>${f(a)}</b>` : f(a)}</td>`).join("")}</tr>`;
@@ -105,10 +111,24 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
       ${L.map(([l, a, b, t]) => { const d = b - a; return `<tr><td>${t ? `<b>${l}</b>` : l}</td><td class="dd-num">${mi(a)}</td><td class="dd-num">${mi(b)}</td><td class="dd-num" style="${BG(div(d, u.rl))};color:${cor(-d)}"><b>${Math.abs(d) < 1 ? "—" : (d > 0 ? "▲ +" : "▼ −") + mi(Math.abs(d))}</b></td></tr>`; }).join("")}
       </tbody></table></div><p class="sub" style="margin:0;font-size:12px">▲ aumenta o desembolso da empresa; ▼ diminui. Tributos líquidos dos créditos, antes do repasse ao preço.</p></div>`;
   }
+  /* últimas notícias da reforma tributária, com destaque para mudança de alíquotas (impacta o valuation) */
+  const ALQ = /al[ií]quota|cbs|ibs|refer[eê]ncia|tcu|senado|11[,.]3/i;
+  function noticiasCard(){
+    const N = (S.mercado?.noticias_reforma || []).slice().sort((a, b) => String(b.data).localeCompare(String(a.data)));
+    const al = N.filter(n => ALQ.test(n.titulo)).slice(0, 6), out = N.filter(n => !ALQ.test(n.titulo)).slice(0, 4);
+    const li = (n, d) => `<li style="margin:0 0 4px"><a href="${esc(n.url)}" target="_blank" rel="noopener" style="${d ? "color:#FFD23F;font-weight:700" : ""}">${esc(n.titulo)}</a> <span class="sub" style="font-size:11px">${esc(n.fonte || "")} ${esc(n.data || "")}</span></li>`;
+    const H = KT_REFORMA.REF_HIST || [];
+    return `<div class="card" style="display:flex;flex-direction:column;gap:8px;border-color:#FFD23F;box-shadow:0 0 0 1px rgba(255,210,63,.35)">
+      <div><div class="eyebrow" style="color:#FFD23F">Reforma tributária · últimas notícias</div><h3 style="margin:2px 0 0">Mudança de alíquota muda o valuation</h3></div>
+      <div style="font-size:12.5px"><b>Marcos das alíquotas de referência</b><ul style="margin:4px 0 0;padding-left:18px">${H.map((h, i) => `<li style="margin:0 0 3px${i === H.length - 1 ? ";color:#FFD23F" : ""}"><b>${esc(h.data)}</b> · ${h.cbs != null ? `CBS ${fmt(h.cbs, 1)}%` : ""}${h.ibs != null ? ` · IBS ${fmt(h.ibs, 1)}%` : ""} · ${esc(h.txt)}</li>`).join("")}</ul></div>
+      ${al.length ? `<div style="font-size:12.5px"><b style="color:#FFD23F">Alíquotas (CBS e IBS)</b><ul style="margin:4px 0 0;padding-left:18px">${al.map(n => li(n, 1)).join("")}</ul></div>` : ""}
+      ${out.length ? `<div style="font-size:12.5px"><b>Outras notícias da reforma</b><ul style="margin:4px 0 0;padding-left:18px">${out.map(n => li(n)).join("")}</ul></div>` : ""}
+      ${N.length ? `<p class="sub" style="margin:0;font-size:11.5px">Atualizadas todos os dias pela função de mercado${S.mercado?.em ? ` (última: ${esc(String(S.mercado.em).slice(0, 10))})` : ""}. Ao confirmar nova alíquota, a referência do sistema é atualizada numa nova versão.</p>` : `<p class="sub" style="margin:0;font-size:11.5px">As notícias chegam todos os dias pela função de mercado da versão publicada (busca por alíquota da CBS e do IBS, TCU, Senado e split payment).</p>`}</div>`;
+  }
   function html(s){
     if (!s) return `<div class="empty">Escolha a empresa.</div>`;
     let R = null; try{ R = KT_VAL.resumo(s); }catch(e){ console.warn("reforma", e); }
-    const topo = regimeCard(s);
+    const topo = noticiasCard() + regimeCard(s);
     if (!R || !R.X || R.X.vazio || !R.RF?.ok) return topo + `<div class="card"><h3>Fluxo de caixa com a reforma</h3><p class="sub" style="margin:0">Importe o balancete ou as demonstrações da empresa (Base inicial › Importação de documentos) para calcular os tributos ano a ano e o fluxo de caixa com os impactos da reforma até 2033.</p></div>`;
     const RF = R.RF, M = RF.M, X = R.X;
     const res = `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Impactos econômicos · EC 132/2023 e LC 214/2025</div><h3 style="margin:2px 0 0">${esc(s.nome)} · reforma tributária no valor</h3></div>
@@ -120,13 +140,19 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
   }
   function bind(host, s){
     const r = $("#rt-reg", host); if (r) r.onchange = () => D.up(s, {perfil:{...(s.perfil || {}), regime:r.value}}).then(() => { toast("Regime tributário salvo: valuation, impairment e PPA recalculados"); renderView(); });
+    const ce = $("#rt-cen", host), cb = $("#rt-cbs", host), ib = $("#rt-ibs", host), okc = $("#rt-cen-ok", host);
+    if (ce && cb && ib && okc){ const C = KT_REFORMA.CEN;
+      ce.onchange = () => { const c = C[ce.value]; if (c?.cbs != null){ cb.value = c.cbs; ib.value = c.ibs; } };
+      [cb, ib].forEach(x => x.oninput = () => { const c = C[ce.value]; if (c?.cbs != null && (+cb.value !== c.cbs || +ib.value !== c.ibs)) ce.value = "manual"; });
+      okc.onclick = () => KT_REFORMA.trocaCen(s, ce.value, cb.value, ib.value).then(ok => { if (ok){ toast(`Alíquotas aplicadas: CBS ${cb.value}% e IBS ${ib.value}% · valuation, impairment e PPA recalculados`); renderView(); } }); }
     const v = $("#rt-val", host); if (v) v.onclick = () => { S.ddSel = s.id; S.valTab = "reforma"; go("valuation"); };
     try{ KT_REFORMA.bind(host, s); }catch(e){}
   }
   (() => { const nav = $("nav.tabs"); if (!nav || $("[data-go=reforma]", nav)) return;
     nav.insertAdjacentHTML("beforeend", `<button type="button" data-go="reforma"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16V9"/><path d="M10 16V5"/><path d="M14 16v-6"/><path d="M18 16V7"/><path d="M3 9l6-5 5 4 7-5"/></svg>Ref. tributária</button>`);
     const vs = $$("section.view"), ult = vs[vs.length - 1]; if (ult) ult.insertAdjacentHTML("afterend", `<section class="view" id="v-reforma" data-view="reforma" hidden><div class="pad" id="reforma"></div></section>`);
-    const b = $("[data-go=reforma]", nav); if (b && !b.onclick) b.onclick = () => go("reforma"); })();
+    const b = $("[data-go=reforma]", nav); if (b && !b.onclick) b.onclick = () => go("reforma");
+    const v = $("[data-go=valuation]", nav); if (b && v) v.after(b); })();
   EXT_VIEWS.reforma = function(){
     const host = $("#reforma"); if (!host) return;
     const s = D.alvoSel(), sd = D.lado(s, D.pick, ["com balancete", "sem balancete"]);

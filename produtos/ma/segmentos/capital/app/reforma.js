@@ -16,13 +16,20 @@ if (window.KT_VAL && window.KT_DD) (() => {
   const D = KT_DD, {mi, pc, div} = D;
   const dg = v => String(v || "").replace(/\D/g, "");
   /* alíquotas de referência: estimativa oficial até a fixação pelo Senado (conferir a cada versão) */
-  const REF = {cbs:{v:8.8, fonte:"CBS · estimativa da alíquota de referência (Ministério da Fazenda, 2024). O TCU calculou 11,3% para 2027 (Acórdão 2933/2026), pendente de resolução do Senado (prazo 15/12/2026) [conferir]"},
+  /* histórico das referências: ao mudar a alíquota oficial, acrescente uma linha aqui e atualize REF (empresas com a alíquota padrão antiga salva passam para a nova) */
+  const REF_HIST = [{data:"2024", cbs:8.8, ibs:17.7, txt:"Estimativa do Ministério da Fazenda (soma 26,5%)"},
+    {data:"28/10/2026", cbs:11.3, ibs:null, txt:"TCU calcula a CBS de referência de 2027 em 11,3% (11,3468%), Acórdão 2933/2026; resolução do Senado prevista até 15/12/2026 (se não sair até 22/12, vale o cálculo do TCU). Em 2027 e 2028 a CBS cobrada é a referência menos 0,1 p.p. (11,2%) e o IBS é de 0,1%."}];
+  const CBS_ANTIGAS = [8.8];
+  /* cenários de alíquota para o estudo, até a fixação oficial: o consultor escolhe por empresa (ou informa manualmente) */
+  const CEN = {tcu:{cbs:11.3, ibs:17.7, nome:"CBS 11,3% · cálculo do TCU para 2027 (pendente do Senado) · padrão"}, fazenda:{cbs:8.8, ibs:17.7, nome:"CBS 8,8% · estimativa do Ministério da Fazenda (2024) · estudo"}, manual:{nome:"Manual · alíquotas informadas pelo consultor"}};
+  const REF = {cbs:{v:11.3, fonte:"CBS · 11,3%: alíquota de referência de 2027 calculada pelo TCU (Acórdão 2933/2026, 11,3468%), pendente de resolução do Senado (prevista para 15/12/2026) [conferir]; até a versão 3.51 o sistema usava 8,8%"},
     ibs:{v:17.7, fonte:"IBS · estimativa da alíquota de referência (Ministério da Fazenda, 2024); a referência do IBS ainda será calculada e fixada por resolução do Senado [conferir]"}};
   const ICMS_ISS = {2026:1, 2027:1, 2028:1, 2029:.9, 2030:.8, 2031:.7, 2032:.6};
   const fIcms = y => y <= 2028 ? 1 : (ICMS_ISS[y] ?? 0);
   /* alíquotas nominais aplicadas no ano: CBS e IBS (com a redução do tratamento) e parcela do ICMS/ISS mantida */
-  const aliq = (M, y) => { const novo = !(y <= 2026 || M.simples), fi = fIcms(y); return {cbs:novo ? M.cbs : 0, ibs:novo ? (1 - fi) * M.ibs : 0, icms:novo ? fi : 1, novo}; };
-  const ETAPA = y => y <= 2026 ? "teste: CBS 0,9% e IBS 0,1% compensáveis" : y <= 2028 ? "CBS no lugar de PIS/Cofins · IPI zerado · Imposto Seletivo" : y <= 2032 ? `ICMS/ISS a ${Math.round(fIcms(y) * 100)}% · IBS ${Math.round((1 - fIcms(y)) * 100)}%` : "IBS e CBS plenos · ICMS e ISS extintos";
+  const t01 = (M, y) => y >= 2027 && y <= 2028 && M.cbs > 0 ? Math.min(.001 * M.cbs / (M.Pm.cbs / 100), M.cbs) : 0;
+  const aliq = (M, y) => { const novo = !(y <= 2026 || M.simples), fi = fIcms(y), t = novo ? t01(M, y) : 0; return {cbs:novo ? M.cbs - t : 0, ibs:novo ? (1 - fi) * M.ibs + t : 0, icms:novo ? fi : 1, novo, t}; };
+  const ETAPA = y => y <= 2026 ? "teste: CBS 0,9% e IBS 0,1% compensáveis" : y <= 2028 ? "CBS (referência − 0,1 p.p.) e IBS 0,1% no lugar de PIS/Cofins · IPI zerado · Imposto Seletivo" : y <= 2032 ? `ICMS/ISS a ${Math.round(fIcms(y) * 100)}% · IBS ${Math.round((1 - fIcms(y)) * 100)}%` : "IBS e CBS plenos · ICMS e ISS extintos";
   const TRAT = {geral:["Alíquota geral", 0], r30:["Redução de 30% (profissões intelectuais regulamentadas)", .3], r60:["Redução de 60% (saúde, educação, alimentos, insumos agropecuários, cultura e outros)", .6], zero:["Alíquota zero (cesta básica nacional, medicamentos da lista e outros)", 1], esp:["Regime específico (estimado com a alíquota geral; conferir)", 0]};
   /* sugestão pelo CNAE (7 dígitos); o consultor confirma */
   const SUG = [[/^(85)/, "r60", "educação"], [/^(86)/, "r60", "saúde humana"], [/^(3250)/, "r60", "dispositivos médicos"], [/^(2121)/, "r60", "medicamentos (parte da lista tem alíquota zero)"],
@@ -45,7 +52,9 @@ if (window.KT_VAL && window.KT_DD) (() => {
     return {cnae:c, setor:st.nome, sugTrat:sg ? sg[1] : "geral", sugMot:sg ? sg[2] : "", isMot:is ? is[1] : "",
       credAliq:num(o.credAliq, sg && ["r60", "zero"].includes(sg[1]) && /^(01|02|03|10)/.test(c) ? 40 : 100),
       trat:o.trat || (sg ? sg[1] : "geral"), is:num(o.is, is && is[2] != null ? is[2] : 0), cred:num(o.cred, st.cred), b2b:num(o.b2b, st.b2b), rep:num(o.rep, 50), aprov:num(o.aprov, 90),
-      cbs:num(o.cbs, REF.cbs.v), ibs:num(o.ibs, REF.ibs.v), spEl:num(o.spEl, 100), spVenc:num(o.spVenc, 40), spRes:num(o.spRes, 60), simplesRegular:o.simplesRegular === true, regime:s.perfil?.regime || "", salvo:!!s.dd?.vl?.reforma};
+      ...(() => { /* sem escolha salva: CBS antiga (8,8%) ou vazia → padrão TCU; outra alíquota salva → manual */
+        const cen = CEN[o.cenAliq] ? o.cenAliq : (o.cbs == null || CBS_ANTIGAS.includes(+o.cbs) ? "tcu" : "manual");
+        return cen === "manual" ? {cen, cbs:num(o.cbs, REF.cbs.v), ibs:num(o.ibs, REF.ibs.v), cbsAntiga:false} : {cen, cbs:CEN[cen].cbs, ibs:CEN[cen].ibs, cbsAntiga:!o.cenAliq && o.cbs != null && CBS_ANTIGAS.includes(+o.cbs)}; })(), spEl:num(o.spEl, 100), spVenc:num(o.spVenc, 40), spRes:num(o.spRes, 60), simplesRegular:o.simplesRegular === true, regime:s.perfil?.regime || "", salvo:!!s.dd?.vl?.reforma};
   }
 
   /* tributos sobre a venda e custos com crédito, do balancete da data-base (valores anuais) */
@@ -80,6 +89,8 @@ if (window.KT_VAL && window.KT_DD) (() => {
     /* tributos sobre a venda de cada ano (R$, na receita líquida do ano), líquidos dos créditos */
     const quebra = (y, rl) => { const k = (rl || 0) / (B.RL || 1), fi = fIcms(y), novo = !(y <= 2026 || simples);
       const o = {pcIpi:novo ? 0 : oldPc * k, icmsIss:(novo ? fi : 1) * oldIcms * k, cbs:novo ? cbsLiq * k : 0, ibs:novo ? (1 - fi) * ibsLiq * k : 0, is:novo ? isV * k : 0};
+      /* 2027 e 2028: 0,1 p.p. da CBS vira IBS (0,1%); a carga total não muda */
+      if (novo && y <= 2028 && cbs > 0){ const q = o.cbs * .001 / (Pm.cbs / 100); o.cbs -= q; o.ibs += q; }
       o.total = o.pcIpi + o.icmsIss + o.cbs + o.ibs + o.is; o.atual = (oldPc + oldIcms) * k; o.repasse = (o.total - o.atual) * rep; o.etapa = ETAPA(y); return o; };
     /* split payment (LC 214/2025): o banco retém a CBS e o IBS no recebimento; os créditos das compras ficam a compensar ou a ressarcir.
        Capital de giro adicional (saldo no fim do ano) = parcela recebida por meios eletrônicos × [imposto sobre as vendas ÷ 360 × (vencimento atual − prazo de recebimento)
@@ -148,6 +159,7 @@ if (window.KT_VAL && window.KT_DD) (() => {
           ${inp("rf-apr", "Aproveitamento dos créditos (%)", Pm.aprov, "compras de empresas do Simples e uso e consumo", ed)}
           ${inp("rf-ca", "Alíquota média nas compras (% da referência)", Pm.credAliq, "100 = compras à alíquota cheia; menor se os insumos também têm redução", ed)}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div class="fld" style="min-width:220px;flex:1.4"><label for="rf-cen">Alíquotas para o estudo</label><select id="rf-cen" ${ed}>${Object.entries(CEN).map(([k, c]) => `<option value="${k}" ${Pm.cen === k ? "selected" : ""}>${esc(c.nome)}</option>`).join("")}</select><div class="sub" style="margin:2px 0 0;font-size:11px">Até a resolução do Senado: escolha a alíquota da legislação para o estudo ou informe manualmente.</div></div>
           ${inp("rf-cbs", "CBS · alíquota de referência (%)", Pm.cbs, esc(REF.cbs.fonte), ed)}${inp("rf-ibs", "IBS · alíquota de referência (%)", Pm.ibs, esc(REF.ibs.fonte), ed)}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           ${inp("rf-spel", "Split payment · recebimentos eletrônicos (%)", Pm.spEl, "PIX, boleto, cartão e transferências: retenção no recebimento", ed)}
@@ -159,10 +171,21 @@ if (window.KT_VAL && window.KT_DD) (() => {
   }
   function bind(host, s){
     const ok = $("#rf-ok", host); if (ok) ok.onclick = () => { const v = id => $("#" + id, host)?.value;
-      const o = {trat:v("rf-trat"), is:+v("rf-is") || 0, cred:+v("rf-cred"), b2b:+v("rf-b2b"), rep:+v("rf-rep"), aprov:+v("rf-apr"), credAliq:+v("rf-ca"), cbs:+v("rf-cbs"), ibs:+v("rf-ibs"), spEl:+v("rf-spel"), spVenc:+v("rf-spv"), spRes:+v("rf-spr"), simplesRegular:v("rf-sr") === "sim", por:Store.me?.email || "", em:nowISO()};
+      const o = {trat:v("rf-trat"), is:+v("rf-is") || 0, cred:+v("rf-cred"), b2b:+v("rf-b2b"), rep:+v("rf-rep"), aprov:+v("rf-apr"), credAliq:+v("rf-ca"), cenAliq:CEN[v("rf-cen")] ? v("rf-cen") : "manual", cbs:+v("rf-cbs"), ibs:+v("rf-ibs"), spEl:+v("rf-spel"), spVenc:+v("rf-spv"), spRes:+v("rf-spr"), simplesRegular:v("rf-sr") === "sim", por:Store.me?.email || "", em:nowISO()};
       if ([o.cred, o.b2b, o.rep, o.aprov, o.credAliq, o.spEl].some(x => !(x >= 0 && x <= 100)) || !(o.spVenc >= 0 && o.spVenc <= 180 && o.spRes >= 0 && o.spRes <= 360) || !(o.cbs > 0 && o.ibs > 0)){ toast("Percentuais entre 0 e 100 e alíquotas maiores que zero"); return; }
       D.up(s, {dd:{vl:{reforma:o}}}).then(() => { toast("Premissas da reforma salvas"); renderView(); }); };
+    /* cenário escolhido preenche a CBS e o IBS; digitar outra alíquota passa para manual */
+    const ce = $("#rf-cen", host), cb = $("#rf-cbs", host), ib = $("#rf-ibs", host);
+    if (ce && cb && ib){ ce.onchange = () => { const c = CEN[ce.value]; if (c?.cbs != null){ cb.value = c.cbs; ib.value = c.ibs; } };
+      [cb, ib].forEach(x => x.oninput = () => { const c = CEN[ce.value]; if (c?.cbs != null && (+cb.value !== c.cbs || +ib.value !== c.ibs)) ce.value = "manual"; }); }
     const a = $("#rf-auto", host); if (a) a.onclick = () => D.up(s, {dd:{vl:{reforma:null}}}).then(() => { toast("Premissas sugeridas restabelecidas"); renderView(); });
   }
-  window.KT_REFORMA = {calc, aba, bind, modelo, premissas, alertas, REF, ETAPA, aliq, fIcms};
+  /* troca rápida do cenário de alíquotas (salva as premissas atuais com a nova escolha) */
+  function trocaCen(s, cen, cbs, ibs){
+    const P = premissas(s), c = CEN[cen] || CEN.manual, o = {trat:P.trat, is:P.is, cred:P.cred, b2b:P.b2b, rep:P.rep, aprov:P.aprov, credAliq:P.credAliq, cenAliq:CEN[cen] ? cen : "manual",
+      cbs:c.cbs != null ? c.cbs : +cbs, ibs:c.ibs != null ? c.ibs : +ibs, spEl:P.spEl, spVenc:P.spVenc, spRes:P.spRes, simplesRegular:P.simplesRegular, por:Store.me?.email || "", em:nowISO()};
+    if (!(o.cbs > 0 && o.cbs < 50 && o.ibs > 0 && o.ibs < 50)){ toast("Informe alíquotas entre 0 e 50%"); return Promise.resolve(false); }
+    return D.up(s, {dd:{vl:{reforma:o}}}).then(() => true);
+  }
+  window.KT_REFORMA = {calc, aba, bind, modelo, premissas, alertas, REF, REF_HIST, CEN, trocaCen, ETAPA, aliq, fIcms};
 })();

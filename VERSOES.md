@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.52 — 2026-12-03 · CBS de 11,3%, notícias da reforma e menu com cores vivas
+- Reforma tributária: alíquota de referência da CBS passa para 11,3% (cálculo do TCU para 2027, Acórdão 2933/2026, pendente de resolução do Senado prevista para 15/12/2026); IBS mantido em 17,7% até a fixação. Empresas que tinham a CBS antiga (8,8%) salva passam para a nova referência; alíquotas diferentes informadas pelo consultor são mantidas.
+- Escolha das alíquotas para o estudo, por empresa (na Ref. tributária e nas Premissas): CBS 11,3% do TCU (padrão), CBS 8,8% da estimativa do Ministério da Fazenda (estudo) ou alíquotas manuais; "Aplicar no valuation" recalcula valuation, impairment e PPA.
+- 2027 e 2028: CBS de referência menos 0,1 p.p. e IBS de 0,1% (mesma carga total), mostrados ano a ano.
+- Ref. tributária: quadro "Reforma tributária · últimas notícias" no topo, com os marcos das alíquotas de referência e as notícias de alíquota da CBS e do IBS em destaque (busca diária na função de mercado: TCU, Senado, regulamentação e split payment).
+- Menu: Ref. tributária logo depois do Valuation; Relatórios (Apresentação) no fim. Nomes curtos no menu inferior do celular (Prospec., Base, An. financ., Ref. trib., Due dilig., Impair., Relat.), com o nome completo no computador. Cores mais vivas (azuis fortes, verdes e amarelos), com o item em uso em destaque.
+
 ## v3.51 — 2026-12-03 · Alíquotas da CBS e do IBS em destaque
 - Ref. tributária: quadro "Alíquotas usadas no cálculo até 2033" no topo do fluxo de caixa (CBS, IBS, referência total e o efeito da redução do tratamento) e linhas ano a ano com a alíquota de CBS e de IBS usada e a parcela do ICMS/ISS mantida; a tabela de impostos também mostra as alíquotas de cada ano.
 - Padrão do sistema mantido: CBS 8,8% e IBS 17,7% (estimativa do Ministério da Fazenda, 2024). Aviso do cálculo do TCU para a CBS de 2027 (11,3%, Acórdão 2933/2026, pendente de resolução do Senado) e da redução de 0,1 p.p. em 2027 e 2028.

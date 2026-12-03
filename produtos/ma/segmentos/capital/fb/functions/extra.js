@@ -59,7 +59,10 @@ module.exports = ({db, logger, onSchedule, F}) => {
     const segs = new Set(); (await db.collection("suppliers").where("nivel", "==", "N3").get()).forEach(d => { const s = d.data().perfil?.segmento || d.data().segmento; if (s) segs.add(s); });
     const noticias = (await tenta("noticias", async () => [...await rss("Copom Selic juros"), ...await rss("IPCA inflação expectativas"), ...await rss("dólar câmbio Banco Central", 4)])) || [];
     const noticias_seg = {}; for (const s of segs) noticias_seg[s] = (await tenta("noticias " + s, () => rss(`setor ${s} Brasil crescimento OR investimento OR expansão`, 10))) || [];
-    const doc = {atual, ipca:await tenta("ipca", ipcaAnual) || {}, focus:await tenta("focus", focus), noticias:noticias.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 15), noticias_seg, em:atual.em, erros};
+    /* reforma tributária: alíquotas da CBS e do IBS (TCU, Senado), regulamentação e split payment */
+    let noticias_reforma = []; for (const q of ["alíquota CBS referência TCU Senado", "alíquota IBS CBS reforma tributária", "reforma tributária alíquota de referência resolução Senado", "split payment reforma tributária", "reforma tributária regulamentação CBS IBS"]) noticias_reforma.push(...((await tenta("reforma " + q, () => rss(q, 8))) || []));
+    noticias_reforma = noticias_reforma.filter((n, i, a) => a.findIndex(m => m.titulo === n.titulo) === i).sort((a, b) => b.data.localeCompare(a.data)).slice(0, 20);
+    const doc = {atual, ipca:await tenta("ipca", ipcaAnual) || {}, focus:await tenta("focus", focus), noticias:noticias.sort((a, b) => b.data.localeCompare(a.data)).slice(0, 15), noticias_seg, noticias_reforma, em:atual.em, erros};
     if (!doc.focus) delete doc.focus;
     await db.doc("cotacoes/mercado").set(doc); logger.info("mercado", {erros}); return {erros, segmentos:[...segs]};
   }
