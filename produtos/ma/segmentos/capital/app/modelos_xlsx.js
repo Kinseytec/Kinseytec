@@ -181,6 +181,11 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     const pct = (k, i) => { const a = A[i]; return a?.trib && a.rl ? (a.trib[k] || 0) / a.rl : 0; };
     f.add([HP(UN()), HH("Premissa"), ...d.anos.map(y => HP(`${y}E`))], "h");
     f.add(["Receita líquida (DRE projetada)", "", ...cols.map(c => F(rl(c)))], "rl");
+    const Pa = RF?.Pm || {}, alA = y => RF && window.KT_REFORMA?.aliq ? KT_REFORMA.aliq(RF, y) : {cbs:0, ibs:0, icms:1};
+    f.add([T(`Alíquotas usadas no cálculo: CBS ${String(Pa.cbs ?? "").replace(".", ",")}% e IBS ${String(Pa.ibs ?? "").replace(".", ",")}% de referência (TCU: CBS de 2027 em 11,3%, Acórdão 2933/2026, pendente de resolução do Senado)`)]);
+    f.add(["Alíquota CBS usada (nominal)", IP((Pa.cbs || 0) / 100), ...d.anos.map(y => IP(alA(y).cbs))], "al_cbs");
+    f.add(["Alíquota IBS usada (nominal, parcela da transição)", IP((Pa.ibs || 0) / 100), ...d.anos.map(y => IP(alA(y).ibs))], "al_ibs");
+    f.add(["ICMS e ISS mantidos (% da transição)", "", ...d.anos.map(y => IP(alA(y).icms))], "al_icms");
     f.add([T("Alíquota efetiva líquida de créditos (% da receita líquida) · entradas do sistema")]);
     const L = [["pcIpi", "PIS/Cofins e IPI"], ["icmsIss", "ICMS e ISS"], ["cbs", "CBS"], ["ibs", "IBS"], ["is", "Imposto Seletivo"]];
     L.forEach(([k, l]) => f.add([`% ${l}`, "", ...cols.map((_, i) => IP(pct(k, i)))], "p_" + k));

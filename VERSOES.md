@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.51 — 2026-12-03 · Alíquotas da CBS e do IBS em destaque
+- Ref. tributária: quadro "Alíquotas usadas no cálculo até 2033" no topo do fluxo de caixa (CBS, IBS, referência total e o efeito da redução do tratamento) e linhas ano a ano com a alíquota de CBS e de IBS usada e a parcela do ICMS/ISS mantida; a tabela de impostos também mostra as alíquotas de cada ano.
+- Padrão do sistema mantido: CBS 8,8% e IBS 17,7% (estimativa do Ministério da Fazenda, 2024). Aviso do cálculo do TCU para a CBS de 2027 (11,3%, Acórdão 2933/2026, pendente de resolução do Senado) e da redução de 0,1 p.p. em 2027 e 2028.
+- Dossiê e Excel do valuation (folha Reforma tributária) mostram as alíquotas usadas.
+
 ## v3.50 — 2026-12-03 · Menu colorido
 - Cada item do menu tem a sua cor (ícone e nome). O item em uso fica com a cor forte, fundo tingido na mesma cor, ícone em destaque e a barra de marcação na cor do item (embaixo no celular, na lateral no computador). Itens que entram depois no menu (Ref. tributária) também ganham cor.
 

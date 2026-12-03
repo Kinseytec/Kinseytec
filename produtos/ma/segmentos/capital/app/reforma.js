@@ -16,10 +16,12 @@ if (window.KT_VAL && window.KT_DD) (() => {
   const D = KT_DD, {mi, pc, div} = D;
   const dg = v => String(v || "").replace(/\D/g, "");
   /* alíquotas de referência: estimativa oficial até a fixação pelo Senado (conferir a cada versão) */
-  const REF = {cbs:{v:8.8, fonte:"CBS · estimativa da alíquota de referência (Ministério da Fazenda, 2024); fixada por resolução do Senado [conferir]"},
-    ibs:{v:17.7, fonte:"IBS · estimativa da alíquota de referência (Ministério da Fazenda, 2024); fixada por resolução do Senado [conferir]"}};
+  const REF = {cbs:{v:8.8, fonte:"CBS · estimativa da alíquota de referência (Ministério da Fazenda, 2024). O TCU calculou 11,3% para 2027 (Acórdão 2933/2026), pendente de resolução do Senado (prazo 15/12/2026) [conferir]"},
+    ibs:{v:17.7, fonte:"IBS · estimativa da alíquota de referência (Ministério da Fazenda, 2024); a referência do IBS ainda será calculada e fixada por resolução do Senado [conferir]"}};
   const ICMS_ISS = {2026:1, 2027:1, 2028:1, 2029:.9, 2030:.8, 2031:.7, 2032:.6};
   const fIcms = y => y <= 2028 ? 1 : (ICMS_ISS[y] ?? 0);
+  /* alíquotas nominais aplicadas no ano: CBS e IBS (com a redução do tratamento) e parcela do ICMS/ISS mantida */
+  const aliq = (M, y) => { const novo = !(y <= 2026 || M.simples), fi = fIcms(y); return {cbs:novo ? M.cbs : 0, ibs:novo ? (1 - fi) * M.ibs : 0, icms:novo ? fi : 1, novo}; };
   const ETAPA = y => y <= 2026 ? "teste: CBS 0,9% e IBS 0,1% compensáveis" : y <= 2028 ? "CBS no lugar de PIS/Cofins · IPI zerado · Imposto Seletivo" : y <= 2032 ? `ICMS/ISS a ${Math.round(fIcms(y) * 100)}% · IBS ${Math.round((1 - fIcms(y)) * 100)}%` : "IBS e CBS plenos · ICMS e ISS extintos";
   const TRAT = {geral:["Alíquota geral", 0], r30:["Redução de 30% (profissões intelectuais regulamentadas)", .3], r60:["Redução de 60% (saúde, educação, alimentos, insumos agropecuários, cultura e outros)", .6], zero:["Alíquota zero (cesta básica nacional, medicamentos da lista e outros)", 1], esp:["Regime específico (estimado com a alíquota geral; conferir)", 0]};
   /* sugestão pelo CNAE (7 dígitos); o consultor confirma */
@@ -111,7 +113,7 @@ if (window.KT_VAL && window.KT_DD) (() => {
     const semA = KT_VAL.cenario(X2, "mod", .01, {semRef:true}), semB = KT_VAL.cenario(X2, "mod", -.01, {semRef:true}), comA = KT_VAL.cenario(X2, "mod", .01), comB = KT_VAL.cenario(X2, "mod", -.01);
     const semSp = KT_VAL.cenario(X2, "mod", 0, {semSplit:true}), impSplit = com.ev - semSp.ev;
     const imp = com.ev - sem.ev, evs = [Math.min(comA.ev, comB.ev), Math.max(comA.ev, comB.ev)], semEv = [Math.min(semA.ev, semB.ev), Math.max(semA.ev, semB.ev)];
-    const anos = sem.anos.map((a, i) => ({y:a.y, rl:a.rl, ebSem:a.eb, ebCom:com.anos[i].eb, d:com.anos[i].eb - a.eb, fclSem:a.fcl, fclCom:com.anos[i].fcl, ir:com.anos[i].ir, trib:M.quebra(a.y, a.rl), sp:com.anos[i].sp || 0, dsp:com.anos[i].dsp || 0, split:M.split(a.y, com.anos[i].rl), carga:div(M.ano(a.y).carga, M.B.RL), etapa:ETAPA(a.y)})).filter(a => a.y >= 2026 && a.y <= 2033);
+    const anos = sem.anos.map((a, i) => ({y:a.y, rl:a.rl, ebSem:a.eb, ebCom:com.anos[i].eb, d:com.anos[i].eb - a.eb, fclSem:a.fcl, fclCom:com.anos[i].fcl, ir:com.anos[i].ir, trib:M.quebra(a.y, a.rl), sp:com.anos[i].sp || 0, dsp:com.anos[i].dsp || 0, split:M.split(a.y, com.anos[i].rl), carga:div(M.ano(a.y).carga, M.B.RL), al:aliq(M, a.y), etapa:ETAPA(a.y)})).filter(a => a.y >= 2026 && a.y <= 2033);
     const pleno = M.delta(2033) * X.bp.rl, u = anos[anos.length - 1] || {}, flags = alertas(M, {imp, semC:sem.ev, pleno, ebBase:X.bp.eb, spFim:u.sp || 0, rlFim:u.rl || X.bp.rl, impSplit});
     return {ok:true, M, imp, impSplit, flags, spFim:u.sp || 0, min:evs[0], max:evs[1], c:com.ev, semC:sem.ev, semMin:semEv[0], semMax:semEv[1], com, sem, anos, pleno, ebBase:X.bp.eb,
       base:`mesmo FCD sem os tributos da reforma; impacto da reforma ${imp >= 0 ? "+" : "−"}${mi(Math.abs(imp))} no valor, EBITDA ${pleno >= 0 ? "+" : "−"}${mi(Math.abs(pleno))}/ano no regime pleno (2033)`};
@@ -162,5 +164,5 @@ if (window.KT_VAL && window.KT_DD) (() => {
       D.up(s, {dd:{vl:{reforma:o}}}).then(() => { toast("Premissas da reforma salvas"); renderView(); }); };
     const a = $("#rf-auto", host); if (a) a.onclick = () => D.up(s, {dd:{vl:{reforma:null}}}).then(() => { toast("Premissas sugeridas restabelecidas"); renderView(); });
   }
-  window.KT_REFORMA = {calc, aba, bind, modelo, premissas, alertas, REF, ETAPA};
+  window.KT_REFORMA = {calc, aba, bind, modelo, premissas, alertas, REF, ETAPA, aliq, fIcms};
 })();

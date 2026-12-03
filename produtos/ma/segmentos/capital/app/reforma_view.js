@@ -49,6 +49,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Tributos sobre a venda, líquidos de créditos</div><h3 style="margin:2px 0 0">Impostos ano a ano na transição</h3></div>
       <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>Tributo</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
         ${linha("Receita líquida", a => mi(a.rl))}
+        ${linha("<b style=\"color:#F2C14E\">Alíquota CBS · IBS usada</b>", a => a.al?.novo ? `<span style="color:#F2C14E">${p2(a.al.cbs)} · ${p2(a.al.ibs)}</span>` : "teste")}
         ${trib("PIS/Cofins e IPI", "pcIpi")}${trib("ICMS e ISS", "icmsIss")}
         ${trib("CBS (federal)", "cbs")}${trib("IBS (estados e municípios)", "ibs")}${trib("Imposto Seletivo", "is")}
         ${trib("Total sobre a venda", "total", true)}${linha("% da receita líquida", a => pc(div(a.trib.total, a.rl)))}
@@ -58,10 +59,23 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
         <tr><td style="font-size:11.5px" class="sub">Etapa</td>${A.map(a => `<td class="sub" style="font-size:10.5px;min-width:90px">${esc(a.etapa)}</td>`).join("")}</tr>
       </tbody></table></div><p class="sub" style="margin:0;font-size:12px">▲ em vermelho: o tributo sobe em % da receita frente ao ano anterior; ▼ em verde: cai. ${esc(X.regTxt)}. Valores anuais na projeção de receita do valuation (cenário moderado).</p></div>`;
   }
+  /* alíquotas usadas no cálculo: destaque no topo do fluxo e linhas ano a ano */
+  const p2 = v => `${fmt(v * 100, 2)}%`;
+  function aliqBox(RF){
+    const M = RF.M, Pm = M.Pm, R = KT_REFORMA.REF, red = M.red || 0, ref = (Pm.cbs + Pm.ibs) / 100;
+    const dif = Math.abs(Pm.cbs - R.cbs.v) > 1e-9 || Math.abs(Pm.ibs - R.ibs.v) > 1e-9;
+    const trat = red ? ` · com a redução de ${fmt(red * 100, 0)}% do tratamento: CBS ${p2(M.cbs)} e IBS ${p2(M.ibs)} (${p2(M.cbs + M.ibs)})` : "";
+    return `<div class="banner" style="margin:0;border-color:#F2C14E;background:rgba(242,193,78,.12)"><b>Alíquotas usadas no cálculo até 2033:</b> CBS <b>${p2(Pm.cbs / 100)}</b> · IBS <b>${p2(Pm.ibs / 100)}</b> · referência total <b>${p2(ref)}</b>${trat}.
+      ${M.simples ? " Empresa no Simples Nacional: sem IBS e CBS por fora no cálculo." : ""} ${dif ? "Alíquotas informadas pelo consultor para esta empresa." : "Padrão do sistema: estimativa do Ministério da Fazenda (2024)."}
+      <div class="sub" style="margin:4px 0 0;font-size:11.5px">O TCU calculou a CBS de referência de 2027 em 11,3% (Acórdão 2933/2026), pendente de resolução do Senado; em 2027 e 2028 a CBS cobrada é a referência menos 0,1 p.p. O IBS ainda não tem referência fixada. Para simular, altere as alíquotas em Premissas.</div></div>`;
+  }
   function fluxo(RF){
     const A = RF.anos, linha = (rot, f, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map(a => `<td class="dd-num">${b ? `<b>${f(a)}</b>` : f(a)}</td>`).join("")}</tr>`;
+    const al = (rot, f) => `<tr style="background:rgba(242,193,78,.10)"><td><b>${rot}</b></td>${A.map(a => `<td class="dd-num" style="color:#F2C14E"><b>${a.al ? f(a.al) : "—"}</b></td>`).join("")}</tr>`;
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Fluxo de caixa descontado até 2033 · perpetuidade a partir de 2033</div><h3 style="margin:2px 0 0">Fluxo de caixa com os impactos da reforma</h3></div>
+      ${aliqBox(RF)}
       <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>${KT_UN.rot()}</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
+        ${al("Alíquota CBS usada", x => x.novo ? p2(x.cbs) : "teste")}${al("Alíquota IBS usada", x => x.novo ? p2(x.ibs) : "teste")}${al("ICMS e ISS mantidos", x => Math.round(x.icms * 100) + "%")}
         ${linha("EBITDA sem a reforma", a => mi(a.ebSem))}
         ${linha("Impacto da reforma", a => a.d ? `<span style="color:${cor(a.d)}">${sinal(a.d)}</span>` : "—")}
         ${linha("EBITDA com a reforma", a => mi(a.ebCom), true)}
