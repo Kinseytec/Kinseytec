@@ -8,6 +8,9 @@ if (window.KT_RT && window.RT_BASE) (() => {
   const SITUACAO = {
     cbs2027:11.3, fonte:"Acórdão 2933/2026, de 28/10/2026", prazo:"15/12/2026", resolucao:"", /* resolucao: número e data da resolução do Senado, quando publicada (ex.: "Resolução do Senado nº 1/2026, de 16/12/2026") */
     txt:"Alíquotas de referência da CBS e do IBS fixadas por resolução do Senado com base no cálculo do TCU. CBS de referência para 2027 calculada pelo TCU em 11,3% (Acórdão 2933/2026), com resolução do Senado prevista até 15/12/2026; sem deliberação, vale o cálculo do TCU. IBS de referência: a fixar (a partir de 2029). Cada estado e município pode fixar alíquota própria."};
+  /* cenário de alíquota escolhido em Leis e alíquotas: oficial (segue o sistema, atualizado automaticamente), projeção anterior ou manual */
+  const PRESETS = {oficial:{n:"Oficial", d:"segue a alíquota oficial do sistema (hoje: CBS de 11,3% calculada pelo TCU), atualizada automaticamente"}, anterior:{n:"Projeção anterior", d:"CBS 8,8% + IBS 17,7% = 26,5% (estimativa usada antes do cálculo do TCU), para estudo", cbsRef:8.8, ibsRef:17.7}, manual:{n:"Manual", d:"alíquotas digitadas pelo consultor"}};
+  function cenario(){ const o = (R_.cfg().aliq || {}); if (o.cenario && PRESETS[o.cenario]) return o.cenario; if (o.cbsRef == null && o.ibsRef == null) return "oficial"; const a = R_.aliq(); return Math.abs(a.cbsRef - 8.8) < .001 && Math.abs(a.ibsRef - 17.7) < .001 ? "anterior" : "manual"; }
   /* alíquotas por ano: nominais, sobre a base sem o tributo (por fora), já com a redução do tratamento */
   function anos(R){ const A = R.A || R_.aliq(), red = R.red || 0, k = 1 - red, ttRef = (A.cbsRef + A.ibsRef) * k;
     return R.anos.map(a => { const T = a.T || B.TRANS[a.y]; let cbs, ibs, nota = "";
@@ -34,7 +37,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
     const ok = Math.abs(A.cbsRef - SITUACAO.cbs2027) < .05;
     return `<div class="rt-aliq" style="display:flex;flex-direction:column;gap:8px;${o.mt ? "margin-top:12px" : ""}">
       <div style="background:#0b3a75;color:#fff;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:10px">
-        <div style="font-size:12px;font-weight:800;letter-spacing:.06em">ALÍQUOTAS UTILIZADAS NO CÁLCULO · DÉBITO E CRÉDITO</div>
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div style="font-size:12px;font-weight:800;letter-spacing:.06em">ALÍQUOTAS UTILIZADAS NO CÁLCULO · DÉBITO E CRÉDITO</div><span style="font-size:11.5px;font-weight:700;background:rgba(255,255,255,.16);border-radius:99px;padding:3px 10px" title="Escolha em Leis e alíquotas">Cenário: ${PRESETS[cenario()].n} · alterar em Leis</span></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${chip("CBS (federal)", f1(A.cbsRef, 2), "referência")}${chip("IBS (estados e municípios)", f1(A.ibsRef, 2), "referência")}${chip("CBS + IBS", f1(A.cbsRef + A.ibsRef, 2), `trava legal ${f1(A.trava, 1)}`)}${R.red > 0 && R.red < 1 ? chip("Com o tratamento", f1((A.cbsRef + A.ibsRef) * (1 - R.red), 2), `redução de ${fmt(R.red * 100, 0)}%`) : ""}</div>
         <div style="font-size:12.5px;line-height:1.45">${L.map(t => esc(t)).join("<br>")}</div>
         <div style="font-size:12px;font-weight:700;background:${ok ? "rgba(47,191,113,.35)" : "#d98c00"};border-radius:8px;padding:6px 10px">${esc(st)}</div></div>
@@ -45,7 +48,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
   function pdf(P, R, o = {}){ if (!R || !R.anos) return; const rr = window.KT_REL, T = rr ? rr.T : (s => String(s)), {A, L, st} = resumo(R), Y = anos(R);
     const ok = Math.abs(A.cbsRef - SITUACAO.cbs2027) < .05, sl = P.wrap(T(st), 7.8, true, P.CW - 36).slice(0, 3), linhas = L.flatMap(t => P.wrap(T(t), 8.3, false, P.CW - 24)), h = 66 + linhas.length * 11 + sl.length * 10 + 10;
     P.ensure(h + 10); const y0 = P.y; P.rect(P.M, y0, P.CW, h, [11,58,117]);
-    P.text(P.M + 12, y0 + 16, T("ALÍQUOTAS UTILIZADAS NO CÁLCULO · DÉBITO E CRÉDITO"), 8.5, true, [201,224,250]);
+    P.text(P.M + 12, y0 + 16, T(`ALÍQUOTAS UTILIZADAS NO CÁLCULO · DÉBITO E CRÉDITO · CENÁRIO: ${PRESETS[cenario()].n.toUpperCase()}`), 8.5, true, [201,224,250]);
     const it = [["CBS", f1(A.cbsRef, 2)], ["IBS", f1(A.ibsRef, 2)], ["CBS + IBS", f1(A.cbsRef + A.ibsRef, 2)]]; if (R.red > 0 && R.red < 1) it.push(["Com o tratamento", f1((A.cbsRef + A.ibsRef) * (1 - R.red), 2)]);
     const w = (P.CW - 24) / it.length; it.forEach(([n, v], i) => { P.text(P.M + 12 + i * w, y0 + 32, T(n), 7.5, true, [201,224,250]); P.text(P.M + 12 + i * w, y0 + 48, T(v), 15, true, [255,255,255]); });
     let y = y0 + 64; linhas.forEach(l => { P.text(P.M + 12, y, l, 8.3, false, [255,255,255]); y += 11; });
@@ -59,7 +62,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
   function aba(R){ if (!R || !R.anos) return null; const {A, L, st} = resumo(R), Y = anos(R), Tt = v => ({v, s:"t"}), Hd = v => ({v, s:"h"}), Ip = v => ({v:+(+v || 0).toFixed(6), s:"ip"}), Fp = f => ({f, s:"fp"});
     const li = [[Tt("Alíquotas utilizadas no cálculo · CBS e IBS (débito e crédito)")], ["Entradas em azul; as demais são fórmulas. Alterar as referências recalcula a tabela."], [],
       [Hd("Parâmetro"), Hd("Valor"), Hd("Origem")],
-      ["CBS de referência", Ip(A.cbsRef / 100), "Leis e alíquotas do sistema"],                                  /* 5 */
+      ["CBS de referência", Ip(A.cbsRef / 100), `Leis e alíquotas · cenário ${PRESETS[cenario()].n.toLowerCase()}`],                                  /* 5 */
       ["IBS de referência", Ip(A.ibsRef / 100), "Leis e alíquotas do sistema"],                                  /* 6 */
       ["Redução do tratamento", Ip(R.red || 0), B.TRAT[R.p?.trat]?.n || "Regime geral"],                        /* 7 */
       ["CBS de teste (2026)", Ip(A.cbsTeste / 100), "LC 214/2025 (transição)"],                                    /* 8 */
@@ -77,5 +80,5 @@ if (window.KT_RT && window.RT_BASE) (() => {
 
   /* inclui a aba "Alíquotas" logo depois da primeira aba de uma planilha */
   function comAba(abas, R){ try{ const a = aba(R); if (a && !abas.some(z => z.nome === a.nome)) abas.splice(1, 0, a); }catch(er){ console.warn(er); } return abas; }
-  window.KT_RTALQ = {comAba, SITUACAO, anos, resumo, html, pdf, aba, linhaTexto};
+  window.KT_RTALQ = {cenario, PRESETS, comAba, SITUACAO, anos, resumo, html, pdf, aba, linhaTexto};
 })();

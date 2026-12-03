@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.85 — 2026-12-03 · Reforma Tributária: cenário de alíquota para os estudos
+- Em Leis e alíquotas, escolha do cenário que vale para todas as simulações: Oficial (segue a alíquota oficial do sistema, hoje CBS de 11,3%, atualizada automaticamente), Projeção anterior (CBS 8,8% + IBS 17,7% = 26,5%) ou Manual (valores digitados).
+- O quadro de alíquotas, os PDFs e a aba "Alíquotas" das planilhas mostram o cenário usado.
+
 ## v3.84 — 2026-12-03 · Reforma Tributária: Órbita em tela inteira
 - O globo da Órbita deixa o quadro e ocupa toda a área de trabalho, como tela principal do sistema; filtros, lista de empresas (com "Esconder") e legenda flutuam por cima.
 - Zoom em destaque: botões + e − com o nível de aproximação, BRASIL, MUNDO e tela cheia; também roda do mouse, pinça e duplo clique (aproxima no ponto clicado).

@@ -191,7 +191,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
   const temDados = e => { const F = getF(e); return !!(F && (F.vend?.rb > 0 || F.apur?.temE110)); };
 
   /* ---------- apuração comparada ---------- */
-  function apuracao(e, P){ const F = getF(e); if (!temDados(e)) return null; P = P || {}; const A = {...B.ALIQ, ...((S.config?.reforma_tributaria || {}).aliq || {})}, V = F.vend, ap = F.apur || {}, ov = P.ncmTrat || {};
+  function apuracao(e, P){ const F = getF(e); if (!temDados(e)) return null; P = P || {}; const A = window.KT_RT ? KT_RT.aliq() : {...B.ALIQ, ...((S.config?.reforma_tributaria || {}).aliq || {})}, V = F.vend, ap = F.apur || {}, ov = P.ncmTrat || {};
     const meses = Math.max(1, Object.keys(F.meses || {}).length), fa = 12 / meses, reg = KT_RT.regimeDe(e), real = reg === "Lucro real", simplesCred = (P.simplesCred ?? 3) / 100;
     const rT = t => (A.cbsRef + A.ibsRef) / 100 * (1 - ((B.TRAT[t] || B.TRAT.geral).red / 100)), rC = t => A.cbsRef / 100 * (1 - ((B.TRAT[t] || B.TRAT.geral).red / 100));
     const rb = V.rb, zfm = P.zfmModo ? ["total", "misto"].includes(P.zfmModo) : ((e.uf || e.receita?.uf || "").toUpperCase() === "AM" || P.zfm === "sim");

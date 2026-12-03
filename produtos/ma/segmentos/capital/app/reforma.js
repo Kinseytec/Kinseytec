@@ -20,7 +20,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
   const ANO0 = Math.max(2026, Math.min(2032, new Date().getFullYear()));
   /* alíquotas e normas: a configuração do cliente sobrepõe a base */
   const cfg = () => (S.config && S.config.reforma_tributaria) || {};
-  const aliq = () => ({...B.ALIQ, ...(cfg().aliq || {})});
+  const aliq = () => { const o = cfg().aliq || {}, r = {...B.ALIQ, ...o}; if (o.cenario === "oficial"){ r.cbsRef = B.ALIQ.cbsRef; r.ibsRef = B.ALIQ.ibsRef; } else if (o.cenario === "anterior"){ r.cbsRef = 8.8; r.ibsRef = 17.7; } return r; }; /* cenário: oficial (segue o sistema), anterior (8,8% + 17,7%) ou manual */
   const regimeDe = e => { const r = e.rt?.p?.regime || e.p?.regime || e.perfil?.regime || e.regime || (e.receita?.simples ? "Simples Nacional" : ""); return /simples/i.test(r) ? "Simples Nacional" : /presumido/i.test(r) ? "Lucro presumido" : r ? "Lucro real" : "Lucro real"; };
   const ehSup = e => !!(e && e.nivel);
   const parP = e => (ehSup(e) ? e.rt?.p : e.p) || {};
