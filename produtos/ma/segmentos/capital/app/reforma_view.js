@@ -34,7 +34,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
       `Clientes empresas (${fmt(Pm.b2b, 0)}% da receita, estimado) tomam o crédito: aumento de carga tende a ser repassado; para o consumidor final, repasse de ${fmt(Pm.rep, 0)}%.`,
       ...(Pm.isMot ? [`Imposto Seletivo: ${Pm.isMot} (alíquota ${Pm.is ? fmt(Pm.is, 2) + "% da receita" : "a definir em lei; informe para simular"}).`] : []),
       simples ? "Simples Nacional: a empresa continua no DAS; clientes empresas só aproveitam o crédito do valor pago no Simples. Avalie recolher IBS e CBS por fora se a receita for majoritariamente com empresas." : "",
-      "Split payment: a CBS e o IBS são retidos no recebimento e os créditos das compras ficam a compensar ou a ressarcir; o capital de giro adicional está estimado no fluxo de caixa. A simulação com os extratos bancários é trabalho específico de reforma tributária."].filter(Boolean);
+      "Split payment: a CBS e o IBS são retidos no recebimento e os créditos das compras ficam a compensar ou a ressarcir. O fluxo de caixa usa uma estimativa do capital de giro adicional; o cálculo efetivo, com os extratos bancários, é um trabalho à parte de reforma tributária."].filter(Boolean);
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>O que muda para a empresa e o segmento</h3>
       <div class="tbl"><table><tbody>${L.map(([a, t]) => `<tr><td class="mono" style="white-space:nowrap"><b>${a}</b></td><td style="font-size:12.5px">${t}</td></tr>`).join("")}</tbody></table></div>
       <ul style="margin:0;padding-left:18px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">${seg.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
@@ -65,13 +65,13 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
         ${linha("EBITDA sem a reforma", a => mi(a.ebSem))}
         ${linha("Impacto da reforma", a => a.d ? `<span style="color:${cor(a.d)}">${sinal(a.d)}</span>` : "—")}
         ${linha("EBITDA com a reforma", a => mi(a.ebCom), true)}
-        ${linha("Capital de giro do split payment (saldo)", a => a.sp ? `<span style="color:var(--bad)">${mi(a.sp)}</span>` : "—")}
-        ${linha("(−) Variação do capital de giro do split", a => a.dsp ? `<span style="color:${cor(-a.dsp)}">${sinal(-a.dsp)}</span>` : "—")}
+        ${linha("Capital de giro do split payment (estimativa)", a => a.sp ? `<span style="color:var(--bad)">${mi(a.sp)}</span>` : "—")}
+        ${linha("(−) Variação do capital de giro do split (estimativa)", a => a.dsp ? `<span style="color:${cor(-a.dsp)}">${sinal(-a.dsp)}</span>` : "—")}
         ${linha("Fluxo de caixa livre sem a reforma", a => mi(a.fclSem))}
         ${linha("Fluxo de caixa livre com a reforma", a => mi(a.fclCom), true)}
       </tbody></table></div>
-      <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, "usado no valuation e no dossiê")}${k("Sem a reforma", `${mi(RF.semMin)} a ${mi(RF.semMax)}`, "mesmo FCD, tributos atuais")}${k("Impacto no valor", `<i style="font-style:normal;color:${cor(RF.imp)}">${sinal(RF.imp)}</i>`, `${pc(div(RF.imp, RF.semC))} do valor sem a reforma`)}${k("EBITDA em 2033", sinal(RF.pleno) + "/ano", "regime pleno, base da perpetuidade")}${k("Capital de giro do split payment", mi(RF.spFim), `2033 · efeito no valor ${sinal(RF.impSplit)}`)}</div>
-      <p class="sub" style="margin:0;font-size:12px">Split payment: o banco retém a CBS e o IBS no recebimento e os créditos das compras ficam a compensar ou a ressarcir. Estimativa pelo prazo de recebimento (${fmt(RF.M.pmr, 0)} dias), pelo vencimento atual (${fmt(RF.M.Pm.spVenc, 0)} dias), pelo prazo de ressarcimento (${fmt(RF.M.Pm.spRes, 0)} dias) e pelos recebimentos eletrônicos (${fmt(RF.M.Pm.spEl, 0)}%). O cálculo com os extratos bancários é trabalho específico de reforma tributária.</p></div>`;
+      <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, "usado no valuation e no dossiê")}${k("Sem a reforma", `${mi(RF.semMin)} a ${mi(RF.semMax)}`, "mesmo FCD, tributos atuais")}${k("Impacto no valor", `<i style="font-style:normal;color:${cor(RF.imp)}">${sinal(RF.imp)}</i>`, `${pc(div(RF.imp, RF.semC))} do valor sem a reforma`)}${k("EBITDA em 2033", sinal(RF.pleno) + "/ano", "regime pleno, base da perpetuidade")}${k("Split payment · estimativa", mi(RF.spFim), `2033 · efeito no valor ${sinal(RF.impSplit)}`)}</div>
+      <p class="sub" style="margin:0;font-size:12px">Split payment: o banco retém a CBS e o IBS no recebimento e os créditos das compras ficam a compensar ou a ressarcir. Estimativa pelo prazo de recebimento (${fmt(RF.M.pmr, 0)} dias), pelo vencimento atual (${fmt(RF.M.Pm.spVenc, 0)} dias), pelo prazo de ressarcimento (${fmt(RF.M.Pm.spRes, 0)} dias) e pelos recebimentos eletrônicos (${fmt(RF.M.Pm.spEl, 0)}%). </p><div class="banner" style="margin:0"><b>Base: estimativa.</b> O valuation usa esta estimativa do capital de giro do split payment. Se o cliente quiser o número efetivo, a Kinsey oferece o trabalho de cálculo efetivo do split payment: extratos bancários e meios de recebimento, prazos reais por cliente e fornecedor, sazonalidade mês a mês, créditos e ressarcimentos.</div></div>`;
   }
   /* red flags: aumento de imposto e capital de giro, com a oportunidade de trabalho de reforma tributária */
   function flagsCard(RF){
@@ -85,7 +85,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
   function sobeDesce(RF){
     const A = RF.anos, u = A[A.length - 1]; if (!u) return "";
     const h = RF.M.quebra(2026, u.rl), f = u.trib, sp = u.sp || 0;
-    const L = [["PIS/Cofins e IPI", h.pcIpi, f.pcIpi], ["ICMS e ISS", h.icmsIss, f.icmsIss], ["CBS", 0, f.cbs], ["IBS", 0, f.ibs], ["Imposto Seletivo", 0, f.is], ["Total sobre a venda", h.total, f.total, 1], ["Capital de giro do split payment", 0, sp]];
+    const L = [["PIS/Cofins e IPI", h.pcIpi, f.pcIpi], ["ICMS e ISS", h.icmsIss, f.icmsIss], ["CBS", 0, f.cbs], ["IBS", 0, f.ibs], ["Imposto Seletivo", 0, f.is], ["Total sobre a venda", h.total, f.total, 1], ["Capital de giro do split payment (estimativa)", 0, sp]];
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Hoje × ${u.y} (regime pleno), na receita de ${u.y}</div><h3 style="margin:2px 0 0">O que aumenta e o que diminui</h3></div>
       <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>Item</th><th class="dd-num">Hoje</th><th class="dd-num">${u.y}</th><th class="dd-num">Variação</th></tr></thead><tbody>
       ${L.map(([l, a, b, t]) => { const d = b - a; return `<tr><td>${t ? `<b>${l}</b>` : l}</td><td class="dd-num">${mi(a)}</td><td class="dd-num">${mi(b)}</td><td class="dd-num" style="${BG(div(d, u.rl))};color:${cor(-d)}"><b>${Math.abs(d) < 1 ? "—" : (d > 0 ? "▲ +" : "▼ −") + mi(Math.abs(d))}</b></td></tr>`; }).join("")}

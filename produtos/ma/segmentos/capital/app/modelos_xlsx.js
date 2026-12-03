@@ -193,7 +193,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add(["Variação × carga atual (+ aumenta o desembolso)", "", ...cols.map(c => F(`${c}${f.r("tot")}-${c}${f.r("rl")}*$B$${f.r("cA")}`))], "var");
     f.add(["Parcela repassada ao preço (clientes empresas e consumidor final)", IP(RF ? RF.rep : 0)], "rep");
     f.add(["Impacto no EBITDA (vai para a DRE projetada)", "", ...cols.map(c => G(`-${c}${f.r("var")}*(1-$B$${f.r("rep")})`))], "imp");
-    f.add([]); f.add([T("Split payment: retenção da CBS e do IBS no recebimento (capital de giro adicional)")]);
+    f.add([]); f.add([T("Split payment: retenção da CBS e do IBS no recebimento · ESTIMATIVA do capital de giro adicional (o cálculo efetivo, com os extratos, é um trabalho à parte)")]);
     const Pm0 = RF?.Pm || {};
     f.add(["Recebimentos por meios eletrônicos (%)", IP((Pm0.spEl ?? 100) / 100)], "el"); f.add(["Vencimento atual dos tributos (dias após a venda)", I(Pm0.spVenc ?? 40)], "ven");
     f.add(["Prazo médio de recebimento (dias)", I(RF?.pmr ?? 45)], "pmr"); f.add(["Prazo para compensar ou ressarcir os créditos (dias)", I(Pm0.spRes ?? 60)], "res");
@@ -202,7 +202,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add(["% créditos de CBS e IBS das compras (sobre a receita líquida)", "", ...d.anos.map((y, i) => { const a = A[i], z = sp(y, a?.rl || 0); return IP(a?.rl ? z.Tc / a.rl : 0); })], "tc");
     f.add(["Perda do prazo de recolhimento", "", ...cols.map(c => F(`$B$${f.r("el")}*${c}${f.r("rl")}*${c}${f.r("tv")}/360*($B$${f.r("ven")}-$B$${f.r("pmr")})`))], "perda");
     f.add(["Créditos a compensar ou ressarcir", "", ...cols.map(c => F(`$B$${f.r("el")}*${c}${f.r("rl")}*${c}${f.r("tc")}/360*$B$${f.r("res")}`))], "cred");
-    f.add(["Capital de giro do split payment (saldo)", "", ...cols.map(c => G(`${c}${f.r("perda")}+${c}${f.r("cred")}`))], "sp");
+    f.add(["Capital de giro do split payment (saldo estimado)", "", ...cols.map(c => G(`${c}${f.r("perda")}+${c}${f.r("cred")}`))], "sp");
     f.add(["Variação do capital de giro do split (vai para o FCD)", "", ...cols.map((c, i) => F(`${c}${f.r("sp")}-${i ? cols[i - 1] + f.r("sp") : "0"}`))], "dsp");
     f.add([]); f.add([H("Valores do sistema (conferência)"), H(""), ...d.anos.map(y => HP(`${y}E`))]);
     f.add(["Impacto no EBITDA (sistema)", "", ...d.anos.map((_, i) => M(A[i]?.dRef || 0))], "s_imp");
@@ -224,7 +224,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.linhas[f.r("cx") - 1][N + 2] = F(`${YC(N - 1)}${f.r("cx")}*(1+${g})`);
     f.add(["(-) Variação do capital de giro", "", ...d.anos.map((_, i) => F(`-${Q(Gi.nome)}!${YC(i)}${Gi.r("dncg")}`)), F("0")], "dg");
     f.linhas[f.r("dg") - 1][N + 2] = F(`-${Q(Gi.nome)}!${YC(N - 1)}${Gi.r("ncg")}*${g}`);
-    f.add(["(-) Variação do capital de giro do split payment (reforma tributária)", "", ...d.anos.map((_, i) => F(Rf ? `-${Q(Rf.nome)}!${YC(i)}${Rf.r("dsp")}` : "0")), F(Rf ? `-${Q(Rf.nome)}!${YC(N - 1)}${Rf.r("sp")}*${g}` : "0")], "dsp");
+    f.add(["(-) Variação do capital de giro do split payment (estimativa, reforma tributária)", "", ...d.anos.map((_, i) => F(Rf ? `-${Q(Rf.nome)}!${YC(i)}${Rf.r("dsp")}` : "0")), F(Rf ? `-${Q(Rf.nome)}!${YC(N - 1)}${Rf.r("sp")}*${g}` : "0")], "dsp");
     f.add(["Fluxo de caixa livre da empresa (FCFF)", "", ...cols.map(c => G(`SUM(${c}${f.r("eb")}:${c}${f.r("dsp")})`))], "fcff");
     f.add(["Período (meio do ano)", "", ...d.anos.map((_, i) => FD(`${i}+0.5`)), FD(`${YC(N - 1)}0`)], "per");
     f.linhas[f.r("per") - 1][N + 2] = FD(`${YC(N - 1)}${f.r("per")}`);
