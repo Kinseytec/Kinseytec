@@ -61,7 +61,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
   function fluxo(RF){
     const A = RF.anos, linha = (rot, f, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map(a => `<td class="dd-num">${b ? `<b>${f(a)}</b>` : f(a)}</td>`).join("")}</tr>`;
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Fluxo de caixa descontado até 2033 · perpetuidade a partir de 2033</div><h3 style="margin:2px 0 0">Fluxo de caixa com os impactos da reforma</h3></div>
-      <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>R$</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
+      <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>${KT_UN.rot()}</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
         ${linha("EBITDA sem a reforma", a => mi(a.ebSem))}
         ${linha("Impacto da reforma", a => a.d ? `<span style="color:${cor(a.d)}">${sinal(a.d)}</span>` : "—")}
         ${linha("EBITDA com a reforma", a => mi(a.ebCom), true)}
