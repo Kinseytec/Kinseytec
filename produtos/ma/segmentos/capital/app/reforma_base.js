@@ -46,6 +46,10 @@ window.RT_BASE = (() => {
   const TRANS = {2026:{pc:1, ipi:1, ii:1, cbs:0, ibs:0}, 2027:{pc:0, ipi:0, ii:1, cbs:1, ibs:0}, 2028:{pc:0, ipi:0, ii:1, cbs:1, ibs:0},
     2029:{pc:0, ipi:0, ii:.9, cbs:1, ibs:.1}, 2030:{pc:0, ipi:0, ii:.8, cbs:1, ibs:.2}, 2031:{pc:0, ipi:0, ii:.7, cbs:1, ibs:.3}, 2032:{pc:0, ipi:0, ii:.6, cbs:1, ibs:.4}, 2033:{pc:0, ipi:0, ii:0, cbs:1, ibs:1}};
   const ANOS = Object.keys(TRANS).map(Number);
+  /* avisos do sistema: mudanças de alíquota ou de regra aplicadas nos cálculos (aparecem em destaque nas Notícias) */
+  const AVISOS = [
+    {id:"cbs-11-3", data:"2026-12-03", titulo:"Sistema atualizado: CBS de referência de 11,3% (cálculo do TCU para 2027)", fonte:"Kinsey BR · alíquotas do sistema", url:"https://www12.senado.leg.br/noticias/materias/2026/11/03/senado-deve-receber-calculo-da-cbs-na-proxima-terca-para-definir-aliquota",
+      resumo:"Todas as simulações passam a usar CBS de 11,3% (em 2027 e 2028, 11,2% mais 0,1% de IBS). Resolução do Senado prevista até 15/12/2026; se o valor mudar, o sistema é atualizado e um novo aviso aparece aqui."}];
   const MARCOS = [
     ["2026-01-01", "Ano de teste", "CBS a 0,9% e IBS a 0,1%, compensáveis com PIS e Cofins. Apuração Assistida em operação, sem sanções. É o ano em que o erro ainda é barato."],
     ["2026-04-30", "Regulamentos publicados", "Decreto 12.955/2026 (CBS) e Resolução CGIBS 6/2026 (IBS), com revisão em curso."],
@@ -393,5 +397,5 @@ window.RT_BASE = (() => {
     const L = [], add = (c, desc, tipo) => { const d = String(c || "").replace(/\D/g, ""); if (!d) return; const g = segDe({cnae:d}); if (!L.some(x => x.cnae === d)) L.push({cnae:d, desc:desc || "", tipo, seg:g}); };
     add(prin, rf.cnaeDesc || "", "principal"); sec.forEach(x => { const m = String(x).match(/^\s*([\d.\-\/]+)\s*(.*)$/); if (m) add(m[1], m[2], "secundário"); });
     return L; }
-  return {NORMAS, ALIQ, TRANS, ANOS, MARCOS, TRAT, SEG, ZFM, CONTROLES, PERFIS, PRODUTOS, ESCADA, FALAS, OBJECOES, NUNCA, DESCOBERTA, FUNIL, SINAIS, MENSAGENS, FONTES, RESP, segDe, segsDe};
+  return {AVISOS, NORMAS, ALIQ, TRANS, ANOS, MARCOS, TRAT, SEG, ZFM, CONTROLES, PERFIS, PRODUTOS, ESCADA, FALAS, OBJECOES, NUNCA, DESCOBERTA, FUNIL, SINAIS, MENSAGENS, FONTES, RESP, segDe, segsDe};
 })();

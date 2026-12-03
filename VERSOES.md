@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.83 — 2026-12-03 · Reforma Tributária: notícias relevantes piscando em amarelo
+- Notícias que mexem em alíquota ou têm impacto muito grande (resolução do Senado, TCU, trava, lei sancionada, adiamento, Imposto Seletivo) e os avisos de mudança de alíquota no sistema piscam em amarelo no menu Notícias (com o número de novas), na faixa de notícias (selo RELEVANTE) e no portal, até o consultor marcar "Ciente" (ou "Marcar todas como cientes").
+- Aviso do sistema registrado: CBS de referência de 11,3%.
+
 ## v3.82 — 2026-12-03 · Reforma Tributária: CBS de referência de 11,3%
 - CBS de referência passa de 8,8% (projeção) para 11,3% (cálculo do TCU para 2027, Acórdão 2933/2026); em 2027 e 2028 a CBS cobrada é 11,2% mais 0,1% de IBS. IBS de referência segue projetado em 17,7% até a fixação pelo Senado.
 - Quadro de alíquotas pronto para registrar a resolução do Senado (número e data) quando publicada; Kim e treinamento atualizados.
