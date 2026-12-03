@@ -202,18 +202,18 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     const {Bs, bp, vl, histL, W} = X, fRL = div(bp.rl, bp.rb) || 1, g = (1 + gPerp(W.seg, Bs, vl).v / 100) * (1 + Bs.P.infBR.v / 100) - 1, w = W.wacc + dw;
     let rec = {...bp.lin}; if (!Object.keys(rec).length) rec = {Receita:bp.rb};
     const mg = tipo === "mod" ? X.mgHist : (vl.margemOt != null ? vl.margemOt / 100 : div(bp.eb, bp.rl));
-    const anos = [], N = Math.max(5, (op.ate || ANO_FIM) - X.y0), RF = op.semRef ? null : X.rf; let rlAnt = bp.rl, vp = 0, daExtra = 0;
+    const anos = [], N = Math.max(5, (op.ate || ANO_FIM) - X.y0), RF = op.semRef ? null : X.rf, SP = RF && RF.split && !op.semSplit; let rlAnt = bp.rl, vp = 0, daExtra = 0, spAnt = 0;
     for (let t = 1; t <= N; t++){ const y = X.y0 + t, inf = ipcaAno(Bs, y); let rb = 0;
       Object.keys(rec).forEach(l => { const gr = tipo === "mod" ? (vl.premMod?.[l]?.real != null ? vl.premMod[l].real / 100 : cl(histL[l]?.real ?? 0, -.1, .15)) : Math.max(vl.prem?.[l]?.real != null ? vl.prem[l].real / 100 : cl(histL[l]?.real ?? 0, -.1, .15), vl.premMod?.[l]?.real != null ? vl.premMod[l].real / 100 : -1); /* o otimista nunca fica abaixo do moderado */ rec[l] = rec[l] * (1 + gr) * (1 + inf); rb += rec[l]; });
       let rl = rb * fRL, eb = rl * mg, novos = 0;
       if (tipo === "ot") Object.values(vl.novos || {}).filter(Boolean).forEach(nv => { const ini = +nv.inicio || 1; if (t < ini) return; let r = (+nv.rec1 || 0) * 1e6; for (let k = ini; k < t; k++) r *= (1 + (+nv.cresc || 0) / 100); let idx = 1; for (let k = 1; k <= t; k++) idx *= 1 + ipcaAno(Bs, X.y0 + k); r *= idx; novos += r; eb += r * (+nv.margem || 0) / 100; });
       rl += novos; const dRef = RF ? RF.delta(y) * rl : 0; eb += dRef; if (op.aj) eb += op.aj(y, rl, eb) || 0; /* CAPEX: o informado no ano (R$ mi) ou o reinvestimento da própria depreciação; o que passar da depreciação deprecia em 10 anos */
       const daB = rl * X.capex, cxI = vl.capexAno?.[y], capex = cxI != null && cxI !== "" && isFinite(cxI) ? +cxI * 1e6 : daB, oinv = (+vl.invAno?.[y] || 0) * 1e6;
-      const da = daB + daExtra, ebit = eb - da, ir = irDe(X, ebit, rl), dncg = (rl - rlAnt) * X.ncgp, fcl = eb - ir - capex - oinv - dncg;
+      const da = daB + daExtra, ebit = eb - da, ir = irDe(X, ebit, rl), dncg = (rl - rlAnt) * X.ncgp, sp = SP ? RF.split(y, rl).saldo : 0, dsp = sp - spAnt, fcl = eb - ir - capex - oinv - dncg - dsp; spAnt = sp; /* capital de giro do split payment (reforma tributária) */
       daExtra += (capex - daB) / 10;
-      vp += fcl / Math.pow(1 + w, t - .5); anos.push({t, y, rl, eb, mg:div(eb, rl), fcl, novos, cres:div(rl, rlAnt) - 1, da, ir, capex, oinv, dncg, cxInf:cxI != null && cxI !== "", dRef, trib:RF?.quebra ? RF.quebra(y, rl) : null}); rlAnt = rl; }
+      vp += fcl / Math.pow(1 + w, t - .5); anos.push({t, y, rl, eb, mg:div(eb, rl), fcl, novos, cres:div(rl, rlAnt) - 1, da, ir, capex, oinv, dncg, cxInf:cxI != null && cxI !== "", dRef, sp, dsp, trib:RF?.quebra ? RF.quebra(y, rl) : null}); rlAnt = rl; }
     /* perpetuidade (Gordon) com o capital de giro crescendo à taxa g e desconto no meio do período, como nos modelos Kinsey */
-    const u = anos[N - 1], fclP = u.eb * (1 + g) - irDe(X, u.eb - u.rl * X.capex, u.rl) * (1 + g) - u.rl * X.capex * (1 + g) - u.rl * X.ncgp * g;
+    const u = anos[N - 1], fclP = u.eb * (1 + g) - irDe(X, u.eb - u.rl * X.capex, u.rl) * (1 + g) - u.rl * X.capex * (1 + g) - u.rl * X.ncgp * g - (u.sp || 0) * g;
     const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, N - .5), ev = vp + vtv;
     return {anos, ev, vtv, g, w, mg, fclP, eq:ev - X.dl, mult:div(ev, bp.eb), N, ano0:X.y0 + 1, anoFim:X.y0 + N, comRef:!!RF};
   }

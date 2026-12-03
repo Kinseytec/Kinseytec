@@ -38,6 +38,7 @@ if (window.KT_DD) (() => {
   function lerWorkbookDD(P, perPadrao){
     const out = {ajustes:[], expo:[], conf:[], pontos:[], bal:{}, abas:{}};
     for (const [nome, rows] of Object.entries(P)){
+      if (/^(sum[aá]rio|posi[cç][aã]o patrimonial|dre comparativa|an[aá]lise do ebitda|capital de giro|endividamento|base de grupos|legenda|notas dos ajustes|instru[cç][oõ]es|cadastro)$/i.test(nome.trim())){ out.abas[nome] = "análise (recalculada pelo sistema)"; continue; }
       if (/balancete|balan[cç]o|trial|razao/i.test(nome)){ const per = perDe(nome) || perDe((rows[0] || []).join(" ")) || perDe((rows[1] || []).join(" "));
         try{ const contas = D.lerTabela(rows), hi = rows.findIndex(r => (r || []).some(c => /^grupo/i.test(String(c ?? "").trim())));
           if (hi >= 0){ const h = rows[hi].map(c => nrm(c)), ig = h.findIndex(c => /^grupo/.test(c)), ic = h.findIndex(c => /^conta|^codigo/.test(c)), G = {};
@@ -191,72 +192,169 @@ if (window.KT_DD) (() => {
     const P = [...D.periodos(s)].sort(), anuais = P.filter(p => /-12$/.test(p) || +s.dd.bal[p].meses === 12), ult = P[P.length - 1];
     const C = [...new Set([...anuais.slice(-5), ult].filter(Boolean))].sort(); return C; }
   const efTot = (s, p, k) => D.ajustes(s, p).reduce((t, a) => t + (+a.v?.[k] || 0), 0);
-  function abasAnaliticas(s, nome){
+  /* ---------------- análises com fórmulas ligadas aos balancetes e à aba Ajustes ----------------
+     Base de grupos: SUMIF de cada balancete pelo grupo do sistema (coluna Grupo). As análises leem a Base de grupos e
+     a aba Ajustes (SUMIFS por período, sem as linhas marcadas Excluir); cada ajuste tem a sua referência [n], com a nota
+     explicativa na aba Notas dos ajustes, no padrão dos relatórios de diligência Kinsey (reportado → potenciais ajustes → ajustado). */
+  const colL = i => { let t = ""; i++; while (i){ const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; };
+  const Q = n => `'${n.replace(/'/g, "''")}'`;
+  const Folha = (nome, larguras, extra) => { const f = {nome, larguras, linhas:[], idx:{}, ...(extra || {})}; f.add = (c, k) => { f.linhas.push(c); if (k) f.idx[k] = f.linhas.length; return f.linhas.length; };
+    f.r = k => { if (!f.idx[k]) throw new Error(`linha ${k} inexistente em ${nome}`); return f.idx[k]; }; f.x = (k, c) => `${Q(nome)}!${c}${f.r(k)}`; return f; };
+  const FN_ = f => ({f, s:"n"}), FG = f => ({f, s:"g"}), FPc = f => ({f, s:"fp"}), FXx = f => ({f, s:"x"}), TK = v => ({v, s:"t"});
+  /* colunas da aba Ajustes */
+  const AJC = {desc:"A", area:"B", per:"C", ebitda:"D", divida:"E", ncg:"F", pl:"G", lucro:"H", fund:"I", sit:"J", ref:"K", n:"L", tick:"M"}, AJ0 = 5, AJMAX = 600;
+  function listaAjustes(s){ /* uma linha por ajuste e período, com o número [n] por título */
+    const pers = [...D.periodos(s)].sort(), L = [], num = {}; let k = 0;
+    pers.forEach(p => D.ajustes(s, p).forEach(a => { if (!(a.titulo in num)) num[a.titulo] = ++k; L.push({a, p, n:num[a.titulo], row:AJ0 + L.length}); }));
+    return {L, num};
+  }
+  const somaAj = (ef, p) => `SUMIFS(Ajustes!$${AJC[ef]}$${AJ0}:$${AJC[ef]}$${AJMAX},Ajustes!$${AJC.per}$${AJ0}:$${AJC.per}$${AJMAX},"*${p}",Ajustes!$${AJC.sit}$${AJ0}:$${AJC.sit}$${AJMAX},"<>Exclu*")`;
+  function abasAnaliticas(s, nome, AJ){
     const C = colunas(s); if (!C.length) return [];
-    const K = Object.fromEntries(C.map(p => [p, D.calc(s.dd.bal[p])])), H = v => ({v, s:"h"}), T = v => ({v, s:"t"}), B = v => ({v, s:"b"});
-    const head = (t, sub) => [[T(`${t} · ${nome}`)], [sub], []], cab = l => [H(l), ...C.map(p => H(rotPer(s, p)))];
-    /* período só com balanço (sem DRE): linhas de resultado ficam em branco, não zeradas */
-    const semDRE = p => !K[p].recLiq && !K[p].ebitda && !K[p].cpv && !K[p].despOp, RES = /receita|ebitda|lucro|margem|custo|dedu|despesa|administr|pessoal|pr[oó]-labore|alugu|comerciais|operacionais|recorrentes|deprecia|^ebit|resultado|ir e cs|prazo|ciclo|cobertura/i;
-    const vazio = (l, p) => semDRE(p) && RES.test(l) && !/^patrim|^total|confer|capital de giro \(ncg\)|^ncg reportada|^\(±\) ajustes de (capital|pl|d[ií]vida)/i.test(l);
-    const lin = (l, f, neg) => [l, ...C.map(p => { if (vazio(l, p)) return ""; const v = f(K[p], p); return v == null ? "" : K0(neg ? -v : v); })], tot = (l, f) => [B(l), ...C.map(p => vazio(l, p) ? "" : ({v:K0(f(K[p], p)), s:"b"}))];
-    const pct = (l, f) => [l, ...C.map(p => vazio(l, p) ? "" : Pc(f(K[p], p)))], dv = (a, b) => b ? a / b : null, nota = "Valores em R$ mil (milhares de reais). Períodos com menos de 12 meses aparecem anualizados na DRE (estimativa LTM). Fonte: balancetes e demonstrações do sistema" + (s.dd?.wb ? " e workbook importado." : ".");
-    const G = (k, l) => lin(l || D.GRUPOS[k][0], x => x.G[k]);
-    const AJ = {}; C.forEach(p => AJ[p] = {eb:efTot(s, p, "ebitda"), dv:efTot(s, p, "divida"), ncg:efTot(s, p, "ncg"), pl:efTot(s, p, "pl"), ll:efTot(s, p, "lucro")});
-    const sumario = {nome:"Sumário", larguras:[44, ...C.map(() => 17)], linhas:[...head("Sumário da diligência · reportado × ajustado", nota), cab("R$ mil"),
-      lin("Receita líquida", x => x.recLiq), lin("EBITDA reportado", x => x.ebitda), lin("(±) Ajustes de EBITDA", (x, p) => AJ[p].eb), tot("EBITDA ajustado", (x, p) => x.ebitda + AJ[p].eb),
-      pct("Margem EBITDA ajustada", (x, p) => dv(x.ebitda + AJ[p].eb, x.recLiq)), [],
-      lin("Dívida líquida reportada", x => x.dl), lin("(±) Itens equivalentes a dívida e ajustes", (x, p) => AJ[p].dv), tot("Dívida líquida ajustada", (x, p) => x.dl + AJ[p].dv),
-      [B("Dívida líquida ajustada / EBITDA ajustado (x)"), ...C.map(p => { const v = semDRE(p) ? null : dv(K[p].dl + AJ[p].dv, K[p].ebitda + AJ[p].eb); return v == null ? "" : Math.round(v * 100) / 100; })], [],
-      lin("Capital de giro (NCG) reportado", x => x.ncg), lin("(±) Ajustes de capital de giro", (x, p) => AJ[p].ncg), tot("Capital de giro ajustado", (x, p) => x.ncg + AJ[p].ncg), [],
-      lin("Patrimônio líquido reportado", x => x.PL), lin("(±) Ajustes de PL", (x, p) => AJ[p].pl), tot("Patrimônio líquido ajustado", (x, p) => x.PL + AJ[p].pl), [],
-      lin("Lucro líquido reportado", x => x.ll), lin("(±) Ajustes de lucro", (x, p) => AJ[p].ll), tot("Lucro líquido ajustado", (x, p) => x.ll + AJ[p].ll), [],
-      ["Contingências (exposições) ficam à parte, na aba Contingências: não entram no EBITDA nem na dívida, salvo se o consultor as tratar como ajuste."]]};
-    const grp = lado => Object.keys(D.GRUPOS).filter(k => D.GRUPOS[k][2] === lado && C.some(p => Math.abs(K[p].G[k]) > .5));
-    const patr = {nome:"Posição patrimonial", larguras:[48, ...C.map(() => 17)], linhas:[...head("Posição patrimonial comparativa", "Valores em R$ mil (milhares de reais), saldos na data-base de cada período, pelos grupos de análise do sistema."), cab("R$ mil"),
-      [B("ATIVO CIRCULANTE")], ...grp("AC").map(k => G(k)), tot("Total do ativo circulante", x => x.AC), [B("ATIVO NÃO CIRCULANTE")], ...grp("ANC").map(k => G(k)), tot("Total do ativo não circulante", x => x.ANC), tot("TOTAL DO ATIVO", x => x.AT), [],
-      [B("PASSIVO CIRCULANTE")], ...grp("PC").map(k => G(k)), tot("Total do passivo circulante", x => x.PC), [B("PASSIVO NÃO CIRCULANTE")], ...grp("PNC").map(k => G(k)), tot("Total do passivo não circulante", x => x.PNC),
-      tot("Patrimônio líquido (com o resultado do período)", x => x.PL), tot("TOTAL DO PASSIVO E PL", x => x.PC + x.PNC + x.PL), [],
-      ["Conferência: ativo − passivo − PL", ...C.map(p => K0(K[p].AT - K[p].PC - K[p].PNC - K[p].PL))], pct("Liquidez corrente (x)", x => dv(x.AC, x.PC))]};
-    const dre = {nome:"DRE comparativa", larguras:[48, ...C.map(() => 17)], linhas:[...head("Demonstração do resultado comparativa", nota), cab("R$ mil"),
-      lin("Receita bruta", x => x.recBruta), lin("(−) Deduções da receita", x => x.deducoes, true), tot("Receita líquida", x => x.recLiq), lin("(−) Custo dos produtos e serviços", x => x.cpv, true), tot("Lucro bruto", x => x.lucroBruto), pct("Margem bruta", x => dv(x.lucroBruto, x.recLiq)),
-      ...[["pessoal", "(−) Pessoal e encargos"], ["prolabore", "(−) Pró-labore"], ["adm", "(−) Despesas administrativas"], ["aluguel", "(−) Aluguéis"], ["vendas", "(−) Despesas comerciais"], ["outrasOp", "(−) Outras despesas operacionais"], ["naoRec", "(−) Itens não recorrentes"]].map(([k, l]) => lin(l, x => x.G[k] * x.f, true)),
-      tot("EBITDA reportado", x => x.ebitda), pct("Margem EBITDA", x => dv(x.ebitda, x.recLiq)), lin("(−) Depreciação e amortização", x => x.da, true), tot("EBIT", x => x.ebit), lin("Resultado financeiro", x => x.resFin), lin("Resultado não operacional", x => x.naoOp),
-      tot("Lucro antes do IR e CS", x => x.lair), lin("(−) IR e CS", x => x.ir, true), tot("Lucro líquido", x => x.ll), pct("Margem líquida", x => dv(x.ll, x.recLiq))]};
-    /* ponte do EBITDA: cada ajuste numa linha, por período */
-    const tits = []; C.forEach(p => D.ajustes(s, p).forEach(a => { if (+a.v?.ebitda && !tits.includes(a.titulo)) tits.push(a.titulo); }));
-    const ajP = (p, t) => D.ajustes(s, p).filter(a => a.titulo === t).reduce((x, a) => x + (+a.v?.ebitda || 0), 0);
-    const ebitda = {nome:"Análise do EBITDA", larguras:[56, ...C.map(() => 17), 22], linhas:[...head("Análise do EBITDA · do reportado ao ajustado", "Ajustes de normalização: itens não recorrentes, fora do período, despesas pessoais dos sócios, pró-labore a mercado, partes relacionadas. Positivo aumenta o EBITDA."), [...cab("R$ mil"), H("Situação")],
-      tot("EBITDA reportado", x => x.ebitda), ...tits.map(t => { const a0 = C.map(p => D.ajustes(s, p).find(a => a.titulo === t)).find(Boolean); return [`(±) ${t}`, ...C.map(p => K0(ajP(p, t)) || ""), a0 ? (D.okFin(a0) ? "aprovado pelo consultor" : a0.manual ? "ajuste do consultor" : "sugerido pelo sistema") : ""]; }),
-      tot("EBITDA ajustado", (x, p) => x.ebitda + AJ[p].eb), pct("Margem EBITDA ajustada", (x, p) => dv(x.ebitda + AJ[p].eb, x.recLiq)), [],
-      ...(tits.length ? [] : [["Nenhum ajuste de EBITDA identificado ainda: inclua na aba Ajustes os que o consultor confirmar."]])]};
-    /* capital de giro */
-    const P = [...D.periodos(s)].sort(), ultAno = (C[C.length - 1] || "").slice(0, 4), mens = P.filter(p => p.slice(0, 4) === ultAno && +s.dd.bal[p].meses !== 12 || p.slice(0, 4) === ultAno && !/-12$/.test(p));
-    const giro = {nome:"Capital de giro", larguras:[48, ...C.map(() => 17)], linhas:[...head("Capital de giro operacional (NCG)", "Valores em R$ mil (milhares de reais). Ativos operacionais menos passivos operacionais; caixa e dívida ficam no endividamento."), cab("R$ mil"),
-      ...["clientes", "pdd", "estoques", "impRec", "outrosAC"].map(k => G(k)), tot("Ativos operacionais", x => x.G.clientes + x.G.pdd + x.G.estoques + x.G.impRec + x.G.outrosAC),
-      ...["fornecedores", "trab", "tribCP", "adiantCli", "outrosPC"].map(k => lin(`(−) ${D.GRUPOS[k][0]}`, x => x.G[k], true)), tot("Passivos operacionais", x => -(x.G.fornecedores + x.G.trab + x.G.tribCP + x.G.adiantCli + x.G.outrosPC)),
-      tot("NCG reportada", x => x.ncg), lin("(±) Ajustes de capital de giro", (x, p) => AJ[p].ncg), tot("NCG ajustada", (x, p) => x.ncg + AJ[p].ncg), pct("NCG / receita líquida", (x, p) => dv(x.ncg + AJ[p].ncg, x.recLiq)), [],
-      lin("Prazo médio de recebimento (dias)", x => x.pmr), lin("Prazo médio de estocagem (dias)", x => x.pme), lin("Prazo médio de pagamento (dias)", x => x.pmp), tot("Ciclo financeiro (dias)", x => x.ciclo),
-      ...(mens.length > 1 ? [[], [B(`NCG mês a mês · ${ultAno} (base para o capital de giro de referência / peg)`)], [H("Mês"), H("NCG (R$ mil)")], ...mens.map(p => [rotPer(s, p), K0(D.calc(s.dd.bal[p]).ncg)]),
-        [B("Média do período"), {v:K0(mens.reduce((a, p) => a + D.calc(s.dd.bal[p]).ncg, 0) / mens.length), s:"b"}]] : [[], ["Importe os balancetes mensais do ano para a média mensal de capital de giro (peg)."]])]};
-    const endiv = {nome:"Endividamento", larguras:[52, ...C.map(() => 17)], linhas:[...head("Endividamento e dívida líquida", "Valores em R$ mil (milhares de reais). Dívida bancária, itens equivalentes a dívida (debt-like) e caixa."), cab("R$ mil"),
-      G("empCP"), G("empLP"), tot("Dívida bancária bruta", x => x.divBruta), lin("(−) Caixa e aplicações", x => x.caixa, true), tot("Dívida líquida reportada", x => x.dl), [],
-      [B("Itens equivalentes a dívida a avaliar (debt-like)")], G("parcTrib", "Parcelamentos tributários"), G("mutuoPassivo", "Mútuos e partes relacionadas (passivo)"), G("provisoes", "Provisões (contingências, férias, 13º)"), G("adiantCli", "Adiantamentos de clientes"),
-      lin("(±) Ajustes de dívida considerados", (x, p) => AJ[p].dv), tot("Dívida líquida ajustada", (x, p) => x.dl + AJ[p].dv), [],
-      [B("Dívida líquida ajustada / EBITDA ajustado (x)"), ...C.map(p => { const v = semDRE(p) ? null : dv(K[p].dl + AJ[p].dv, K[p].ebitda + AJ[p].eb); return v == null ? "" : Math.round(v * 100) / 100; })],
-      ["Cobertura de juros (EBITDA / despesas financeiras)", ...C.map(p => { const v = semDRE(p) ? null : dv(K[p].ebitda + AJ[p].eb, K[p].despFin); return v == null ? "" : Math.round(v * 100) / 100; })],
-      pct("Endividamento geral (passivo / ativo)", x => dv(x.PC + x.PNC, x.AT))]};
-    return [sumario, patr, dre, ebitda, giro, endiv];
+    const K = Object.fromEntries(C.map(p => [p, D.calc(s.dd.bal[p])])), H = v => ({v, s:"h"}), B = v => ({v, s:"b"});
+    const semDRE = p => !K[p].recLiq && !K[p].ebitda && !K[p].cpv && !K[p].despOp;
+    const cl = i => colL(1 + i), nota = "Valores em R$ mil (milhares de reais). Fórmulas ligadas às abas Balancete (pela Base de grupos) e à aba Ajustes. Períodos com menos de 12 meses aparecem anualizados na DRE (estimativa LTM). Tickmarks na coluna Ref.: veja a aba Legenda.";
+    const head = (f, t, sub) => { f.add([TK(`${t} · ${nome}`)]); f.add([sub || nota]); f.add([]); };
+    const cab = (f, l, extra) => f.add([H(l), ...C.map(p => H(rotPer(s, p))), H("Ref."), ...(extra || [])], "cab");
+    /* ---- Base de grupos ---- */
+    const GK = Object.keys(D.GRUPOS), Bg = Folha("Base de grupos", [18, 44, ...C.map(() => 15)]);
+    Bg.add([TK(`Base de grupos · ${nome}`)]); Bg.add(["Soma de cada balancete pelo grupo do sistema (coluna Grupo da aba Balancete), em R$ mil, com o sinal natural do grupo (ativo e despesa positivos; passivo, PL e receita positivos). Altere o grupo de uma conta na aba Balancete e as análises se recalculam."]); Bg.add([]);
+    Bg.add([H("Grupo"), H("Descrição"), ...C.map(p => H(rotPer(s, p)))], "cab");
+    Bg.add(["meses", "Meses do período", ...C.map(p => ({v:+s.dd.bal[p].meses || 12, s:"i"}))], "meses");
+    Bg.add(["fator", "Fator de anualização da DRE (12 ÷ meses)", ...C.map((_, i) => FN_(`12/${colL(2 + i)}${Bg.r("meses")}`))], "fator");
+    Bg.linhas[Bg.r("fator") - 1] = ["fator", "Fator de anualização da DRE (12 ÷ meses)", ...C.map((_, i) => ({f:`12/${colL(2 + i)}${Bg.r("meses")}`, s:"d"}))];
+    GK.forEach(k => { const sg = ["P", "R"].includes(D.GRUPOS[k][1]) ? "-" : "";
+      Bg.add([k, D.GRUPOS[k][0], ...C.map(p => { const n = (s.dd.bal[p].contas || []).length + 4, bl = Q(`Balancete ${p}`);
+        return FN_(`${sg}SUMIF(${bl}!$D$5:$D$${n},"${k}",${bl}!$C$5:$C$${n})`); })], "g_" + k); });
+    Bg.add([]); Bg.add(["soma", "Soma dos saldos do balancete (deve ser zero)", ...C.map(p => { const n = (s.dd.bal[p].contas || []).length + 4; return {f:`ROUND(SUM(${Q(`Balancete ${p}`)}!$C$5:$C$${n}),1)`, s:"g"}; })], "soma");
+    Bg.congela = [4, 2];
+    const g = (k, i) => `${Q(Bg.nome)}!${colL(2 + i)}${Bg.r("g_" + k)}`, fa = i => `${Q(Bg.nome)}!${colL(2 + i)}${Bg.r("fator")}`;
+    /* linha com fórmula por período (vazia nos períodos só com balanço, quando é linha de resultado) */
+    const L = (f, rot, fx, key, o = {}) => f.add([o.b ? B(rot) : rot, ...C.map((p, i) => o.dre && semDRE(p) ? "" : (o.tot ? FG : o.pc ? FPc : o.x ? FXx : FN_)(fx(i, cl(i), p))), o.tk || ""], key);
+    const ref = (f, k, i) => `${cl(i)}${f.r(k)}`;
+    /* ---- DRE comparativa ---- */
+    const Dr = Folha("DRE comparativa", [50, ...C.map(() => 15), 10]); head(Dr, "Demonstração do resultado comparativa"); cab(Dr, "R$ mil");
+    L(Dr, "Receita bruta", i => `${g("recBruta", i)}*${fa(i)}`, "rb", {dre:1, tk:"B"}); L(Dr, "(−) Deduções da receita", i => `-${g("deducoes", i)}*${fa(i)}`, "ded", {dre:1, tk:"B"});
+    L(Dr, "Receita líquida", (i, c) => `${c}${Dr.r("rb")}+${c}${Dr.r("ded")}`, "rl", {dre:1, tot:1, b:1, tk:"Σ"});
+    L(Dr, "(−) Custo dos produtos e serviços", i => `-${g("cpv", i)}*${fa(i)}`, "cpv", {dre:1, tk:"B"}); L(Dr, "Lucro bruto", (i, c) => `${c}${Dr.r("rl")}+${c}${Dr.r("cpv")}`, "lb", {dre:1, tot:1, b:1, tk:"Σ"});
+    L(Dr, "Margem bruta", (i, c) => `IFERROR(${c}${Dr.r("lb")}/${c}${Dr.r("rl")},0)`, "mb", {dre:1, pc:1});
+    const DESP = [["pessoal", "(−) Pessoal e encargos"], ["prolabore", "(−) Pró-labore"], ["adm", "(−) Despesas administrativas"], ["aluguel", "(−) Aluguéis"], ["vendas", "(−) Despesas comerciais"], ["outrasOp", "(−) Outras despesas operacionais"], ["naoRec", "(−) Itens não recorrentes"]];
+    const d0 = Dr.linhas.length + 1; DESP.forEach(([k, l]) => L(Dr, l, i => `-${g(k, i)}*${fa(i)}`, "d_" + k, {dre:1, tk:"B"})); const d1 = Dr.linhas.length;
+    L(Dr, "EBITDA reportado", (i, c) => `${c}${Dr.r("lb")}+SUM(${c}${d0}:${c}${d1})`, "eb", {dre:1, tot:1, b:1, tk:"Σ"});
+    L(Dr, "Margem EBITDA", (i, c) => `IFERROR(${c}${Dr.r("eb")}/${c}${Dr.r("rl")},0)`, "meb", {dre:1, pc:1});
+    L(Dr, "(−) Depreciação e amortização", i => `-${g("da", i)}*${fa(i)}`, "da", {dre:1, tk:"B"}); L(Dr, "EBIT", (i, c) => `${c}${Dr.r("eb")}+${c}${Dr.r("da")}`, "ebit", {dre:1, tot:1, b:1, tk:"Σ"});
+    L(Dr, "Resultado financeiro", i => `(${g("recFin", i)}-${g("despFin", i)})*${fa(i)}`, "rf", {dre:1, tk:"B"}); L(Dr, "Resultado não operacional", i => `-${g("naoOp", i)}*${fa(i)}`, "nop", {dre:1, tk:"B"});
+    L(Dr, "Lucro antes do IR e CS", (i, c) => `${c}${Dr.r("ebit")}+${c}${Dr.r("rf")}+${c}${Dr.r("nop")}`, "lair", {dre:1, tot:1, b:1, tk:"Σ"});
+    L(Dr, "(−) IR e CS", i => `-${g("ir", i)}*${fa(i)}`, "ir", {dre:1, tk:"B"}); L(Dr, "Lucro líquido", (i, c) => `${c}${Dr.r("lair")}+${c}${Dr.r("ir")}`, "ll", {dre:1, tot:1, b:1, tk:"Σ"});
+    L(Dr, "Margem líquida", (i, c) => `IFERROR(${c}${Dr.r("ll")}/${c}${Dr.r("rl")},0)`, "ml", {dre:1, pc:1});
+    L(Dr, "Despesas financeiras (para a cobertura de juros)", i => `${g("despFin", i)}*${fa(i)}`, "df", {dre:1, tk:"B"});
+    Dr.congela = [4, 1];
+    /* ---- Posição patrimonial ---- */
+    const Pp = Folha("Posição patrimonial", [50, ...C.map(() => 15), 10]); head(Pp, "Posição patrimonial comparativa", "Valores em R$ mil (milhares de reais), saldos na data-base de cada período, pelos grupos do sistema (Base de grupos)."); cab(Pp, "R$ mil");
+    const grp = lado => GK.filter(k => D.GRUPOS[k][2] === lado && C.some(p => Math.abs(K[p].G[k]) > .5));
+    const bloco = (lado, tit, tot, key) => { Pp.add([B(tit)]); const a = Pp.linhas.length + 1; grp(lado).forEach(k => L(Pp, D.GRUPOS[k][0], i => g(k, i), "b_" + k, {tk:"B"})); const b = Pp.linhas.length;
+      L(Pp, tot, (i, c) => b >= a ? `SUM(${c}${a}:${c}${b})` : "0", key, {tot:1, b:1, tk:"Σ"}); };
+    bloco("AC", "ATIVO CIRCULANTE", "Total do ativo circulante", "ac"); bloco("ANC", "ATIVO NÃO CIRCULANTE", "Total do ativo não circulante", "anc");
+    L(Pp, "TOTAL DO ATIVO", (i, c) => `${c}${Pp.r("ac")}+${c}${Pp.r("anc")}`, "at", {tot:1, b:1, tk:"Σ"}); Pp.add([]);
+    bloco("PC", "PASSIVO CIRCULANTE", "Total do passivo circulante", "pc"); bloco("PNC", "PASSIVO NÃO CIRCULANTE", "Total do passivo não circulante", "pnc");
+    const llPer = i => `(${["recBruta", "recFin"].map(k => g(k, i)).join("+")}-(${["deducoes", "cpv", "pessoal", "prolabore", "adm", "aluguel", "vendas", "outrasOp", "naoRec", "naoOp", "da", "despFin", "ir"].map(k => g(k, i)).join("+")}))`;
+    L(Pp, "Patrimônio líquido (capital e reservas)", i => g("pl", i), "plc", {tk:"B"}); L(Pp, "Resultado do período (não encerrado)", i => llPer(i), "llp", {tk:"B"});
+    L(Pp, "Patrimônio líquido (com o resultado do período)", (i, c) => `${c}${Pp.r("plc")}+${c}${Pp.r("llp")}`, "pl", {tot:1, b:1, tk:"Σ"});
+    L(Pp, "TOTAL DO PASSIVO E PL", (i, c) => `${c}${Pp.r("pc")}+${c}${Pp.r("pnc")}+${c}${Pp.r("pl")}`, "ppl", {tot:1, b:1, tk:"Σ"}); Pp.add([]);
+    L(Pp, "Conferência: ativo − passivo − PL (deve ser zero)", (i, c) => `ROUND(${c}${Pp.r("at")}-${c}${Pp.r("ppl")},0)`, "conf", {tk:"✓"});
+    L(Pp, "Liquidez corrente (x)", (i, c) => `IFERROR(${c}${Pp.r("ac")}/${c}${Pp.r("pc")},0)`, "lc", {x:1});
+    Pp.congela = [4, 1];
+    /* ---- Análise do EBITDA: reportado → potenciais ajustes [n] → ajustado ---- */
+    const Eb = Folha("Análise do EBITDA", [58, ...C.map(() => 15), 10, 22]); head(Eb, "Qualidade dos resultados · EBITDA normalizado", "Valores em R$ mil. Potenciais ajustes de due diligence: normalização (não recorrentes, fora do período, despesas pessoais dos sócios, pró-labore a mercado, partes relacionadas). Positivo aumenta o EBITDA. Cada ajuste tem a referência [n] e a nota na aba Notas dos ajustes; os valores vêm da aba Ajustes.");
+    cab(Eb, "R$ mil", [H("Situação")]);
+    L(Eb, "Receita líquida", (i, c) => `'${Dr.nome}'!${c}${Dr.r("rl")}`, "rl", {dre:1, tk:"DRE"});
+    L(Eb, "EBITDA reportado (balancete contábil)", (i, c) => `'${Dr.nome}'!${c}${Dr.r("eb")}`, "eb", {dre:1, tot:1, b:1, tk:"DRE"});
+    L(Eb, "EBITDA % reportado", (i, c) => `IFERROR(${c}${Eb.r("eb")}/${c}${Eb.r("rl")},0)`, "meb", {dre:1, pc:1});
+    Eb.add([B("Potenciais ajustes de due diligence")]);
+    const tits = [], linhaAj = (t, p) => AJ.L.filter(x => x.a.titulo === t && x.p === p);
+    AJ.L.forEach(x => { if (+x.a.v?.ebitda && !tits.includes(x.a.titulo)) tits.push(x.a.titulo); });
+    const a0 = Eb.linhas.length + 1;
+    tits.forEach(t => { const n = AJ.num[t], x0 = AJ.L.find(x => x.a.titulo === t)?.a;
+      Eb.add([`[${n}] ${t}`, ...C.map(p => { const R = linhaAj(t, p); return R.length ? FN_(R.map(x => `IF(COUNTIF(Ajustes!$${AJC.sit}$${x.row},"Exclu*"),0,Ajustes!$${AJC.ebitda}$${x.row})`).join("+")) : ""; }), `[${n}]`,
+        x0 ? (D.okFin(x0) ? "aprovado pelo consultor" : x0.manual ? "ajuste do consultor" : "sugerido pelo sistema") : ""], "aj" + n); });
+    const a1 = Eb.linhas.length;
+    L(Eb, "(±) Outros ajustes incluídos na aba Ajustes", (i, c, p) => `${somaAj("ebitda", p)}${a1 >= a0 ? `-SUM(${c}${a0}:${c}${a1})` : ""}`, "outros", {tk:"AJ"});
+    L(Eb, "Total de ajustes de due diligence", (i, c, p) => somaAj("ebitda", p), "taj", {tot:1, b:1, tk:"Σ"});
+    L(Eb, "EBITDA ajustado", (i, c) => `${c}${Eb.r("eb")}+${c}${Eb.r("taj")}`, "ebaj", {dre:1, tot:1, b:1, tk:"Σ"});
+    L(Eb, "EBITDA % ajustado", (i, c) => `IFERROR(${c}${Eb.r("ebaj")}/${c}${Eb.r("rl")},0)`, "mebaj", {dre:1, pc:1});
+    if (!tits.length) Eb.add(["Nenhum ajuste de EBITDA identificado ainda: inclua na aba Ajustes os que o consultor confirmar (entram em Outros ajustes)."]);
+    Eb.congela = [4, 1];
+    /* ---- Capital de giro ---- */
+    const Gi = Folha("Capital de giro", [52, ...C.map(() => 15), 10]); head(Gi, "Capital de giro líquido (NCG)", "Valores em R$ mil. Ativos operacionais menos passivos operacionais; caixa e dívida ficam no Endividamento. Potenciais ajustes da aba Ajustes (coluna Capital de giro)."); cab(Gi, "R$ mil");
+    const AO = ["clientes", "pdd", "estoques", "impRec", "outrosAC"], PO = ["fornecedores", "trab", "tribCP", "adiantCli", "outrosPC"];
+    const o0 = Gi.linhas.length + 1; AO.forEach(k => L(Gi, D.GRUPOS[k][0], i => g(k, i), "o_" + k, {tk:"B"})); const o1 = Gi.linhas.length;
+    L(Gi, "Ativos operacionais", (i, c) => `SUM(${c}${o0}:${c}${o1})`, "ao", {tot:1, b:1, tk:"Σ"});
+    const q0 = Gi.linhas.length + 1; PO.forEach(k => L(Gi, `(−) ${D.GRUPOS[k][0]}`, i => `-${g(k, i)}`, "p_" + k, {tk:"B"})); const q1 = Gi.linhas.length;
+    L(Gi, "Passivos operacionais", (i, c) => `SUM(${c}${q0}:${c}${q1})`, "po", {tot:1, b:1, tk:"Σ"});
+    L(Gi, "Capital de giro reportado", (i, c) => `${c}${Gi.r("ao")}+${c}${Gi.r("po")}`, "ncg", {tot:1, b:1, tk:"Σ"});
+    L(Gi, "(±) Potenciais ajustes de due diligence (aba Ajustes)", (i, c, p) => somaAj("ncg", p), "aj", {tk:"AJ"});
+    L(Gi, "Capital de giro ajustado", (i, c) => `${c}${Gi.r("ncg")}+${c}${Gi.r("aj")}`, "ncgaj", {tot:1, b:1, tk:"Σ"});
+    L(Gi, "Capital de giro / receita líquida", (i, c) => `IFERROR(${c}${Gi.r("ncgaj")}/'${Dr.nome}'!${c}${Dr.r("rl")},0)`, "pr", {dre:1, pc:1}); Gi.add([]);
+    L(Gi, "Prazo médio de recebimento (dias)", (i, c) => `IFERROR(${g("clientes", i)}/'${Dr.nome}'!${c}${Dr.r("rb")}*365,0)`, "pmr", {dre:1});
+    L(Gi, "Prazo médio de estocagem (dias)", (i, c) => `IFERROR(${g("estoques", i)}/-'${Dr.nome}'!${c}${Dr.r("cpv")}*365,0)`, "pme", {dre:1});
+    L(Gi, "Prazo médio de pagamento (dias)", (i, c) => `IFERROR(${g("fornecedores", i)}/-'${Dr.nome}'!${c}${Dr.r("cpv")}*365,0)`, "pmp", {dre:1});
+    L(Gi, "Ciclo financeiro (dias)", (i, c) => `${c}${Gi.r("pmr")}+${c}${Gi.r("pme")}-${c}${Gi.r("pmp")}`, "ciclo", {dre:1, tot:1, b:1, tk:"Σ"});
+    const P = [...D.periodos(s)].sort(), ultAno = (C[C.length - 1] || "").slice(0, 4), mens = P.filter(p => p.slice(0, 4) === ultAno && (+s.dd.bal[p].meses !== 12 || !/-12$/.test(p)));
+    if (mens.length > 1){ Gi.add([]); Gi.add([B(`Capital de giro mês a mês · ${ultAno} (base para o capital de giro de referência / peg)`)]); Gi.add([H("Mês"), H("Capital de giro (R$ mil)")]);
+      const m0 = Gi.linhas.length + 1; mens.forEach(p => Gi.add([rotPer(s, p), Math.round(D.calc(s.dd.bal[p]).ncg / 100) / 10])); const m1 = Gi.linhas.length;
+      Gi.add([B("Média do período (peg)"), FG(`AVERAGE(B${m0}:B${m1})`)], "peg"); }
+    else { Gi.add([]); Gi.add(["Importe os balancetes mensais do ano para a média mensal de capital de giro (peg)."]); }
+    Gi.congela = [4, 1];
+    /* ---- Endividamento ---- */
+    const En = Folha("Endividamento", [56, ...C.map(() => 15), 10]); head(En, "Endividamento e dívida líquida", "Valores em R$ mil. Dívida bancária, itens equivalentes a dívida (debt-like) e caixa. Reclassificações e potenciais ajustes da aba Ajustes (coluna Dívida)."); cab(En, "R$ mil");
+    L(En, D.GRUPOS.empCP[0], i => g("empCP", i), "cp", {tk:"B"}); L(En, D.GRUPOS.empLP[0], i => g("empLP", i), "lp", {tk:"B"});
+    L(En, "Dívida bancária bruta", (i, c) => `${c}${En.r("cp")}+${c}${En.r("lp")}`, "db", {tot:1, b:1, tk:"Σ"}); L(En, "(−) Caixa e aplicações", i => `-${g("caixa", i)}`, "cx", {tk:"B"});
+    L(En, "Dívida líquida reportada", (i, c) => `${c}${En.r("db")}+${c}${En.r("cx")}`, "dl", {tot:1, b:1, tk:"Σ"}); En.add([]);
+    En.add([B("Itens equivalentes a dívida a avaliar (debt-like) · informativo")]);
+    [["parcTrib", "Parcelamentos tributários"], ["mutuoPassivo", "Mútuos e partes relacionadas (passivo)"], ["provisoes", "Provisões (contingências, férias, 13º)"], ["adiantCli", "Adiantamentos de clientes"]].forEach(([k, l]) => L(En, l, i => g(k, i), "dl_" + k, {tk:"B"}));
+    L(En, "(±) Reclassificações e ajustes de dívida considerados (aba Ajustes)", (i, c, p) => somaAj("divida", p), "aj", {tk:"AJ"});
+    L(En, "Dívida líquida ajustada", (i, c) => `${c}${En.r("dl")}+${c}${En.r("aj")}`, "dlaj", {tot:1, b:1, tk:"Σ"}); En.add([]);
+    L(En, "Dívida líquida ajustada / EBITDA ajustado (x)", (i, c) => `IFERROR(${c}${En.r("dlaj")}/'${Eb.nome}'!${c}${Eb.r("ebaj")},0)`, "mx", {dre:1, x:1});
+    L(En, "Cobertura de juros (EBITDA ajustado / despesas financeiras)", (i, c) => `IFERROR('${Eb.nome}'!${c}${Eb.r("ebaj")}/'${Dr.nome}'!${c}${Dr.r("df")},0)`, "cob", {dre:1, x:1});
+    L(En, "Endividamento geral (passivo / ativo)", (i, c) => `IFERROR(('${Pp.nome}'!${c}${Pp.r("pc")}+'${Pp.nome}'!${c}${Pp.r("pnc")})/'${Pp.nome}'!${c}${Pp.r("at")},0)`, "eg", {pc:1});
+    En.congela = [4, 1];
+    /* ---- Sumário: reportado × ajustado, tudo por fórmula ---- */
+    const Su = Folha("Sumário", [52, ...C.map(() => 15), 10]); head(Su, "Sumário da diligência · reportado × ajustado"); cab(Su, "R$ mil");
+    const x = (f, k) => (i, c) => `'${f.nome}'!${c}${f.r(k)}`;
+    L(Su, "Receita líquida", x(Dr, "rl"), "rl", {dre:1, tk:"DRE"}); L(Su, "EBITDA reportado", x(Eb, "eb"), "eb", {dre:1, tk:"EB"}); L(Su, "(±) Potenciais ajustes de EBITDA", x(Eb, "taj"), "aeb", {tk:"[n]"});
+    L(Su, "EBITDA ajustado", (i, c) => `${c}${Su.r("eb")}+${c}${Su.r("aeb")}`, "ebaj", {dre:1, tot:1, b:1, tk:"Σ"}); L(Su, "Margem EBITDA ajustada", (i, c) => `IFERROR(${c}${Su.r("ebaj")}/${c}${Su.r("rl")},0)`, "m", {dre:1, pc:1}); Su.add([]);
+    L(Su, "Dívida líquida reportada", x(En, "dl"), "dl", {tk:"EN"}); L(Su, "(±) Itens equivalentes a dívida e ajustes", x(En, "aj"), "adl", {tk:"[n]"});
+    L(Su, "Dívida líquida ajustada", (i, c) => `${c}${Su.r("dl")}+${c}${Su.r("adl")}`, "dlaj", {tot:1, b:1, tk:"Σ"});
+    L(Su, "Dívida líquida ajustada / EBITDA ajustado (x)", (i, c) => `IFERROR(${c}${Su.r("dlaj")}/${c}${Su.r("ebaj")},0)`, "mx", {dre:1, x:1}); Su.add([]);
+    L(Su, "Capital de giro reportado", x(Gi, "ncg"), "ncg", {tk:"CG"}); L(Su, "(±) Ajustes de capital de giro", x(Gi, "aj"), "ancg", {tk:"[n]"});
+    L(Su, "Capital de giro ajustado", (i, c) => `${c}${Su.r("ncg")}+${c}${Su.r("ancg")}`, "ncgaj", {tot:1, b:1, tk:"Σ"}); Su.add([]);
+    L(Su, "Patrimônio líquido reportado", x(Pp, "pl"), "pl", {tk:"BP"}); L(Su, "(±) Ajustes de PL", (i, c, p) => somaAj("pl", p), "apl", {tk:"[n]"});
+    L(Su, "Patrimônio líquido ajustado", (i, c) => `${c}${Su.r("pl")}+${c}${Su.r("apl")}`, "plaj", {tot:1, b:1, tk:"Σ"}); Su.add([]);
+    L(Su, "Lucro líquido reportado", x(Dr, "ll"), "ll", {dre:1, tk:"DRE"}); L(Su, "(±) Ajustes de lucro", (i, c, p) => somaAj("lucro", p), "all", {tk:"[n]"});
+    L(Su, "Lucro líquido ajustado", (i, c) => `${c}${Su.r("ll")}+${c}${Su.r("all")}`, "llaj", {dre:1, tot:1, b:1, tk:"Σ"}); Su.add([]);
+    Su.add([B("Exposições (contingências) · fora do EBITDA e da dívida, salvo se tratadas como ajuste")]);
+    Su.add(["Riscos mínimo · máximo · qualificado (MR$, aba Contingências)", FG("Contingências!$D$TOTMIN"), FG("Contingências!$E$TOTMAX"), FG("Contingências!$F$TOTQ")], "expo");
+    Su.congela = [4, 1];
+    /* conferência com o sistema (valores calculados pelo KinseyTec, para o consultor ver que as fórmulas batem) */
+    Su.add([]); Su.add([H("Conferência com o sistema"), ...C.map(p => H(rotPer(s, p)))]);
+    Su.add(["EBITDA reportado (sistema)", ...C.map(p => semDRE(p) ? "" : Math.round(K[p].ebitda / 100) / 10)], "s_eb");
+    Su.add(["Diferença fórmula × sistema", ...C.map((p, i) => semDRE(p) ? "" : FN_(`ROUND(${cl(i)}${Su.r("eb")}-${cl(i)}${Su.r("s_eb")},0)`)), "✓"], "d_eb");
+    Su.add(["Patrimônio líquido (sistema)", ...C.map(p => Math.round(K[p].PL / 100) / 10)], "s_pl");
+    Su.add(["Diferença fórmula × sistema", ...C.map((p, i) => FN_(`ROUND(${cl(i)}${Su.r("pl")}-${cl(i)}${Su.r("s_pl")},0)`)), "✓"], "d_pl");
+    return [Su, Pp, Dr, Eb, Gi, En, Bg];
   }
   const SIT_EXCL = /exclu|descart|recus|n[aã]o (se )?aplica|n[aã]o confirm/i;
   async function modeloDD(s){
     const H = v => ({v, s:"h"}), T = v => ({v, s:"t"}), P = v => ({v, s:"p"}), rf = s.receita || {}, pj = s.projeto || {}, pd = pj.periodo || {}, nome = s.mandato?.codinome || s.nome;
     const pers = [...D.periodos(s)].sort(), ult = pers[pers.length - 1], br = d => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "";
-    const RT = window.KT_REL ? KT_REL.papeis(s, ult) : [], EX = window.KT_EXP ? KT_EXP.lista(s) : [];
+    const RT = window.KT_REL ? KT_REL.papeis(s, ult) : [], EX = window.KT_EXP ? KT_EXP.lista(s) : [], AJ = listaAjustes(s);
     const cab0 = (t, sub) => [[T(`${t} · ${nome}`)], [sub || "Workbook de Due Diligence · modelo provisório KinseyTec"], []];
     const abas = [
       {nome:"Instruções", larguras:[120], linhas:[...cab0("Instruções"), ["O workbook já vem montado com o que está no sistema: cadastro, sumário reportado × ajustado, posição patrimonial, DRE, análise do EBITDA, capital de giro (com a média mensal), endividamento, revisão analítica, balancetes, ajustes, contingências, conferências e pontos."],
         ["O consultor revisa em vez de remontar: nas abas Ajustes, Contingências e Pontos, cada linha do sistema tem a coluna Situação. Mantenha, altere os valores ou escreva Excluir. Linhas novas entram como ajustes do workbook."],
-        ["As abas de análise (Sumário, Posição patrimonial, DRE, EBITDA, Capital de giro, Endividamento) são recalculadas pelo sistema na importação a partir dos balancetes e dos ajustes; não precisam ser editadas."],
+        ["As abas de análise (Sumário, Posição patrimonial, DRE comparativa, Análise do EBITDA, Capital de giro, Endividamento) são fórmulas: leem as abas Balancete (pela Base de grupos) e a aba Ajustes. Mude o grupo de uma conta, um saldo ou um ajuste e tudo se recalcula. Na importação, o sistema recalcula pelos balancetes e ajustes."],
+        ["Potenciais ajustes de due diligence: cada ajuste tem a referência [n] (coluna Nº), a nota na aba Notas dos ajustes e entra na Análise do EBITDA, no Capital de giro, no Endividamento e no Sumário. Para excluir, escreva Excluir na Situação: as fórmulas deixam de somar a linha."],
+        ["Tickmarks (coluna Ref.): veja a aba Legenda. B = conferido com o balancete; Σ = soma conferida; [n] = potencial ajuste; ✓ = conferência que deve dar zero."],
         ["Mantenha os cabeçalhos e a coluna Ref. sistema: o KinseyTec reconhece as colunas pelo nome e atualiza o registro de origem, sem duplicar."], ["Valores em R$ mil, milhares de reais (análises, ajustes e contingências); só as abas Balancete AAAA-MM ficam em R$, com o saldo contábil exato. Datas no formato dd/mm/aaaa. Área: Contábil, Financeira, Trabalhista, Previdenciária, Tributária ou Legal."], ["Importe em Due Diligence > Visão geral > Importar workbook. Reimportar substitui a versão anterior."], ["Abas Balancete AAAA-MM: o auditor revisa os saldos; ao importar, o balancete do workbook passa a ser a base da due diligence (o do cadastro fica guardado)."], ["As abas Cadastro, Resumo financeiro, Sugestões do sistema e Exposições registradas são informativas e não são importadas."]]},
       {nome:"Cadastro", larguras:[36, 70], linhas:[...cab0("Cadastro do cliente"), [H("Campo"), H("Informação")],
         ["Nome-código", s.mandato?.codinome || ""], ...(window.KT_CNPJ?.ficha ? KT_CNPJ.ficha(s) : [["Razão social", rf.razao || s.nome], ["CNPJ", s.doc || ""], ["Atividade principal (CNAE)", `${rf.cnae || ""} ${rf.cnaeDesc || ""}`.trim()]]), ["Segmento", s.perfil?.segmento || s.segmento || ""],
@@ -265,17 +363,31 @@ if (window.KT_DD) (() => {
         ["Período fiscal, trabalhista e previdenciário", pd.fiscalDe ? `${br(pd.fiscalDe)} a ${br(pd.fiscalAte)}` : (() => { const db = s.perfil?.dataBase || (ult && s.dd.bal[ult]?.dataBase); if (!db) return "últimos 5 anos (prazo prescricional)"; const d = String(db).slice(0, 10), y = +d.slice(0, 4); return `${br((y - 5) + d.slice(4))} a ${br(d)} (5 anos, prazo prescricional)`; })()],
         ["Diligência jurídica", {kinsey:"Kinsey", cliente:"Assessores do cliente", nao:"Não contratada"}[pj.ddJur] || (s.jdd ? "Kinsey (diligência jurídica em andamento no sistema)" : "a definir")], ["Sócio do projeto", pj.socio || pj.socioMandato || s.mandato?.socio || "a definir (Cadastro do projeto)"], ...Object.entries(s.dd?.cons || {}).filter(([, v]) => v).map(([a, v]) => [`Consultor · ${D.areaNome(a)}`, v]),
         ["Balancetes no sistema", pers.join(", ")]]},
-      ...abasAnaliticas(s, nome),
+      ...abasAnaliticas(s, nome, AJ),
       {nome:"Resumo financeiro", oculta:!!pers.length, larguras:[34, ...pers.map(() => 16)], linhas:[...cab0("Resumo dos balancetes importados", "Valores em R$ mil (milhares de reais) · base do sistema"), [H("R$ mil"), ...pers.map(p => H(p))],
         ...[["Receita líquida", K => K.recLiq], ["EBITDA reportado", K => K.ebitda], ["Lucro líquido", K => K.ll], ["Capital de giro (NCG)", K => K.ncg], ["Dívida líquida", K => K.dl], ["Patrimônio líquido", K => K.PL]].map(([r, f]) => [r, ...pers.map(p => K0(f(D.calc(s.dd.bal[p]))))])]},
-      ...pers.map(p => ({nome:`Balancete ${p}`, larguras:[18, 60, 18, 16], linhas:[[T(`Balancete ${p} · ${nome}`)], ["Valores em R$ mil (milhares de reais). Saldo final com sinal: devedor positivo, credor negativo. Revise e devolva no workbook: o balancete do workbook substitui o do cadastro."], [], [H("Conta"), H("Descrição"), H("Saldo final (R$ mil)"), H("Grupo (sistema)")], ...(s.dd.bal[p].contas || []).map(c => [String(c[0]), c[1], Math.round((+c[2] || 0)) / 1000, c[3] || ""])]})),
-      {nome:"Ajustes", larguras:[50, 16, 12, 16, 16, 16, 16, 16, 40], linhas:[...cab0("Ajustes de due diligence", "Um ajuste por linha, em R$ mil (milhares de reais). Valores positivos aumentam o item; negativos reduzem."), [H("Descrição"), H("Área"), H("Período"), H("EBITDA (R$ mil)"), H("Dívida (R$ mil)"), H("Capital de giro (R$ mil)"), H("PL (R$ mil)"), H("Lucro (R$ mil)"), H("Fundamento"), H("Situação"), H("Ref. sistema")],
-        ...pers.flatMap(p => D.ajustes(s, p).map(a => [a.titulo, D.areaNome(a.area), p, ...["ebitda", "divida", "ncg", "pl", "lucro"].map(k => +a.v?.[k] ? Math.round(a.v[k] / 100) / 10 : ""), String(a.desc || a.norma || "").slice(0, 300),
-          D.okFin(a) ? "Aprovado pelo consultor" : a.fonte === "workbook" ? "Workbook anterior" : a.manual ? "Ajuste do consultor" : "Sugerido pelo sistema", a.id]))]},
+      ...pers.map(p => ({nome:`Balancete ${p}`, larguras:[18, 60, 18, 16], linhas:[[T(`Balancete ${p} · ${nome}`)], ["Valores em R$ mil (milhares de reais). Saldo final com sinal: devedor positivo, credor negativo. O Grupo (sistema) alimenta a Base de grupos e as análises por fórmula. Revise e devolva no workbook: o balancete do workbook substitui o do cadastro."], [], [H("Conta"), H("Descrição"), H("Saldo final (R$ mil)"), H("Grupo (sistema)")], ...D.C(s.dd.bal[p]).map(c => [String(c[0]), c[1], {v:Math.round((+c[2] || 0)) / 1000, s:"i"}, c[3] || ""])]})),
+      {nome:"Ajustes", larguras:[50, 16, 12, 16, 16, 16, 16, 16, 40], linhas:[...cab0("Ajustes de due diligence", "Um ajuste por linha, em R$ mil (milhares de reais). Valores positivos aumentam o item; negativos reduzem."), [H("Descrição"), H("Área"), H("Período"), H("EBITDA (R$ mil)"), H("Dívida (R$ mil)"), H("Capital de giro (R$ mil)"), H("PL (R$ mil)"), H("Lucro (R$ mil)"), H("Fundamento"), H("Situação"), H("Ref. sistema"), H("Nº"), H("Tickmark")],
+        ...AJ.L.map(({a, p, n}) => [a.titulo, D.areaNome(a.area), p, ...["ebitda", "divida", "ncg", "pl", "lucro"].map(k => +a.v?.[k] ? {v:Math.round(a.v[k] / 100) / 10, s:"i"} : ""), String(a.desc || a.norma || "").slice(0, 300),
+          D.okFin(a) ? "Aprovado pelo consultor" : a.fonte === "workbook" ? "Workbook anterior" : a.manual ? "Ajuste do consultor" : "Sugerido pelo sistema", a.id, `[${n}]`, D.okFin(a) ? "✓" : "?"])]},
+      {nome:"Notas dos ajustes", larguras:[8, 46, 16, 14, 70, 22], linhas:[...cab0("Notas dos potenciais ajustes de due diligence", "Uma nota por referência [n]: o que foi identificado, a base e o efeito. Mesma numeração das abas de análise."), [H("Nº"), H("Ajuste"), H("Área"), H("Períodos"), H("Nota explicativa"), H("Efeito (R$ mil)")],
+        ...Object.entries(AJ.num).map(([t, n]) => { const L = AJ.L.filter(x => x.a.titulo === t), a = L[0].a;
+          return [`[${n}]`, t, D.areaNome(a.area), L.map(x => x.p).join(", "), String(a.desc || a.norma || "Ajuste a documentar pelo consultor.").slice(0, 600), D.efeitoTxt ? String(D.efeitoTxt(a) || "").replace(/<[^>]+>/g, "").slice(0, 120) : ""]; })]},
       {nome:"Contingências", larguras:[50, 16, 16, 16, 16, 16, 14, 10, 10, 40], linhas:[...cab0("Contingências e exposições", "Valores em MR$ (milhares de reais), exceto o principal em R$."), [H("Item"), H("Área"), H("Principal (MR$)"), H("Mínimo (MR$)"), H("Máximo (MR$)"), H("Qualificado (MR$)"), H("Avaliação"), H("De"), H("Até"), H("Fundamento"), H("Situação"), H("Ref. sistema"), H("Calculado mín. (MR$)"), H("Calculado máx. (MR$)")],
         ...EX.map(e => { const c = window.KT_EXP ? KT_EXP.calc(e, +(String(ult || "").slice(0, 4)) || new Date().getFullYear()) : {}; const m = v => v == null || v === "" ? "" : +v;
           return [e.titulo, e.area, e.principal ? Math.round(e.principal / 1e3) : "", m(e.min), m(e.max), m(e.qual), {provavel:"Provável", possivel:"Possível", remota:"Remota"}[e.aval] || "NQ", e.anoIni || "", e.anoFim || "", String(e.base || e.obs || "").slice(0, 200), e.fonte === "workbook" ? "Workbook anterior" : "Registrada no sistema", e.id,
-            c.min != null ? Math.round(c.min / 1e3) : "", c.max != null ? Math.round(c.max / 1e3) : ""]; })]},
+            c.min != null ? Math.round(c.min / 1e3) : "", c.max != null ? Math.round(c.max / 1e3) : ""]; }),
+        ...(() => { const n = EX.length, a = 5, b = 4 + n, sm = c => n ? `SUM(${c}${a}:${c}${b})` : "0", ar = [...new Set(EX.map(e => e.area))];
+          return [[], ...ar.map(x => [{v:`Total · ${x}`, s:"b"}, "", "", ...["D", "E", "F"].map(c => ({f:n ? `SUMIF(B${a}:B${b},"${x}",${c}${a}:${c}${b})` : "0", s:"g"}))]),
+            [{v:"TOTAL GERAL", s:"b"}, "", {f:sm("C"), s:"g"}, {f:sm("D"), s:"g"}, {f:sm("E"), s:"g"}, {f:sm("F"), s:"g"}]]; })()]},
+      {nome:"Legenda", larguras:[12, 90], linhas:[...cab0("Legenda e tickmarks", "Marcas usadas nas colunas Ref. e Tickmark do workbook."), [H("Marca"), H("Significado")],
+        ["B", "Conferido com o balancete (fórmula na Base de grupos)"], ["Σ", "Soma ou subtotal conferido (fórmula)"], ["[n]", "Potencial ajuste de due diligence; nota na aba Notas dos ajustes"], ["AJ", "Vem da aba Ajustes (soma do período, sem as linhas Excluir)"],
+        ["DRE", "Vem da DRE comparativa"], ["EB", "Vem da Análise do EBITDA"], ["EN", "Vem do Endividamento"], ["CG", "Vem do Capital de giro"], ["BP", "Vem da Posição patrimonial"], ["✓", "Conferência: deve dar zero ou foi aprovada pelo consultor"], ["?", "Sugerido pelo sistema, a confirmar pelo consultor"],
+        ["MR$", "Valores em milhares de reais"], ["NQ", "Não quantificado"], ["N/A", "Não aplicável"], ["", "Células em azul: entradas (saldos e ajustes); demais: fórmulas."], [],
+        [H("Contingências"), H("Metodologia de cálculo dos riscos e da exposição (regra geral)")], ["20%", "Pagamento espontâneo: multa de mora de 20% (Lei 9.430/96, art. 61, § 2º)."], ["75%", "Auto de infração: multa de ofício de 75% (Lei 9.430/96, art. 44, I)."],
+        ["150%", "Multa qualificada quando a fiscalização considera a operação evasão fiscal (Lei 9.430/96, art. 44, § 1º)."], ["Selic", "Atualização monetária pelos juros Selic."],
+        ["5 anos", "Decadência: em regra 5 anos do fato gerador (Código Civil e Código Tributário Nacional); trabalhista: 5 anos, limitados a 2 anos após o fim do contrato."],
+        ["Mín.", "Exposição mínima: principal e encargos com multa reduzida."], ["Máx.", "Exposição máxima: principal, multa de ofício e Selic."], ["Qualif.", "Com multa qualificada, quando aplicável."]]},
       {nome:"Conferências", larguras:[56, 16, 14, 50, 12], linhas:[...cab0("Conferências e procedimentos", "Status: OK, Achado, Pendente ou N/A. Os procedimentos do sistema vêm listados com o resultado automático."), [H("Procedimento"), H("Área"), H("Status"), H("Conclusão"), H("Ref.")],
         ...RT.filter(p => p.tipo !== "Ajuste").map(p => [p.titulo, D.areaNome(p.area), p.st === "ok" ? "OK" : p.st === "achado" ? "Achado" : p.st === "na" ? "N/A" : "Pendente", String(p.resultado || "").slice(0, 300), p.cod])]},
       {nome:"Pontos", larguras:[56, 16, 56, 12, 22], linhas:[...cab0("Pontos e recomendações", "Achados do sistema já listados: confirme, ajuste a recomendação ou marque Excluir na Situação."), [H("Ponto"), H("Área"), H("Recomendação"), H("Gravidade"), H("Situação")],
@@ -286,6 +398,8 @@ if (window.KT_DD) (() => {
       {nome:"Exposições registradas", oculta:true, larguras:[50, 16, 20, 14], linhas:[...cab0("Exposições já registradas no sistema (informativo)"), [H("Exposição registrada"), H("Área"), H("Faixa (MR$)"), H("Avaliação")],
         ...EX.map(e => { const c = KT_EXP.calc(e, +(String(ult || "").slice(0, 4)) || new Date().getFullYear()); return [e.titulo, e.area, `${c.min != null ? Math.round(c.min / 1e3) : "NQ"} a ${c.max != null ? Math.round(c.max / 1e3) : "NQ"}`, e.aval || ""]; })]}];
     if (window.KT_RA){ try{ abas.splice(3, 0, ...KT_RA.abas(s)); }catch(e){ console.error(e); } } /* revisão analítica: anual, por período e alertas para o consultor */
+    { const Co = abas.find(a => a.nome === "Contingências"), rT = Co ? Co.linhas.findIndex(l => l && l[0] && l[0].v === "TOTAL GERAL") + 1 : 0, Su = abas.find(a => a.nome === "Sumário");
+      if (Su) Su.linhas.forEach(l => (l || []).forEach(c => { if (c && typeof c.f === "string" && /TOT(MIN|MAX|Q)/.test(c.f)) c.f = rT ? c.f.replace(/TOTMIN|TOTMAX|TOTQ/, String(rT)) : "0"; })); }
     await rptSave(KT_XLSX.gerar(abas), KT_REL.arq(s, "workbook_due_diligence_modelo", "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
   /* ---------------- telas ---------------- */

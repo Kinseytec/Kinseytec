@@ -43,7 +43,7 @@ if (window.KT_VAL && window.KT_DD) (() => {
     return {cnae:c, setor:st.nome, sugTrat:sg ? sg[1] : "geral", sugMot:sg ? sg[2] : "", isMot:is ? is[1] : "",
       credAliq:num(o.credAliq, sg && ["r60", "zero"].includes(sg[1]) && /^(01|02|03|10)/.test(c) ? 40 : 100),
       trat:o.trat || (sg ? sg[1] : "geral"), is:num(o.is, is && is[2] != null ? is[2] : 0), cred:num(o.cred, st.cred), b2b:num(o.b2b, st.b2b), rep:num(o.rep, 50), aprov:num(o.aprov, 90),
-      cbs:num(o.cbs, REF.cbs.v), ibs:num(o.ibs, REF.ibs.v), simplesRegular:o.simplesRegular === true, regime:s.perfil?.regime || "", salvo:!!s.dd?.vl?.reforma};
+      cbs:num(o.cbs, REF.cbs.v), ibs:num(o.ibs, REF.ibs.v), spEl:num(o.spEl, 100), spVenc:num(o.spVenc, 40), spRes:num(o.spRes, 60), simplesRegular:o.simplesRegular === true, regime:s.perfil?.regime || "", salvo:!!s.dd?.vl?.reforma};
   }
 
   /* tributos sobre a venda e custos com crédito, do balancete da data-base (valores anuais) */
@@ -79,7 +79,27 @@ if (window.KT_VAL && window.KT_DD) (() => {
     const quebra = (y, rl) => { const k = (rl || 0) / (B.RL || 1), fi = fIcms(y), novo = !(y <= 2026 || simples);
       const o = {pcIpi:novo ? 0 : oldPc * k, icmsIss:(novo ? fi : 1) * oldIcms * k, cbs:novo ? cbsLiq * k : 0, ibs:novo ? (1 - fi) * ibsLiq * k : 0, is:novo ? isV * k : 0};
       o.total = o.pcIpi + o.icmsIss + o.cbs + o.ibs + o.is; o.atual = (oldPc + oldIcms) * k; o.repasse = (o.total - o.atual) * rep; o.etapa = ETAPA(y); return o; };
-    return {Pm, B, red, cbs, ibs, rep, simples, oldPc, oldIcms, cbsLiq, ibsLiq, isV, ano, delta, quebra, cargaAtual:div(oldPc + oldIcms, B.RL), cargaPlena:div(cbsLiq + ibsLiq + isV, B.RL)};
+    /* split payment (LC 214/2025): o banco retém a CBS e o IBS no recebimento; os créditos das compras ficam a compensar ou a ressarcir.
+       Capital de giro adicional (saldo no fim do ano) = parcela recebida por meios eletrônicos × [imposto sobre as vendas ÷ 360 × (vencimento atual − prazo de recebimento)
+       + créditos das compras ÷ 360 × prazo de ressarcimento]. Estimativa para o valuation; a análise com os extratos fica no trabalho de reforma tributária. */
+    const pmr = X.bp?.K?.pmr != null && isFinite(X.bp.K.pmr) ? Math.max(0, Math.min(360, X.bp.K.pmr)) : 45;
+    const split = (y, rl) => { const z = {saldo:0, perda:0, cred:0, Tv:0, Tc:0, pmr}; if (y <= 2026 || simples) return z; const k = (rl || 0) / (B.RL || 1), fi = fIcms(y), el = Pm.spEl / 100;
+      z.Tv = (cbs + (1 - fi) * ibs) * B.RL * k; z.Tc = (Pm.cbs / 100 + (1 - fi) * Pm.ibs / 100) * crNovo * k;
+      z.perda = el * z.Tv / 360 * (Pm.spVenc - pmr); z.cred = el * z.Tc / 360 * Pm.spRes; z.saldo = z.perda + z.cred; return z; };
+    return {Pm, B, red, cbs, ibs, rep, simples, oldPc, oldIcms, cbsLiq, ibsLiq, isV, ano, delta, quebra, split, pmr, cargaAtual:div(oldPc + oldIcms, B.RL), cargaPlena:div(cbsLiq + ibsLiq + isV, B.RL)};
+  }
+
+  /* red flags da reforma: aumento relevante de carga, queda do EBITDA ou do valor, Imposto Seletivo e capital de giro do split payment.
+     Cada uma é também uma oportunidade de trabalho de reforma tributária (precificação, créditos, regime e split payment). */
+  function alertas(M, r){
+    const L = [], dC = (M.cargaPlena || 0) - (M.cargaAtual || 0), pp = v => `${fmt(v * 100, 1)} p.p.`;
+    if (!M.simples && dC > .005) L.push({grav:dC > .015 ? "alta" : "média", t:"Aumento da carga tributária", txt:`Carga sobre a receita sobe de ${pc(M.cargaAtual)} para ${pc(M.cargaPlena)} em 2033 (+${pp(dC)}).`});
+    const qe = div(r.pleno, r.ebBase); if (qe != null && qe < -.03) L.push({grav:qe < -.08 ? "alta" : "média", t:"EBITDA menor com a reforma", txt:`EBITDA ${pc(qe)} no regime pleno (${mi(r.pleno)}/ano), depois do repasse estimado ao preço.`});
+    const qv = div(r.imp, r.semC); if (qv != null && qv < -.03) L.push({grav:qv < -.08 ? "alta" : "média", t:"Valor menor com a reforma", txt:`Enterprise value ${pc(qv)} frente ao FCD sem a reforma (${mi(r.imp)}).`});
+    if (M.Pm.isMot) L.push({grav:"média", t:"Imposto Seletivo", txt:`Atividade sujeita ao Imposto Seletivo (${M.Pm.isMot})${M.Pm.is ? `: ${fmt(M.Pm.is, 2)}% da receita simulado` : ": alíquota a definir em lei"}.`});
+    const qs = div(r.spFim, r.rlFim); if (qs != null && qs > .01) L.push({grav:qs > .03 ? "alta" : "média", t:"Capital de giro do split payment", txt:`Retenção dos tributos no recebimento exige ${mi(r.spFim)} de capital de giro em 2033 (${fmt(qs * 360, 0)} dias de receita); efeito no valor ${mi(r.impSplit)}.`});
+    if (M.simples && !M.Pm.simplesRegular) L.push({grav:"média", t:"Simples Nacional e clientes empresas", txt:"Clientes empresas só aproveitam o crédito do valor pago no Simples: risco de perda de competitividade; avaliar IBS e CBS por fora."});
+    return L.map(f => ({...f, area:"Reforma tributária", oportunidade:true}));
   }
 
   /* valuation com os impactos: FCD moderado até 2033 com e sem os efeitos; o impacto soma-se ao FCD padrão */
@@ -89,10 +109,11 @@ if (window.KT_VAL && window.KT_DD) (() => {
     const M = X.rf || modelo(s, X), X2 = X.rf ? X : {...X, rf:M};
     const sem = KT_VAL.cenario(X2, "mod", 0, {semRef:true}), com = KT_VAL.cenario(X2, "mod", 0);
     const semA = KT_VAL.cenario(X2, "mod", .01, {semRef:true}), semB = KT_VAL.cenario(X2, "mod", -.01, {semRef:true}), comA = KT_VAL.cenario(X2, "mod", .01), comB = KT_VAL.cenario(X2, "mod", -.01);
+    const semSp = KT_VAL.cenario(X2, "mod", 0, {semSplit:true}), impSplit = com.ev - semSp.ev;
     const imp = com.ev - sem.ev, evs = [Math.min(comA.ev, comB.ev), Math.max(comA.ev, comB.ev)], semEv = [Math.min(semA.ev, semB.ev), Math.max(semA.ev, semB.ev)];
-    const anos = sem.anos.map((a, i) => ({y:a.y, rl:a.rl, ebSem:a.eb, ebCom:com.anos[i].eb, d:com.anos[i].eb - a.eb, fclSem:a.fcl, fclCom:com.anos[i].fcl, ir:com.anos[i].ir, trib:M.quebra(a.y, a.rl), carga:div(M.ano(a.y).carga, M.B.RL), etapa:ETAPA(a.y)})).filter(a => a.y >= 2026 && a.y <= 2033);
-    const pleno = M.delta(2033) * X.bp.rl;
-    return {ok:true, M, imp, min:evs[0], max:evs[1], c:com.ev, semC:sem.ev, semMin:semEv[0], semMax:semEv[1], com, sem, anos, pleno, ebBase:X.bp.eb,
+    const anos = sem.anos.map((a, i) => ({y:a.y, rl:a.rl, ebSem:a.eb, ebCom:com.anos[i].eb, d:com.anos[i].eb - a.eb, fclSem:a.fcl, fclCom:com.anos[i].fcl, ir:com.anos[i].ir, trib:M.quebra(a.y, a.rl), sp:com.anos[i].sp || 0, dsp:com.anos[i].dsp || 0, split:M.split(a.y, com.anos[i].rl), carga:div(M.ano(a.y).carga, M.B.RL), etapa:ETAPA(a.y)})).filter(a => a.y >= 2026 && a.y <= 2033);
+    const pleno = M.delta(2033) * X.bp.rl, u = anos[anos.length - 1] || {}, flags = alertas(M, {imp, semC:sem.ev, pleno, ebBase:X.bp.eb, spFim:u.sp || 0, rlFim:u.rl || X.bp.rl, impSplit});
+    return {ok:true, M, imp, impSplit, flags, spFim:u.sp || 0, min:evs[0], max:evs[1], c:com.ev, semC:sem.ev, semMin:semEv[0], semMax:semEv[1], com, sem, anos, pleno, ebBase:X.bp.eb,
       base:`mesmo FCD sem os tributos da reforma; impacto da reforma ${imp >= 0 ? "+" : "−"}${mi(Math.abs(imp))} no valor, EBITDA ${pleno >= 0 ? "+" : "−"}${mi(Math.abs(pleno))}/ano no regime pleno (2033)`};
   }
 
@@ -111,7 +132,7 @@ if (window.KT_VAL && window.KT_DD) (() => {
         ${M.B.aviso ? `<div class="banner">${esc(M.B.aviso)}</div>` : ""}
         <div class="tbl"><table><thead><tr><th>Ano</th><th>Etapa da transição</th><th class="dd-num">Carga líquida (% da receita)</th><th class="dd-num">EBITDA sem a reforma</th><th class="dd-num">Impacto</th><th class="dd-num">EBITDA com a reforma</th></tr></thead><tbody>
           ${RF.anos.map(a => `<tr><td class="mono">${a.y}</td><td style="font-size:12px">${esc(a.etapa)}</td><td class="dd-num">${pc(a.carga)}</td><td class="dd-num">${mi(a.ebSem)}</td><td class="dd-num" style="color:${a.d < 0 ? "var(--bad)" : a.d > 0 ? "var(--ok)" : "inherit"}">${a.d ? sinal(a.d) : "—"}</td><td class="dd-num"><b>${mi(a.ebCom)}</b></td></tr>`).join("")}</tbody></table></div>
-        <p class="sub" style="margin:0;font-size:12px">Depois de 2033 a perpetuidade segue o regime pleno. O fim dos benefícios fiscais de ICMS já entra no cálculo, porque o IBS é calculado à alíquota cheia. Não estão no modelo: o recolhimento na liquidação financeira (split payment) no capital de giro, os créditos acumulados de ICMS e os regimes específicos em detalhe.</p></div>
+        <p class="sub" style="margin:0;font-size:12px">Depois de 2033 a perpetuidade segue o regime pleno. O fim dos benefícios fiscais de ICMS já entra no cálculo, porque o IBS é calculado à alíquota cheia. O capital de giro do split payment (retenção no recebimento) entra no fluxo de caixa como estimativa; a análise com os extratos é trabalho específico de reforma tributária. Não estão no modelo: os créditos acumulados de ICMS e os regimes específicos em detalhe.</p></div>
       <div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>Premissas</h3>
         <div class="sub" style="margin:0;font-size:12.5px">Regime atual: <b>${esc(Pm.regime || "não informado")}</b> (Cadastro) · CNAE <b>${Pm.cnae.replace(/^(\d{4})(\d)(\d{2})$/, "$1-$2/$3")}</b> · setor ${esc(Pm.setor)}${Pm.sugMot ? ` · sugestão: ${esc(TRAT[Pm.sugTrat][0].split(" (")[0].toLowerCase())} (${esc(Pm.sugMot)})` : ""}${Pm.isMot ? ` · sujeito ao Imposto Seletivo (${esc(Pm.isMot)})` : ""}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -126,16 +147,20 @@ if (window.KT_VAL && window.KT_DD) (() => {
           ${inp("rf-ca", "Alíquota média nas compras (% da referência)", Pm.credAliq, "100 = compras à alíquota cheia; menor se os insumos também têm redução", ed)}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap">
           ${inp("rf-cbs", "CBS · alíquota de referência (%)", Pm.cbs, esc(REF.cbs.fonte), ed)}${inp("rf-ibs", "IBS · alíquota de referência (%)", Pm.ibs, esc(REF.ibs.fonte), ed)}</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          ${inp("rf-spel", "Split payment · recebimentos eletrônicos (%)", Pm.spEl, "PIX, boleto, cartão e transferências: retenção no recebimento", ed)}
+          ${inp("rf-spv", "Vencimento atual dos tributos (dias após a venda)", Pm.spVenc, "meio do mês + vencimento no mês seguinte; prazo médio de recebimento: " + fmt(M.pmr, 0) + " dias", ed)}
+          ${inp("rf-spr", "Prazo para compensar ou ressarcir os créditos (dias)", Pm.spRes, "LC 214/2025: 60 dias no programa de conformidade, até 180 dias", ed)}</div>
         <div class="tbl"><table><thead><tr><th>Base do balancete (anual)</th><th class="dd-num">Valor</th></tr></thead><tbody>
           ${[["Receita bruta", M.B.RB], ["Receita líquida", M.B.RL], ["PIS/Cofins e IPI sobre a venda", M.B.T.pc + M.B.T.ipi], ["ICMS e ISS sobre a venda", M.B.T.icms + M.B.T.iss], ["Créditos atuais estimados (PIS/Cofins e ICMS)", M.B.crPc + M.B.crIcms], ["Custos e despesas com crédito", M.B.C]].map(([l, v]) => `<tr><td>${l}</td><td class="dd-num">${mi(v)}</td></tr>`).join("")}</tbody></table></div>
         ${ed ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rf-ok">Salvar premissas e recalcular</button>${Pm.salvo ? `<button type="button" class="btn sm ghost" id="rf-auto">Voltar às sugestões</button>` : ""}</div>`}</div>`;
   }
   function bind(host, s){
     const ok = $("#rf-ok", host); if (ok) ok.onclick = () => { const v = id => $("#" + id, host)?.value;
-      const o = {trat:v("rf-trat"), is:+v("rf-is") || 0, cred:+v("rf-cred"), b2b:+v("rf-b2b"), rep:+v("rf-rep"), aprov:+v("rf-apr"), credAliq:+v("rf-ca"), cbs:+v("rf-cbs"), ibs:+v("rf-ibs"), simplesRegular:v("rf-sr") === "sim", por:Store.me?.email || "", em:nowISO()};
-      if ([o.cred, o.b2b, o.rep, o.aprov, o.credAliq].some(x => !(x >= 0 && x <= 100)) || !(o.cbs > 0 && o.ibs > 0)){ toast("Percentuais entre 0 e 100 e alíquotas maiores que zero"); return; }
+      const o = {trat:v("rf-trat"), is:+v("rf-is") || 0, cred:+v("rf-cred"), b2b:+v("rf-b2b"), rep:+v("rf-rep"), aprov:+v("rf-apr"), credAliq:+v("rf-ca"), cbs:+v("rf-cbs"), ibs:+v("rf-ibs"), spEl:+v("rf-spel"), spVenc:+v("rf-spv"), spRes:+v("rf-spr"), simplesRegular:v("rf-sr") === "sim", por:Store.me?.email || "", em:nowISO()};
+      if ([o.cred, o.b2b, o.rep, o.aprov, o.credAliq, o.spEl].some(x => !(x >= 0 && x <= 100)) || !(o.spVenc >= 0 && o.spVenc <= 180 && o.spRes >= 0 && o.spRes <= 360) || !(o.cbs > 0 && o.ibs > 0)){ toast("Percentuais entre 0 e 100 e alíquotas maiores que zero"); return; }
       D.up(s, {dd:{vl:{reforma:o}}}).then(() => { toast("Premissas da reforma salvas"); renderView(); }); };
     const a = $("#rf-auto", host); if (a) a.onclick = () => D.up(s, {dd:{vl:{reforma:null}}}).then(() => { toast("Premissas sugeridas restabelecidas"); renderView(); });
   }
-  window.KT_REFORMA = {calc, aba, bind, modelo, premissas, REF, ETAPA};
+  window.KT_REFORMA = {calc, aba, bind, modelo, premissas, alertas, REF, ETAPA};
 })();

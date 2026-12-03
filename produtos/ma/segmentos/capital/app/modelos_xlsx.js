@@ -173,7 +173,46 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add(["% do capital de giro sobre a receita líquida", ...cols.map(c => FP(`IFERROR(${c}${f.r("ncg")}/${Q(Dr.nome)}!${c}${Dr.r("rl")},0)`))]);
     f.congela = [4, 1]; return f;
   }
-  function fFcd(s, d, Pm, Wc, Dr, Gi){
+  /* reforma tributária: tributos sobre a venda ano a ano (alíquotas efetivas líquidas de créditos, entradas do sistema), impacto no EBITDA
+     (ligado à DRE projetada) e capital de giro do split payment (ligado ao FCD) */
+  function fReforma(s, d, Dr){
+    const f = Folha("Reforma tributária", [58, 14, ...Array(N).fill(14)]); cab(f, "Reforma tributária (EC 132/2023 e LC 214/2025) · tributos, EBITDA e split payment", s); f.add([]);
+    const RF = d.X.rf, A = d.R?.mod?.c?.anos || [], cols = d.anos.map((_, i) => YC(i)), rl = c => `${Q(Dr.nome)}!${c}${Dr.r("rl")}`;
+    const pct = (k, i) => { const a = A[i]; return a?.trib && a.rl ? (a.trib[k] || 0) / a.rl : 0; };
+    f.add([HP(UN()), HH("Premissa"), ...d.anos.map(y => HP(`${y}E`))], "h");
+    f.add(["Receita líquida (DRE projetada)", "", ...cols.map(c => F(rl(c)))], "rl");
+    f.add([T("Alíquota efetiva líquida de créditos (% da receita líquida) · entradas do sistema")]);
+    const L = [["pcIpi", "PIS/Cofins e IPI"], ["icmsIss", "ICMS e ISS"], ["cbs", "CBS"], ["ibs", "IBS"], ["is", "Imposto Seletivo"]];
+    L.forEach(([k, l]) => f.add([`% ${l}`, "", ...cols.map((_, i) => IP(pct(k, i)))], "p_" + k));
+    f.add([T("Tributos sobre a venda")]); const t0 = f.linhas.length + 1;
+    L.forEach(([k, l]) => f.add([l, "", ...cols.map(c => F(`${c}${f.r("rl")}*${c}${f.r("p_" + k)}`))], "t_" + k)); const t1 = f.linhas.length;
+    f.add(["Total sobre a venda", "", ...cols.map(c => G(`SUM(${c}${t0}:${c}${t1})`))], "tot");
+    f.add(["% da receita líquida", "", ...cols.map(c => FP(`IFERROR(${c}${f.r("tot")}/${c}${f.r("rl")},0)`))], "ptot");
+    const cA = RF ? (RF.oldPc + RF.oldIcms) / (RF.B.RL || 1) : 0;
+    f.add(["Carga atual (% da receita líquida, tributos de hoje)", IP(cA)], "cA");
+    f.add(["Variação × carga atual (+ aumenta o desembolso)", "", ...cols.map(c => F(`${c}${f.r("tot")}-${c}${f.r("rl")}*$B$${f.r("cA")}`))], "var");
+    f.add(["Parcela repassada ao preço (clientes empresas e consumidor final)", IP(RF ? RF.rep : 0)], "rep");
+    f.add(["Impacto no EBITDA (vai para a DRE projetada)", "", ...cols.map(c => G(`-${c}${f.r("var")}*(1-$B$${f.r("rep")})`))], "imp");
+    f.add([]); f.add([T("Split payment: retenção da CBS e do IBS no recebimento (capital de giro adicional)")]);
+    const Pm0 = RF?.Pm || {};
+    f.add(["Recebimentos por meios eletrônicos (%)", IP((Pm0.spEl ?? 100) / 100)], "el"); f.add(["Vencimento atual dos tributos (dias após a venda)", I(Pm0.spVenc ?? 40)], "ven");
+    f.add(["Prazo médio de recebimento (dias)", I(RF?.pmr ?? 45)], "pmr"); f.add(["Prazo para compensar ou ressarcir os créditos (dias)", I(Pm0.spRes ?? 60)], "res");
+    const sp = (y, rl) => RF?.split ? RF.split(y, rl) : {Tv:0, Tc:0};
+    f.add(["% CBS e IBS retidos na venda (sobre a receita líquida)", "", ...d.anos.map((y, i) => { const a = A[i], z = sp(y, a?.rl || 0); return IP(a?.rl ? z.Tv / a.rl : 0); })], "tv");
+    f.add(["% créditos de CBS e IBS das compras (sobre a receita líquida)", "", ...d.anos.map((y, i) => { const a = A[i], z = sp(y, a?.rl || 0); return IP(a?.rl ? z.Tc / a.rl : 0); })], "tc");
+    f.add(["Perda do prazo de recolhimento", "", ...cols.map(c => F(`$B$${f.r("el")}*${c}${f.r("rl")}*${c}${f.r("tv")}/360*($B$${f.r("ven")}-$B$${f.r("pmr")})`))], "perda");
+    f.add(["Créditos a compensar ou ressarcir", "", ...cols.map(c => F(`$B$${f.r("el")}*${c}${f.r("rl")}*${c}${f.r("tc")}/360*$B$${f.r("res")}`))], "cred");
+    f.add(["Capital de giro do split payment (saldo)", "", ...cols.map(c => G(`${c}${f.r("perda")}+${c}${f.r("cred")}`))], "sp");
+    f.add(["Variação do capital de giro do split (vai para o FCD)", "", ...cols.map((c, i) => F(`${c}${f.r("sp")}-${i ? cols[i - 1] + f.r("sp") : "0"}`))], "dsp");
+    f.add([]); f.add([H("Valores do sistema (conferência)"), H(""), ...d.anos.map(y => HP(`${y}E`))]);
+    f.add(["Impacto no EBITDA (sistema)", "", ...d.anos.map((_, i) => M(A[i]?.dRef || 0))], "s_imp");
+    f.add(["Capital de giro do split (sistema)", "", ...d.anos.map((_, i) => M(A[i]?.sp || 0))], "s_sp");
+    f.add(["Diferença do impacto no EBITDA", "", ...cols.map(c => F(`${c}${f.r("imp")}-${c}${f.r("s_imp")}`))], "d_imp");
+    /* a DRE projetada passa a ler o impacto desta folha */
+    cols.forEach((c, i) => { Dr.linhas[Dr.r("refT") - 1][2 + i] = F(`${Q(f.nome)}!${c}${f.r("imp")}`); });
+    f.congela = [4, 1]; return f;
+  }
+  function fFcd(s, d, Pm, Wc, Dr, Gi, Rf){
     const HC = YC(N), f = Folha("FCD", [46, 16, ...Array(N + 1).fill(15)]); cab(f, "Fluxo de caixa descontado (FCFF)", s); f.add([]);
     f.add([HP(UN()), H(""), ...d.anos.map(y => HP(`${y}E`)), HP("Perpetuidade")], "h");
     const dr = (k, c) => `${Q(Dr.nome)}!${c}${Dr.r(k)}`, w = Wc.x("wacc", "B", 1), g = Pm.x("gnom", "B", 1), cols = [...d.anos.map((_, i) => YC(i)), HC];
@@ -185,7 +224,8 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.linhas[f.r("cx") - 1][N + 2] = F(`${YC(N - 1)}${f.r("cx")}*(1+${g})`);
     f.add(["(-) Variação do capital de giro", "", ...d.anos.map((_, i) => F(`-${Q(Gi.nome)}!${YC(i)}${Gi.r("dncg")}`)), F("0")], "dg");
     f.linhas[f.r("dg") - 1][N + 2] = F(`-${Q(Gi.nome)}!${YC(N - 1)}${Gi.r("ncg")}*${g}`);
-    f.add(["Fluxo de caixa livre da empresa (FCFF)", "", ...cols.map(c => G(`SUM(${c}${f.r("eb")}:${c}${f.r("dg")})`))], "fcff");
+    f.add(["(-) Variação do capital de giro do split payment (reforma tributária)", "", ...d.anos.map((_, i) => F(Rf ? `-${Q(Rf.nome)}!${YC(i)}${Rf.r("dsp")}` : "0")), F(Rf ? `-${Q(Rf.nome)}!${YC(N - 1)}${Rf.r("sp")}*${g}` : "0")], "dsp");
+    f.add(["Fluxo de caixa livre da empresa (FCFF)", "", ...cols.map(c => G(`SUM(${c}${f.r("eb")}:${c}${f.r("dsp")})`))], "fcff");
     f.add(["Período (meio do ano)", "", ...d.anos.map((_, i) => FD(`${i}+0.5`)), FD(`${YC(N - 1)}0`)], "per");
     f.linhas[f.r("per") - 1][N + 2] = FD(`${YC(N - 1)}${f.r("per")}`);
     f.add(["Fator de desconto", "", ...cols.map(c => FD(`1/(1+${w})^${c}${f.r("per")}`))], "fd");
@@ -247,7 +287,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
   /* ---------------- planilha de valuation ---------------- */
   async function valuationXlsx(s){ MI = true; try{ return await valuationXlsx0(s); } finally { MI = false; } }
   async function valuationXlsx0(s){
-    const d = dados(s), Pm = fPremissas(s, d), Wc = fWacc(s, d, Pm), Hi = fHistorico(s, d), Dr = fDre(s, d, Pm), Gi = fGiro(s, d, Pm, Dr), Fc = fFcd(s, d, Pm, Wc, Dr, Gi), Mu = fMult(s, d, Pm, Dr), Rs = fResumoVal(s, d, Pm, Fc, Mu);
+    const d = dados(s), Pm = fPremissas(s, d), Wc = fWacc(s, d, Pm), Hi = fHistorico(s, d), Dr = fDre(s, d, Pm), Rf = fReforma(s, d, Dr), Gi = fGiro(s, d, Pm, Dr), Fc = fFcd(s, d, Pm, Wc, Dr, Gi, Rf), Mu = fMult(s, d, Pm, Dr), Rs = fResumoVal(s, d, Pm, Fc, Mu);
     Rs.linhas[Rs.r("wacc") - 1][1] = F(Wc.x("wacc", "B", 1), "fp");
     Rs.linhas[Rs.r("sev") - 1][2] = F(`B${Rs.r("ev")}-B${Rs.r("sev")}`);
     const hc = Hi.Hs.map((_, i) => colL(1 + i));
@@ -258,7 +298,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
       ["Perpetuidade até 85% do enterprise value", `${Fc.x("pp", "B")}<=0.85`, Fc.x("pp", "B"), "p"],
       ["EV/EBITDA implícito dentro da faixa de mercado (p25 com desconto a p75 × 1,25)", `AND(${Fc.x("mult", "B")}>=${Mu.x("qp25", "C")}*(1-${Pm.x("descL", "B")})*0.75,${Fc.x("mult", "B")}<=${Mu.x("qp75", "C")}*1.25)`, Fc.x("mult", "B"), "x"],
       ["Diferença do EV para o sistema até 10% (a planilha desconta no meio do período, padrão Kinsey)", `ABS(${Rs.x("sev", "C")})<=ABS(${Rs.x("sev", "B")})*0.1`, Rs.x("sev", "C")]]);
-    const abas = [Rs, Pm, Wc, Hi, Dr, Gi, Fc, Mu, Ck, PLANO()];
+    const abas = [Rs, Pm, Wc, Hi, Dr, Rf, Gi, Fc, Mu, Ck, PLANO()];
     await rptSave(KT_XLSX.gerar(abas), KT_REL.arq(s, "valuation_modelagem_RS_mi", "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
 
@@ -288,7 +328,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
   async function ppaXlsx(s){ MI = true; try{ return await ppaXlsx0(s); } finally { MI = false; } } /* PPA em R$ mi, como o valuation */
   async function ppaXlsx0(s){
     const z = KT_POS.ppa(s); if (!z) throw new Error("PPA sem valuation.");
-    const d = dados(s), q = s.pos?.ppa || {}, Pm = fPremissas(s, d), Wc = fWacc(s, d, Pm), Dr = fDre(s, d, Pm), Gi = fGiro(s, d, Pm, Dr), Pp = fPpaPrem(s, d, z, q);
+    const d = dados(s), q = s.pos?.ppa || {}, Pm = fPremissas(s, d), Wc = fWacc(s, d, Pm), Hi = fHistorico(s, d), Dr = fDre(s, d, Pm), Rf = fReforma(s, d, Dr), Gi = fGiro(s, d, Pm, Dr), Fc = fFcd(s, d, Pm, Wc, Dr, Gi, Rf), Pp = fPpaPrem(s, d, z, q);
     const p = k => Pp.x(k, "B", 1), w = Wc.x("wacc", "B", 1), rI = `(${w}+${p("prem")})`, t = p("t"), rl0 = `${Q(Dr.nome)}!$B$${Dr.r("rl")}`, mg = Pm.x("mgN", "B", 1), inf = Pm.x("ipca", YC(N - 1), 1), g = Pm.x("gnom", "B", 1);
     const tabF = (n, r) => `IF(${p("tab")}=1,${n}/(${n}-${t}*(1-(1+${r})^-${n})/${r}*(1+${r})^0.5),1)`;
     const NY = 15, YY = i => colL(2 + i), anosH = Array.from({length:NY}, (_, i) => HP(`Ano ${i + 1}`));
@@ -423,7 +463,11 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     Wa.add(["WARA (retorno ponderado)", GP(`SUM(E${w0}:E${w1 + 1})`)], "wara"); Wa.add(["WACC", F(w, "fp")], "wacc"); Wa.add(["Diferença WARA − WACC", FP(`B${Wa.r("wara")}-B${Wa.r("wacc")}`)], "dif");
     Wa.add(["Taxa implícita do goodwill acima da dos intangíveis", F(`IF(C${w1 + 1}>=${rI},"OK","Verificar: goodwill com retorno menor que os intangíveis")`, "t")]);
     Wa.congela = [4, 0];
+    const hcP = Hi.Hs.map((_, i) => colL(1 + i)), iB = Hi.Hs.findIndex(h => h.p === d.X.perBase), uH = hcP[iB >= 0 ? iB : hcP.length - 1];
     const Ck = fCheck("Conferências PPA", s, [
+      ...hcP.map((c, i) => [`Balanço fecha · ${Hi.Hs[i].rot}`, `ABS(${Hi.x("dif", c)})<${MI ? 0.001 : 1}`, Hi.x("dif", c)]),
+      ["PL das premissas do PPA = PL da data-base no Histórico (sem os ajustes)", `ABS(${p("pl")}-${Hi.x("pl", uH)})<=MAX(${MI ? 0.01 : 1000},ABS(${Hi.x("pl", uH)})*0.02)`, `${p("pl")}-${Hi.x("pl", uH)}`],
+      ["Enterprise value do FCD da planilha próximo do valuation do sistema (até 10%)", `ABS(${Fc.x("ev", "B")}-${U(d.R.mod.c.ev)})<=ABS(${U(d.R.mod.c.ev)})*0.1`, `${Fc.x("ev", "B")}-${U(d.R.mod.c.ev)}`],
       ["Goodwill não negativo (sem compra vantajosa)", `${Pg.x("cv", "B")}=0`, Pg.x("gw", "B")],
       ["WARA próxima do WACC (até 2 p.p.)", `ABS(${Wa.x("dif", "B")})<=0.02`, Wa.x("dif", "B"), "p"],
       ["Soma das probabilidades do earn-out = 100%", `ABS(${Eo.x("sp", "B")}-1)<0.0001`, Eo.x("sp", "B"), "p"],
@@ -435,7 +479,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     [["Relacionamento com clientes e carteira", "Contratual ou não", "MPEEM (lucros excedentes)"], ["Marcas e nomes comerciais", "Contratual", "Relief-from-royalty"], ["Software e tecnologia", "Contratual ou não", "Relief-from-royalty com decaimento"],
       ["Acordos de não concorrência", "Contratual", "Com e sem (perda evitada)"], ["Contratos com clientes e backlog", "Contratual", "Incluir na carteira ou avaliar à parte"], ["Força de trabalho", "Não separável", "Custo de reposição · integra o goodwill"],
       ["Licenças, permissões e direitos", "Contratual", "Avaliar quando relevantes"], ["Contratos de arrendamento favoráveis", "Contratual", "Avaliar quando relevantes"]].forEach(r => IT_.add(r));
-    const abas = [Pg, Pp, Pm, Wc, Dr, Gi, Ca, Cc, Ma, Te, Nc, Wf, Co, Eo, Mc, Wa, Ck, IT_];
+    const abas = [Pg, Pp, Pm, Wc, Hi, Dr, Rf, Gi, Fc, Ca, Cc, Ma, Te, Nc, Wf, Co, Eo, Mc, Wa, Ck, IT_];
     await rptSave(KT_XLSX.gerar(abas), KT_REL.arq(s, "PPA_planilha_padronizada", "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
 

@@ -76,7 +76,9 @@
       SUMPRODUCT:A => { const L = A.map(plano), n = Math.min(...L.map(x => x.length)); let t = 0; for (let i = 0; i < n; i++){ let p = 1; L.forEach(x => { p *= typeof x[i] === "number" ? x[i] : 0; }); t += p; } return t; },
       COUNTIF:A => plano(A[0]).filter(criterio(A[1])).length,
       COUNTIFS:A => { const n = plano(A[0]).length; let k = 0; for (let i = 0; i < n; i++){ let ok = true; for (let j = 0; j < A.length; j += 2) if (!criterio(A[j + 1])(plano(A[j])[i])) ok = false; if (ok) k++; } return k; },
-      SUMIF:A => { const R = plano(A[0]), V = plano(A[2] ?? A[0]), f = criterio(A[1]); return R.reduce((t, v, i) => t + (f(v) && typeof V[i] === "number" ? V[i] : 0), 0); }};
+      SUMIF:A => { const R = plano(A[0]), V = plano(A[2] ?? A[0]), f = criterio(A[1]); return R.reduce((t, v, i) => t + (f(v) && typeof V[i] === "number" ? V[i] : 0), 0); },
+      SUMIFS:A => { const V = plano(A[0]), Cs = []; for (let j = 1; j < A.length; j += 2) Cs.push([plano(A[j]), criterio(A[j + 1])]); let t = 0;
+        V.forEach((v, i) => { if (typeof v === "number" && Cs.every(([R, f]) => f(R[i]))) t += v; }); return t; }};
     function avaliar(f, a){
       const T = tokens(f); let i = 0;
       const ve = () => T[i], toma = v => { if (T[i] && T[i].v === v){ i++; return true; } return false; };

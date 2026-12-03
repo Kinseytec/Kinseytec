@@ -34,25 +34,29 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
       `Clientes empresas (${fmt(Pm.b2b, 0)}% da receita, estimado) tomam o crédito: aumento de carga tende a ser repassado; para o consumidor final, repasse de ${fmt(Pm.rep, 0)}%.`,
       ...(Pm.isMot ? [`Imposto Seletivo: ${Pm.isMot} (alíquota ${Pm.is ? fmt(Pm.is, 2) + "% da receita" : "a definir em lei; informe para simular"}).`] : []),
       simples ? "Simples Nacional: a empresa continua no DAS; clientes empresas só aproveitam o crédito do valor pago no Simples. Avalie recolher IBS e CBS por fora se a receita for majoritariamente com empresas." : "",
-      "Fora do modelo: recolhimento na liquidação financeira (split payment) no capital de giro e devolução de saldos credores; trate na diligência tributária se relevante."].filter(Boolean);
+      "Split payment: a CBS e o IBS são retidos no recebimento e os créditos das compras ficam a compensar ou a ressarcir; o capital de giro adicional está estimado no fluxo de caixa. A simulação com os extratos bancários é trabalho específico de reforma tributária."].filter(Boolean);
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>O que muda para a empresa e o segmento</h3>
       <div class="tbl"><table><tbody>${L.map(([a, t]) => `<tr><td class="mono" style="white-space:nowrap"><b>${a}</b></td><td style="font-size:12.5px">${t}</td></tr>`).join("")}</tbody></table></div>
       <ul style="margin:0;padding-left:18px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">${seg.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
   }
+  const BG = d => d > .001 ? "background:rgba(255,90,90,.16)" : d < -.001 ? "background:rgba(60,200,120,.14)" : "";
   function impostos(RF, X){
     const A = RF.anos;
     const linha = (rot, f, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map(a => `<td class="dd-num">${b ? `<b>${f(a)}</b>` : f(a)}</td>`).join("")}</tr>`;
+    /* tributo: valor do ano, com destaque quando sobe ou cai em % da receita frente ao ano anterior */
+    const trib = (rot, k, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map((a, i) => { const p = i ? A[i - 1] : null, d = p ? div(a.trib[k], a.rl) - div(p.trib[k], p.rl) : 0;
+      return `<td class="dd-num" style="${BG(d)}" title="${d ? (d > 0 ? "sobe " : "cai ") + fmt(Math.abs(d) * 100, 1) + " p.p. da receita" : ""}">${b ? `<b>${mi(a.trib[k])}</b>` : mi(a.trib[k])}${d > .001 ? " ▲" : d < -.001 ? " ▼" : ""}</td>`; }).join("")}</tr>`;
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Tributos sobre a venda, líquidos de créditos</div><h3 style="margin:2px 0 0">Impostos ano a ano na transição</h3></div>
       <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>Tributo</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
         ${linha("Receita líquida", a => mi(a.rl))}
-        ${linha("PIS/Cofins e IPI", a => mi(a.trib.pcIpi))}${linha("ICMS e ISS", a => mi(a.trib.icmsIss))}
-        ${linha("CBS (federal)", a => mi(a.trib.cbs))}${linha("IBS (estados e municípios)", a => mi(a.trib.ibs))}${linha("Imposto Seletivo", a => mi(a.trib.is))}
-        ${linha("Total sobre a venda", a => mi(a.trib.total), true)}${linha("% da receita líquida", a => pc(div(a.trib.total, a.rl)))}
+        ${trib("PIS/Cofins e IPI", "pcIpi")}${trib("ICMS e ISS", "icmsIss")}
+        ${trib("CBS (federal)", "cbs")}${trib("IBS (estados e municípios)", "ibs")}${trib("Imposto Seletivo", "is")}
+        ${trib("Total sobre a venda", "total", true)}${linha("% da receita líquida", a => pc(div(a.trib.total, a.rl)))}
         ${linha("Variação × tributos atuais", a => `<span style="color:${cor(-(a.trib.total - a.trib.atual))}">${sinal(a.trib.total - a.trib.atual)}</span>`)}
         ${linha("Parte repassada ao preço", a => mi(a.trib.repasse))}
         ${linha(`IRPJ e CSLL (${X.reg === "presumido" ? "lucro presumido" : X.reg === "simples" ? "no DAS" : "lucro real"})`, a => mi(a.ir))}
         <tr><td style="font-size:11.5px" class="sub">Etapa</td>${A.map(a => `<td class="sub" style="font-size:10.5px;min-width:90px">${esc(a.etapa)}</td>`).join("")}</tr>
-      </tbody></table></div><p class="sub" style="margin:0;font-size:12px">${esc(X.regTxt)}. Valores anuais na projeção de receita do valuation (cenário moderado).</p></div>`;
+      </tbody></table></div><p class="sub" style="margin:0;font-size:12px">▲ em vermelho: o tributo sobe em % da receita frente ao ano anterior; ▼ em verde: cai. ${esc(X.regTxt)}. Valores anuais na projeção de receita do valuation (cenário moderado).</p></div>`;
   }
   function fluxo(RF){
     const A = RF.anos, linha = (rot, f, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map(a => `<td class="dd-num">${b ? `<b>${f(a)}</b>` : f(a)}</td>`).join("")}</tr>`;
@@ -61,10 +65,31 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
         ${linha("EBITDA sem a reforma", a => mi(a.ebSem))}
         ${linha("Impacto da reforma", a => a.d ? `<span style="color:${cor(a.d)}">${sinal(a.d)}</span>` : "—")}
         ${linha("EBITDA com a reforma", a => mi(a.ebCom), true)}
+        ${linha("Capital de giro do split payment (saldo)", a => a.sp ? `<span style="color:var(--bad)">${mi(a.sp)}</span>` : "—")}
+        ${linha("(−) Variação do capital de giro do split", a => a.dsp ? `<span style="color:${cor(-a.dsp)}">${sinal(-a.dsp)}</span>` : "—")}
         ${linha("Fluxo de caixa livre sem a reforma", a => mi(a.fclSem))}
         ${linha("Fluxo de caixa livre com a reforma", a => mi(a.fclCom), true)}
       </tbody></table></div>
-      <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, "usado no valuation e no dossiê")}${k("Sem a reforma", `${mi(RF.semMin)} a ${mi(RF.semMax)}`, "mesmo FCD, tributos atuais")}${k("Impacto no valor", `<i style="font-style:normal;color:${cor(RF.imp)}">${sinal(RF.imp)}</i>`, `${pc(div(RF.imp, RF.semC))} do valor sem a reforma`)}${k("EBITDA em 2033", sinal(RF.pleno) + "/ano", "regime pleno, base da perpetuidade")}</div></div>`;
+      <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, "usado no valuation e no dossiê")}${k("Sem a reforma", `${mi(RF.semMin)} a ${mi(RF.semMax)}`, "mesmo FCD, tributos atuais")}${k("Impacto no valor", `<i style="font-style:normal;color:${cor(RF.imp)}">${sinal(RF.imp)}</i>`, `${pc(div(RF.imp, RF.semC))} do valor sem a reforma`)}${k("EBITDA em 2033", sinal(RF.pleno) + "/ano", "regime pleno, base da perpetuidade")}${k("Capital de giro do split payment", mi(RF.spFim), `2033 · efeito no valor ${sinal(RF.impSplit)}`)}</div>
+      <p class="sub" style="margin:0;font-size:12px">Split payment: o banco retém a CBS e o IBS no recebimento e os créditos das compras ficam a compensar ou a ressarcir. Estimativa pelo prazo de recebimento (${fmt(RF.M.pmr, 0)} dias), pelo vencimento atual (${fmt(RF.M.Pm.spVenc, 0)} dias), pelo prazo de ressarcimento (${fmt(RF.M.Pm.spRes, 0)} dias) e pelos recebimentos eletrônicos (${fmt(RF.M.Pm.spEl, 0)}%). O cálculo com os extratos bancários é trabalho específico de reforma tributária.</p></div>`;
+  }
+  /* red flags: aumento de imposto e capital de giro, com a oportunidade de trabalho de reforma tributária */
+  function flagsCard(RF){
+    const L = RF.flags || []; if (!L.length) return `<div class="card" style="display:flex;flex-direction:column;gap:6px"><div class="eyebrow">Red flags da reforma</div><p class="sub" style="margin:0">Sem aumento relevante de carga, de capital de giro ou de queda de valor estimados para a empresa.</p></div>`;
+    const C = {alta:"var(--bad)", "média":"var(--warn)"};
+    return `<div class="card" style="display:flex;flex-direction:column;gap:8px;border-color:var(--bad)"><div><div class="eyebrow" style="color:var(--bad)">Red flags da reforma tributária (${L.length})</div><h3 style="margin:2px 0 0">Onde a reforma pesa para a empresa</h3></div>
+      ${L.map(f => `<div style="display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:start;font-size:12.5px;border-top:1px solid var(--line);padding-top:6px"><span class="pill" style="border-color:${C[f.grav]};color:${C[f.grav]};font-size:11px">${f.grav}</span><span><b>${esc(f.t)}</b><div class="sub" style="margin:2px 0 0;font-size:12px">${esc(f.txt)}</div></span></div>`).join("")}
+      <div class="banner" style="margin:0">Oportunidade: proposta de trabalho de reforma tributária para a empresa (revisão de preços e repasse, mapa de créditos, escolha de regime, simulação do split payment com os extratos e plano de transição 2026 a 2033).</div></div>`;
+  }
+  /* o que aumenta e o que diminui: hoje × 2033, na receita de 2033 */
+  function sobeDesce(RF){
+    const A = RF.anos, u = A[A.length - 1]; if (!u) return "";
+    const h = RF.M.quebra(2026, u.rl), f = u.trib, sp = u.sp || 0;
+    const L = [["PIS/Cofins e IPI", h.pcIpi, f.pcIpi], ["ICMS e ISS", h.icmsIss, f.icmsIss], ["CBS", 0, f.cbs], ["IBS", 0, f.ibs], ["Imposto Seletivo", 0, f.is], ["Total sobre a venda", h.total, f.total, 1], ["Capital de giro do split payment", 0, sp]];
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Hoje × ${u.y} (regime pleno), na receita de ${u.y}</div><h3 style="margin:2px 0 0">O que aumenta e o que diminui</h3></div>
+      <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>Item</th><th class="dd-num">Hoje</th><th class="dd-num">${u.y}</th><th class="dd-num">Variação</th></tr></thead><tbody>
+      ${L.map(([l, a, b, t]) => { const d = b - a; return `<tr><td>${t ? `<b>${l}</b>` : l}</td><td class="dd-num">${mi(a)}</td><td class="dd-num">${mi(b)}</td><td class="dd-num" style="${BG(div(d, u.rl))};color:${cor(-d)}"><b>${Math.abs(d) < 1 ? "—" : (d > 0 ? "▲ +" : "▼ −") + mi(Math.abs(d))}</b></td></tr>`; }).join("")}
+      </tbody></table></div><p class="sub" style="margin:0;font-size:12px">▲ aumenta o desembolso da empresa; ▼ diminui. Tributos líquidos dos créditos, antes do repasse ao preço.</p></div>`;
   }
   function html(s){
     if (!s) return `<div class="empty">Escolha a empresa.</div>`;
@@ -77,7 +102,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
       ${M.B.aviso ? `<div class="banner">${esc(M.B.aviso)}</div>` : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="rt-val">Abrir no Valuation</button></div></div>`;
     const prem = (KT_REFORMA.aba(s, R).split('<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>Premissas</h3>')[1] || "");
-    return topo + res + impostos(RF, X) + fluxo(RF) + mudancas(s, M) + (prem ? `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>Premissas</h3>${prem}` : "");
+    return topo + flagsCard(RF) + res + sobeDesce(RF) + impostos(RF, X) + fluxo(RF) + mudancas(s, M) + (prem ? `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>Premissas</h3>${prem}` : "");
   }
   function bind(host, s){
     const r = $("#rt-reg", host); if (r) r.onchange = () => D.up(s, {perfil:{...(s.perfil || {}), regime:r.value}}).then(() => { toast("Regime tributário salvo: valuation, impairment e PPA recalculados"); renderView(); });
@@ -85,7 +110,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
     try{ KT_REFORMA.bind(host, s); }catch(e){}
   }
   (() => { const nav = $("nav.tabs"); if (!nav || $("[data-go=reforma]", nav)) return;
-    nav.insertAdjacentHTML("beforeend", `<button type="button" data-go="reforma"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16V9"/><path d="M10 16V5"/><path d="M14 16v-6"/><path d="M18 16V7"/><path d="M3 9l6-5 5 4 7-5"/></svg>Reforma tributária</button>`);
+    nav.insertAdjacentHTML("beforeend", `<button type="button" data-go="reforma"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16V9"/><path d="M10 16V5"/><path d="M14 16v-6"/><path d="M18 16V7"/><path d="M3 9l6-5 5 4 7-5"/></svg>Ref. tributária</button>`);
     const vs = $$("section.view"), ult = vs[vs.length - 1]; if (ult) ult.insertAdjacentHTML("afterend", `<section class="view" id="v-reforma" data-view="reforma" hidden><div class="pad" id="reforma"></div></section>`);
     const b = $("[data-go=reforma]", nav); if (b && !b.onclick) b.onclick = () => go("reforma"); })();
   EXT_VIEWS.reforma = function(){

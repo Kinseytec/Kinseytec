@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v3.48 — 2026-12-03 · Split payment, red flags da reforma e planilhas com fórmulas (PPA e diligência)
+- Menu: "Ref. tributária" (nome curto no fim do menu).
+- Red flags da reforma tributária: aumento relevante da carga sobre a receita, queda do EBITDA ou do valor, Imposto Seletivo, capital de giro do split payment e Simples com clientes empresas. Aparecem na aba Ref. tributária, nas red flags do valuation e no dossiê, com a oportunidade de trabalho de reforma tributária.
+- O que aumenta e o que diminui (hoje × 2033) por tributo, e destaque ano a ano na tabela de impostos (▲ vermelho sobe, ▼ verde cai, em % da receita).
+- Split payment: estimativa do capital de giro adicional pela retenção da CBS e do IBS no recebimento (prazo de recebimento, vencimento atual, prazo de ressarcimento dos créditos e recebimentos eletrônicos, editáveis). A variação entra no fluxo de caixa do valuation, do impairment e do PPA até 2033, com a perpetuidade; o efeito no valor aparece separado.
+- Excel do valuation e do PPA: nova folha Reforma tributária (tributos ano a ano, impacto no EBITDA ligado à DRE projetada e capital de giro do split ligado ao FCD). O PPA passa a trazer as demonstrações históricas (balanço e DRE), a reforma e o FCD completo, com conferências de balanço, PL e enterprise value (conferido com o LibreOffice: 606 fórmulas do valuation e 953 do PPA, sem diferenças).
+- Workbook da diligência com fórmulas: Base de grupos (SUMIF dos balancetes pelo grupo), DRE, posição patrimonial, análise do EBITDA, capital de giro, endividamento e sumário ligados aos balancetes e à aba Ajustes; potenciais ajustes numerados [n] com Notas dos ajustes; tickmarks e legenda; contingências com totais por área e total geral; conferências fórmula × sistema (639 fórmulas, sem diferenças no LibreOffice).
+
 ## v3.47 — 2026-12-03 · Unidades (R$ mil) e reforma tributária no valuation até 2033
 - Conferência automática de unidades: cada período (balanço e DRE) é medido e comparado com os períodos confiáveis (balancetes analíticos com centavos, ECD/SPED). Balanços em R$ mil misturados com balancetes em reais são convertidos sozinhos, inclusive a DRE de um período em que só uma parte veio em milhares; o que ficar ambíguo é apontado para o consultor. As empresas já importadas são conferidas e corrigidas ao serem abertas.
 - Visualização: todas as telas em R$ mil; o dossiê em R$ milhões; os relatórios (PDF e PowerPoint) em R$ mil ou em reais, à escolha ("Relatórios em", ao lado dos botões de relatório). As planilhas do Excel seguem a própria base.
