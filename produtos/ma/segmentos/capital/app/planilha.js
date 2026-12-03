@@ -111,14 +111,14 @@
         throw new XE("#VALUE!"); }
       const r = comp(); return r; }
     let n = 0;
-    abas.forEach(a => (a.linhas || []).forEach((L, r) => (L || []).forEach((x, c) => { if (x && typeof x === "object" && x.f != null && !(typeof x.v === "number" && isFinite(x.v))){
+    abas.forEach(a => (a.linhas || []).forEach((L, r) => (L || []).forEach((x, c) => { if (x && typeof x === "object" && x.f != null){ /* sempre recalcula: o valor gravado é o da fórmula, como o Excel faria */
       const v = celula(a, r, c, x); x._c = v instanceof XE ? {e:v.c} : v; n++; } })));
     return n;
   }
   function aba(a){
     const rows = (a.linhas || []).map((r, ri) => `<row r="${ri + 1}">${(r || []).map((c, ci) => { if (c == null || c === "") return "";
         const o = typeof c === "object" ? c : {v:c}, ref = colL(ci) + (ri + 1);
-        if (o.f != null){ const st = o.s ? ST[o.s] : 3, fx = `<f>${X(String(o.f).replace(/^=/, ""))}</f>`, c0 = typeof o.v === "number" && isFinite(o.v) ? o.v : o._c;
+        if (o.f != null){ const st = o.s ? ST[o.s] : 3, fx = `<f>${X(String(o.f).replace(/^=/, ""))}</f>`, c0 = typeof o._c === "number" && isFinite(o._c) ? o._c : typeof o.v === "number" && isFinite(o.v) ? o.v : o._c;
           if (typeof c0 === "number" && isFinite(c0)) return `<c r="${ref}" s="${st}">${fx}<v>${+c0.toPrecision(15)}</v></c>`;
           if (typeof c0 === "boolean") return `<c r="${ref}" s="${st}" t="b">${fx}<v>${c0 ? 1 : 0}</v></c>`;
           if (typeof c0 === "string") return `<c r="${ref}" s="${st}" t="str">${fx}<v>${X(c0)}</v></c>`;

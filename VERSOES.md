@@ -1,5 +1,15 @@
 # Registro de versões
 
+## v3.47 — 2026-12-03 · Unidades (R$ mil) e reforma tributária no valuation até 2033
+- Conferência automática de unidades: cada período (balanço e DRE) é medido e comparado com os períodos confiáveis (balancetes analíticos com centavos, ECD/SPED). Balanços em R$ mil misturados com balancetes em reais são convertidos sozinhos, inclusive a DRE de um período em que só uma parte veio em milhares; o que ficar ambíguo é apontado para o consultor. As empresas já importadas são conferidas e corrigidas ao serem abertas.
+- Visualização: todas as telas em R$ mil; o dossiê em R$ milhões; os relatórios (PDF e PowerPoint) em R$ mil ou em reais, à escolha ("Relatórios em", ao lado dos botões de relatório). As planilhas do Excel seguem a própria base.
+- Regime tributário no cadastro inicial (Simples Nacional, Lucro Presumido ou Lucro Real): define o IRPJ e a CSLL do fluxo de caixa.
+- Reforma tributária no valuation: o FCD projeta sempre até 2033, com a transição de PIS/Cofins, IPI, ICMS e ISS para CBS, IBS e Imposto Seletivo ano a ano, e calcula a perpetuidade em 2033. O valuation passa a ser "com a reforma tributária", com o FCD sem a reforma como comparação e o impacto em reais.
+- Impairment e PPA usam o mesmo fluxo até 2033 com os tributos da reforma; o modelo de valuation em Excel ganha as colunas até 2033 e a linha da reforma na DRE projetada.
+- Nova aba "Reforma tributária" no fim do menu: regime, CNAE e tratamento do segmento, tributos ano a ano de 2026 a 2033, fluxo de caixa com e sem a reforma, o que muda para o segmento e premissas.
+- Dossiê: "Valuation com a reforma tributária (FCD até 2033)" com o impacto e o FCD sem a reforma.
+- Planilhas: as fórmulas são sempre recalculadas ao gravar (conferido com o LibreOffice: 469 fórmulas do valuation e 620 do PPA, sem diferenças).
+
 ## v3.46 — 2026-12-02 · Laudo de ativos, controle individual de bens e workbook de avaliação
 - Avaliação de ativos ganha a aba "Laudo e workbooks": importação do laudo de avaliação e do controle individual de bens (CIB), cada um com a sua data-base obrigatória.
 - O sistema liga os bens dos dois (plaqueta ou descrição), aproveita as informações dos dois e aponta red flags: datas-base diferentes, vida útil, taxa de depreciação e vida remanescente divergentes, mais ou menos-valia relevante, valor de mercado acima do valor de reposição, valor contábil diferente, bens do laudo fora do CIB e bens do CIB sem laudo, e CIB × balancete (custo e depreciação).

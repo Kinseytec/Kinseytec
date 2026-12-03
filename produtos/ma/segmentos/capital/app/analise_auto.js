@@ -6,7 +6,7 @@
       (pré-diligência, procedimentos e revisão analítica), valuation, PPA, impairment e jurídico.
    O mesmo quadro aparece no dossiê da empresa. Na tela de documentos dá para ler de novo, excluir ou importar outro. */
 if (window.KT_DD && window.KT_DOCS) (() => {
-  const D = KT_DD, mi = v => v == null || !isFinite(v) ? "—" : `R$ ${fmt(v / 1e6, Math.abs(v) >= 1e8 ? 0 : 1)} mi`, pc = v => v == null || !isFinite(v) ? "—" : `${fmt(v * 100, 1)}%`;
+  const D = KT_DD, mi = v => KT_UN.moeda(v), pc = v => v == null || !isFinite(v) ? "—" : `${fmt(v * 100, 1)}%`;
   const xx = v => v == null || !isFinite(v) ? "—" : `${fmt(v, 1)}×`, dBR = iso => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
   const tenta = f => { try{ return f(); }catch(e){ console.warn("análise automática", e); return null; } };
   const docs = s => S.evidences.filter(e => e.supplierId === s.id && (e.url || e.nome)).sort((a, b) => String(b.criadoEm || "").localeCompare(String(a.criadoEm || "")));

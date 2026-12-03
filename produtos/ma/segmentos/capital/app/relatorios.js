@@ -63,7 +63,9 @@ if (window.KT_DD) (() => {
   const par = (P, t, o) => P.para(T(t), o);
   const tab = (P, cols, rows, ws) => P.table(cols.map((c, i) => ({t:T(c), w:ws ? ws[i] : 1 / cols.length})), rows.map(r => r.map(c => c && typeof c === "object" ? {...c, t:T(c.t)} : T(c))));
   function kpisPdf(P, items){ const w = (P.CW - (items.length - 1) * 8) / items.length; P.ensure(70); const y = P.y;
-    items.forEach(([l, v, sub], i) => { const x = P.M + i * (w + 8); P.rect(x, y, w, 62, [238,245,252]); P.text(x + 8, y + 16, T(l).toUpperCase().slice(0, 34), 7, true, MUT); P.text(x + 8, y + 36, T(v).slice(0, 34), T(v).length > 16 ? 10 : 13, true, NAVY); if (sub) P.text(x + 8, y + 52, T(sub).slice(0, 44), 7.5, false, MUT); });
+    items.forEach(([l, v, sub], i) => { const x = P.M + i * (w + 8); P.rect(x, y, w, 62, [238,245,252]); P.text(x + 8, y + 16, T(l).toUpperCase().slice(0, 34), 7, true, MUT); { const tv = T(v), cw = w - 16, cabe = (t, mx) => Math.min(mx, cw / (Math.max(1, t.length) * .56)); /* a fonte diminui para o valor caber (R$ mil e reais têm mais dígitos) */
+        if (cabe(tv, 13) < 8 && / a /.test(tv)){ const [p1, p2] = [tv.slice(0, tv.indexOf(" a ")) + " a", tv.slice(tv.indexOf(" a ") + 3)], fs = Math.max(6.5, cabe(p1.length > p2.length ? p1 : p2, 11)); P.text(x + 8, y + 29, p1, fs, true, NAVY); P.text(x + 8, y + 29 + fs + 2, p2, fs, true, NAVY); }
+        else P.text(x + 8, y + 36, tv, Math.max(6.5, cabe(tv, 13)), true, NAVY); } if (sub) P.text(x + 8, y + 52, T(sub).slice(0, 44), 7.5, false, MUT); });
     P.y = y + 74; }
   function barrasPdf(P, titulo, cats, series, fmtv, h = 140){
     P.ensure(h + 60); P.h2(T(titulo)); const y0 = P.y + 6, x0 = P.M + 6, w = P.CW - 12, max = Math.max(1, ...series.flatMap(s => s.v.map(v => Math.abs(v || 0))));

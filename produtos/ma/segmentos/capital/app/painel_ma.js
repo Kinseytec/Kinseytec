@@ -73,8 +73,8 @@ if (window.KT_DD) (() => {
   async function redPdf(s){ s = supById(s.id) || s; const F = redFlags(s), Pn = ponteDados(s), R = window.KT_REL, nome = s.mandato?.codinome || s.nome;
     if (!R || typeof KTPdf !== "function") throw new Error("gerador de PDF indisponível");
     const P = KTPdf(); R.sec(P, 1, `Red flags · ${nome}`);
-    R.par(P, `Data-base ${F.per.split("-").reverse().join("/")} · emitido em ${new Date().toLocaleDateString("pt-BR")} · ${F.L.length} ponto(s) · valores em R$ mi`, {size:9});
-    if (Pn) R.tab(P, ["Ponte de valor", "R$ mi"], [["EBITDA reportado", mi(Pn.ebRep)], ["(±) Ajustes da DD com OK", mi(Pn.aj)], ["EBITDA ajustado", mi(Pn.eb)], [`Múltiplo implícito`, xx(Pn.mult)], ["Enterprise value (meio da faixa)", mi(Pn.ev)], ["(−) Dívida líquida ajustada", mi(-Pn.dl)], ["Equity value", mi(Pn.eq)]], [.7, .3]);
+    R.par(P, `Data-base ${F.per.split("-").reverse().join("/")} · emitido em ${new Date().toLocaleDateString("pt-BR")} · ${F.L.length} ponto(s) · valores em ${KT_UN.rot()}`, {size:9});
+    if (Pn) R.tab(P, ["Ponte de valor", KT_UN.rot()], [["EBITDA reportado", mi(Pn.ebRep)], ["(±) Ajustes da DD com OK", mi(Pn.aj)], ["EBITDA ajustado", mi(Pn.eb)], [`Múltiplo implícito`, xx(Pn.mult)], ["Enterprise value (meio da faixa)", mi(Pn.ev)], ["(−) Dívida líquida ajustada", mi(-Pn.dl)], ["Equity value", mi(Pn.eq)]], [.7, .3]);
     R.tab(P, ["Gravidade", "Ponto", "Área", "Efeito no valor"], F.L.slice(0, 18).map(f => [f.grav, `${f.t}: ${f.txt.slice(0, 150)}`, f.area, f.imp != null ? (f.imp > 0 ? "+" : "") + mi(f.imp) : "a quantificar"]), [.1, .6, .14, .16]);
     R.par(P, "Efeito no valor: ajuste de EBITDA × múltiplo implícito e ajuste de dívida; contingências pelo valor qualificado. Positivo aumenta o valor. Não constitui auditoria. Confidencial.", {size:8});
     await rptSave(P.out(`Red flags · ${nome}`, R.T(`Kinsey Capital · Red flags · ${nome} · confidencial`)), R.arq(s, "red_flags", "pdf"), "application/pdf"); }

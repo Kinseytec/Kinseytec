@@ -150,7 +150,7 @@ if (window.KT_DD) (() => {
     const P = s.projeto || {}, m = s.mandato || {}, per = D.temBal(s) ? D.periodos(s) : [], anuais = per.filter(p => +(s.dd.bal[p].meses || 12) === 12).map(p => +p.slice(0, 4));
     const pedidos = s.dd?.pedido?.anos || [], faltam = pedidos.filter(a => !anuais.includes(a));
     let val = null, ach = 0, pend = 0; try{ if (per.length){ const pb = per.slice().sort().pop(), b = s.dd.bal[pb], K = D.calc(b); ach = D.PROCS.filter(p => p.f(K, b, s).st === "achado").length; pend = D.ajustes(s, pb).filter(a => !D.okVal(a)).length; const R = KT_VAL.resumo(s); if (R.X && !R.X.vazio) val = R; } }catch(e){}
-    const mult = val?.met.find(x => /EV\/EBITDA/.test(x[0]) && !/Transa/.test(x[0])), fx = (a, b) => `R$ ${fmt(a / 1e6, 1)}–${fmt(b / 1e6, 1)} mi`;
+    const mult = val?.met.find(x => /EV\/EBITDA/.test(x[0]) && !/Transa/.test(x[0])), fx = (a, b) => `${KT_UN.moeda(a)} a ${KT_UN.moeda(b)}`;
     const ct = S.contracts.filter(k => k.supplierId === s.id), par = ct.filter(k => S.pareceres[k.id]).length, inv = (s.investidores || []).map(supById).filter(Boolean);
     const passos = [];
     if (!dig(s.doc)) passos.push(["Informar o CNPJ", "proj"]);

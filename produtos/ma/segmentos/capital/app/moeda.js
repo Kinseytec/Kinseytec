@@ -1,0 +1,30 @@
+/* ================= KINSEY CAPITAL · UNIDADE DE EXIBIÇÃO DOS VALORES =================
+   O sistema guarda tudo em R$ e mostra:
+   - telas: R$ mil (padrão de todo o sistema);
+   - dossiê: R$ milhões (R$ mi), por ser um resumo;
+   - relatórios (PDF e PowerPoint): R$ mil ou R$ (reais), à escolha do consultor ("Relatórios em"), guardada neste aparelho;
+   - planilhas Excel: seguem a própria base (modelagem em R$ mi, workbook da Due Diligence em R$ mil).
+   Os formatadores de valores (KT_DD.mi e os das análises) passam por aqui. */
+window.KT_UN = (() => {
+  let modo = "mil";
+  const set = m => { const a = modo; modo = m; return a; };
+  /* executa fn numa unidade e volta à anterior (também quando fn devolve uma promessa) */
+  const com = (m, fn) => { const a = set(m); let r; try{ r = fn(); }catch(e){ set(a); throw e; }
+    if (r && typeof r.then === "function") return r.finally(() => set(a)); set(a); return r; };
+  const f = (v, d) => (typeof fmt === "function" ? fmt(v, d) : (+v).toLocaleString("pt-BR", {minimumFractionDigits:d, maximumFractionDigits:d}));
+  function moeda(v, d){
+    if (v == null || v === "" || !isFinite(v)) return "—";
+    const x = +v, neg = x < 0 ? "−" : "", a = Math.abs(x);
+    if (modo === "mi") return `${neg}R$ ${f(a / 1e6, d ?? (a >= 1e8 ? 0 : 1))} mi`;
+    if (modo === "reais") return `${neg}R$ ${f(a, 0)}`;
+    return `${neg}R$ ${f(a / 1e3, a > 0 && a < 1e4 ? 1 : 0)} mil`;
+  }
+  /* número sem o "R$", para tabelas com a unidade no cabeçalho */
+  const num = (v, d) => v == null || v === "" || !isFinite(v) ? "-" : modo === "mi" ? f(v / 1e6, d ?? 2) : modo === "reais" ? f(v, 0) : f(v / 1e3, 0);
+  const rot = () => modo === "mi" ? "R$ mi" : modo === "reais" ? "R$" : "R$ mil";
+  const nome = () => modo === "mi" ? "R$ milhões" : modo === "reais" ? "reais (R$)" : "R$ mil (milhares de reais)";
+  const div = () => modo === "mi" ? 1e6 : modo === "reais" ? 1 : 1e3;
+  const prefRel = () => { try{ return localStorage.getItem("kt-un-rel") === "reais" ? "reais" : "mil"; }catch(e){ return "mil"; } };
+  const setPrefRel = v => { try{ localStorage.setItem("kt-un-rel", v === "reais" ? "reais" : "mil"); }catch(e){} };
+  return {get modo(){ return modo; }, set, com, moeda, num, rot, nome, div, prefRel, setPrefRel};
+})();

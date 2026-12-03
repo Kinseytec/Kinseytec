@@ -1,0 +1,99 @@
+/* ================= KINSEY CAPITAL · ABA "REFORMA TRIBUTÁRIA" (MENU) =================
+   Os impactos da reforma tributária (EC 132/2023 e LC 214/2025) sobre os tributos e o fluxo de caixa da empresa
+   cadastrada, com ênfase no segmento (CNAE) e no regime tributário (lucro real, presumido ou Simples Nacional):
+   - tributos sobre a venda ano a ano de 2026 a 2033 (PIS/Cofins, IPI, ICMS e ISS saindo; CBS, IBS e Imposto Seletivo entrando);
+   - IRPJ e CSLL pelo regime do cadastro;
+   - fluxo de caixa com e sem a reforma até 2033, com a perpetuidade a partir de 2033 (é o mesmo FCD do valuation);
+   - o que muda para o segmento e as premissas editáveis (as mesmas da aba Reforma tributária do valuation).
+   Não é uma análise tributária: é o efeito econômico no valor, para negociar com números e premissas à vista. */
+if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
+  const D = KT_DD, {mi, pc, div} = D;
+  const k = (l, v, sm) => `<div class="dd-k"><span>${l}</span><b>${v}</b>${sm ? `<small>${sm}</small>` : ""}</div>`;
+  const sinal = v => v == null || !isFinite(v) ? "—" : (v >= 0 ? "+" : "−") + mi(Math.abs(v));
+  const cor = v => v < 0 ? "var(--bad)" : v > 0 ? "var(--ok)" : "inherit";
+  const REGIMES = ["Lucro real", "Lucro presumido", "Simples Nacional"];
+  const TRAT_TXT = {geral:"alíquota geral (CBS + IBS cheios)", r30:"redução de 30% nas alíquotas", r60:"redução de 60% nas alíquotas", zero:"alíquota zero", esp:"regime específico (a lei define base e alíquotas próprias)"};
+
+  function regimeCard(s){
+    const p = s.perfil || {}, ed = D.ed() ? "" : "disabled", Pm = KT_REFORMA.premissas(s);
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Cadastro tributário</div><h3 style="margin:2px 0 0">Regime e atividade</h3></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <div class="fld" style="min-width:200px;flex:1"><label for="rt-reg">Regime tributário atual</label><select id="rt-reg" ${ed}><option value="">Não informado</option>${REGIMES.map(r => `<option ${r === p.regime ? "selected" : ""}>${r}</option>`).join("")}</select></div>
+        <div class="sub" style="flex:2;min-width:220px;margin:0;font-size:12.5px">CNAE <b>${esc(Pm.cnae.replace(/^(\d{4})(\d)(\d{2})$/, "$1-$2/$3"))}</b>${s.receita?.cnaeDesc ? ` · ${esc(s.receita.cnaeDesc)}` : ""} · setor ${esc(Pm.setor)}<br>Tratamento na reforma: <b>${esc(TRAT_TXT[Pm.trat] || Pm.trat)}</b>${Pm.sugMot ? ` (sugestão pelo CNAE: ${esc(Pm.sugMot)})` : ""}${Pm.isMot ? ` · Imposto Seletivo: ${esc(Pm.isMot)}` : ""}</div></div>
+      ${!p.regime ? `<div class="banner">Informe o regime tributário: ele muda o cálculo do IRPJ e da CSLL no fluxo de caixa e o efeito da reforma (o Simples Nacional continua no regime único).</div>` : ""}</div>`;
+  }
+  function mudancas(s, M){
+    const Pm = M.Pm, simples = M.simples;
+    const L = [
+      ["2026", "Ano de teste: CBS de 0,9% e IBS de 0,1% destacados na nota e compensados com PIS/Cofins; sem efeito no caixa."],
+      ["2027", "CBS substitui PIS e Cofins; IPI zerado (exceto produtos com industrialização na Zona Franca de Manaus); começa o Imposto Seletivo."],
+      ["2029 a 2032", "ICMS e ISS caem para 90%, 80%, 70% e 60% das alíquotas; o IBS ocupa a parte reduzida. Benefícios fiscais de ICMS acabam junto."],
+      ["2033", "ICMS e ISS extintos; IBS e CBS plenos. É o regime da perpetuidade do valuation."]];
+    const seg = [`Tratamento estimado para a atividade: ${TRAT_TXT[Pm.trat] || Pm.trat}${Pm.sugMot ? ` (${Pm.sugMot})` : ""}.`,
+      `Crédito amplo: tudo o que a empresa compra com CBS e IBS gera crédito (estimado em ${fmt(Pm.cred, 0)}% dos custos e despesas, com aproveitamento de ${fmt(Pm.aprov, 0)}%).`,
+      `Clientes empresas (${fmt(Pm.b2b, 0)}% da receita, estimado) tomam o crédito: aumento de carga tende a ser repassado; para o consumidor final, repasse de ${fmt(Pm.rep, 0)}%.`,
+      ...(Pm.isMot ? [`Imposto Seletivo: ${Pm.isMot} (alíquota ${Pm.is ? fmt(Pm.is, 2) + "% da receita" : "a definir em lei; informe para simular"}).`] : []),
+      simples ? "Simples Nacional: a empresa continua no DAS; clientes empresas só aproveitam o crédito do valor pago no Simples. Avalie recolher IBS e CBS por fora se a receita for majoritariamente com empresas." : "",
+      "Fora do modelo: recolhimento na liquidação financeira (split payment) no capital de giro e devolução de saldos credores; trate na diligência tributária se relevante."].filter(Boolean);
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>O que muda para a empresa e o segmento</h3>
+      <div class="tbl"><table><tbody>${L.map(([a, t]) => `<tr><td class="mono" style="white-space:nowrap"><b>${a}</b></td><td style="font-size:12.5px">${t}</td></tr>`).join("")}</tbody></table></div>
+      <ul style="margin:0;padding-left:18px;font-size:12.5px;display:flex;flex-direction:column;gap:4px">${seg.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`;
+  }
+  function impostos(RF, X){
+    const A = RF.anos;
+    const linha = (rot, f, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map(a => `<td class="dd-num">${b ? `<b>${f(a)}</b>` : f(a)}</td>`).join("")}</tr>`;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Tributos sobre a venda, líquidos de créditos</div><h3 style="margin:2px 0 0">Impostos ano a ano na transição</h3></div>
+      <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>Tributo</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
+        ${linha("Receita líquida", a => mi(a.rl))}
+        ${linha("PIS/Cofins e IPI", a => mi(a.trib.pcIpi))}${linha("ICMS e ISS", a => mi(a.trib.icmsIss))}
+        ${linha("CBS (federal)", a => mi(a.trib.cbs))}${linha("IBS (estados e municípios)", a => mi(a.trib.ibs))}${linha("Imposto Seletivo", a => mi(a.trib.is))}
+        ${linha("Total sobre a venda", a => mi(a.trib.total), true)}${linha("% da receita líquida", a => pc(div(a.trib.total, a.rl)))}
+        ${linha("Variação × tributos atuais", a => `<span style="color:${cor(-(a.trib.total - a.trib.atual))}">${sinal(a.trib.total - a.trib.atual)}</span>`)}
+        ${linha("Parte repassada ao preço", a => mi(a.trib.repasse))}
+        ${linha(`IRPJ e CSLL (${X.reg === "presumido" ? "lucro presumido" : X.reg === "simples" ? "no DAS" : "lucro real"})`, a => mi(a.ir))}
+        <tr><td style="font-size:11.5px" class="sub">Etapa</td>${A.map(a => `<td class="sub" style="font-size:10.5px;min-width:90px">${esc(a.etapa)}</td>`).join("")}</tr>
+      </tbody></table></div><p class="sub" style="margin:0;font-size:12px">${esc(X.regTxt)}. Valores anuais na projeção de receita do valuation (cenário moderado).</p></div>`;
+  }
+  function fluxo(RF){
+    const A = RF.anos, linha = (rot, f, b) => `<tr><td>${b ? `<b>${rot}</b>` : rot}</td>${A.map(a => `<td class="dd-num">${b ? `<b>${f(a)}</b>` : f(a)}</td>`).join("")}</tr>`;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Fluxo de caixa descontado até 2033 · perpetuidade a partir de 2033</div><h3 style="margin:2px 0 0">Fluxo de caixa com os impactos da reforma</h3></div>
+      <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>R$</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
+        ${linha("EBITDA sem a reforma", a => mi(a.ebSem))}
+        ${linha("Impacto da reforma", a => a.d ? `<span style="color:${cor(a.d)}">${sinal(a.d)}</span>` : "—")}
+        ${linha("EBITDA com a reforma", a => mi(a.ebCom), true)}
+        ${linha("Fluxo de caixa livre sem a reforma", a => mi(a.fclSem))}
+        ${linha("Fluxo de caixa livre com a reforma", a => mi(a.fclCom), true)}
+      </tbody></table></div>
+      <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, "usado no valuation e no dossiê")}${k("Sem a reforma", `${mi(RF.semMin)} a ${mi(RF.semMax)}`, "mesmo FCD, tributos atuais")}${k("Impacto no valor", `<i style="font-style:normal;color:${cor(RF.imp)}">${sinal(RF.imp)}</i>`, `${pc(div(RF.imp, RF.semC))} do valor sem a reforma`)}${k("EBITDA em 2033", sinal(RF.pleno) + "/ano", "regime pleno, base da perpetuidade")}</div></div>`;
+  }
+  function html(s){
+    if (!s) return `<div class="empty">Escolha a empresa.</div>`;
+    let R = null; try{ R = KT_VAL.resumo(s); }catch(e){ console.warn("reforma", e); }
+    const topo = regimeCard(s);
+    if (!R || !R.X || R.X.vazio || !R.RF?.ok) return topo + `<div class="card"><h3>Fluxo de caixa com a reforma</h3><p class="sub" style="margin:0">Importe o balancete ou as demonstrações da empresa (Base inicial › Importação de documentos) para calcular os tributos ano a ano e o fluxo de caixa com os impactos da reforma até 2033.</p></div>`;
+    const RF = R.RF, M = RF.M, X = R.X;
+    const res = `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Impactos econômicos · EC 132/2023 e LC 214/2025</div><h3 style="margin:2px 0 0">${esc(s.nome)} · reforma tributária no valor</h3></div>
+      <div class="dd-kpis">${k("Carga sobre a receita", `${pc(M.cargaAtual)} → ${pc(M.cargaPlena)}`, "hoje → 2033 (líquida de créditos)")}${k("Impacto no valor", `<i style="font-style:normal;color:${cor(RF.imp)}">${sinal(RF.imp)}</i>`, "FCD com × sem a reforma")}${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, `WACC ${pc(X.W.wacc)} ±1 p.p.`)}${k("Data-base", esc(X.perBase.split("-").reverse().join("/")), X.bp.meses < 12 ? `${X.bp.meses} meses anualizado` : "exercício")}</div>
+      ${M.B.aviso ? `<div class="banner">${esc(M.B.aviso)}</div>` : ""}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="rt-val">Abrir no Valuation</button></div></div>`;
+    const prem = (KT_REFORMA.aba(s, R).split('<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>Premissas</h3>')[1] || "");
+    return topo + res + impostos(RF, X) + fluxo(RF) + mudancas(s, M) + (prem ? `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>Premissas</h3>${prem}` : "");
+  }
+  function bind(host, s){
+    const r = $("#rt-reg", host); if (r) r.onchange = () => D.up(s, {perfil:{...(s.perfil || {}), regime:r.value}}).then(() => { toast("Regime tributário salvo: valuation, impairment e PPA recalculados"); renderView(); });
+    const v = $("#rt-val", host); if (v) v.onclick = () => { S.ddSel = s.id; S.valTab = "reforma"; go("valuation"); };
+    try{ KT_REFORMA.bind(host, s); }catch(e){}
+  }
+  (() => { const nav = $("nav.tabs"); if (!nav || $("[data-go=reforma]", nav)) return;
+    nav.insertAdjacentHTML("beforeend", `<button type="button" data-go="reforma"><svg viewBox="0 0 24 24"><path d="M4 20h16"/><path d="M6 16V9"/><path d="M10 16V5"/><path d="M14 16v-6"/><path d="M18 16V7"/><path d="M3 9l6-5 5 4 7-5"/></svg>Reforma tributária</button>`);
+    const vs = $$("section.view"), ult = vs[vs.length - 1]; if (ult) ult.insertAdjacentHTML("afterend", `<section class="view" id="v-reforma" data-view="reforma" hidden><div class="pad" id="reforma"></div></section>`);
+    const b = $("[data-go=reforma]", nav); if (b && !b.onclick) b.onclick = () => go("reforma"); })();
+  EXT_VIEWS.reforma = function(){
+    const host = $("#reforma"); if (!host) return;
+    const s = D.alvoSel(), sd = D.lado(s, D.pick, ["com balancete", "sem balancete"]);
+    const h = D.cab("Reforma tributária", "Reforma tributária", "Impactos da reforma tributária nos impostos e no fluxo de caixa da empresa, ano a ano até 2033 (perpetuidade a partir de 2033), pelo regime tributário e pelo segmento do cadastro. É o mesmo FCD usado no valuation, no dossiê, no impairment e no PPA.");
+    host.innerHTML = h + `<div class="dd-split" style="margin-top:14px">${sd.html}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${html(s)}</div></div>`;
+    sd.bind(host); D.bindComum(host, s); if (s) bind(host, s);
+  };
+  window.KT_REFV = {html};
+})();

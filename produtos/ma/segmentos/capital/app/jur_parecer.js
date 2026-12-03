@@ -6,7 +6,7 @@
      documentos validados, contrato social, pré-diligência, procedimentos e workbook) e o advogado emite o parecer final:
      minuta sem credenciais ou parecer com nome e OAB. */
 if (window.KT_DD && window.KT_JDD) (() => {
-  const D = KT_DD, J = KT_JDD, mi = v => v == null || !isFinite(v) ? "—" : `R$ ${fmt(v / 1e6, Math.abs(v) >= 1e8 ? 0 : 1)} mi`;
+  const D = KT_DD, J = KT_JDD, mi = v => KT_UN.moeda(v);
   const ST = {aprovado:["Validado", "r-baixo"], ressalvas:["Validado com ressalva", "r-medio"], reprovado:["Não validado", "r-alto"], pendente:["Aguardando validação", "r-pend"]};
   const SEV = {alto:["Alto", "r-alto", 0], medio:["Médio", "r-medio", 1], baixo:["Atenção", "r-pend", 2]};
   const FL = {coc:"mudança de controle", excl:"exclusividade", nc:"não concorrência", multa:"multa relevante", garantia:"garantias", rescisao:"rescisão imotivada", reaj:"reajuste"};

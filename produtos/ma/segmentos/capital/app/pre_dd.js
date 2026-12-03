@@ -10,7 +10,7 @@
    Relatórios: pré-diligência e diligência completa, em PDF e em PowerPoint. */
 if (window.KT_DD && window.KT_REL) (() => {
   const D = KT_DD, R = KT_REL;
-  const mi = v => v == null || !isFinite(v) ? "—" : `R$ ${fmt(v / 1e6, Math.abs(v) >= 1e8 ? 0 : 1)} mi`;
+  const mi = v => KT_UN.moeda(v);
   const dBR = iso => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
   const AREA_DOC = {cnd_federal:"Tributária", cnd_estadual:"Tributária", cnd_municipal:"Tributária", cndt:"Trabalhista", crf:"Previdenciária (FGTS)", certidao:"Tributária", cnd_ibama:"Ambiental", ctf_ibama:"Ambiental", contrato_social:"Societária", cartao_cnpj:"Cadastral", licenca:"Regulatória", alvara:"Regulatória", avcb:"Regulatória"};
   const ROT = {alto:"Alto", medio:"Médio", baixo:"Atenção"};

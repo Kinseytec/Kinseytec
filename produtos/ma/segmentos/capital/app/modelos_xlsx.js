@@ -25,14 +25,14 @@ if (window.KT_DD && window.KT_XLSX) (() => {
   let MI = false; const U = v => MI ? v / 1e6 : v, UN = () => MI ? "R$ mi" : "R$";
   const M = v => ({v:v == null || !isFinite(v) ? 0 : MI ? Math.round(v / 100) / 1e4 : Math.round(v * 100) / 100, s:MI ? "im" : "i"}); /* entrada monetária */
   const F = (f, s) => ({f, s:s || (MI ? "m" : "n")}), FP = f => ({f, s:"fp"}), FX = f => ({f, s:"x"}), FD = f => ({f, s:"d"}), G = f => ({f, s:MI ? "mg" : "g"}), GP = f => ({f, s:"gp"});
-  const N = 5, YC = i => colL(2 + i); /* anos projetados nas colunas C..G; perpetuidade em H */
+  let N = 5; const YC = i => colL(2 + i); /* anos projetados a partir da coluna C, até 2033 (fim da transição da reforma tributária); perpetuidade na coluna seguinte */
   const cab = (f, titulo, s) => { f.add([T(`${titulo} · ${s.mandato?.codinome || s.nome}`)]); f.add([`Planilha padronizada Kinsey BR · células em azul são entradas; as demais são fórmulas · valores em ${MI ? "R$ milhões (R$ mi), exceto percentuais, múltiplos e dias" : "R$"}`]); };
 
   /* ---------------- dados do sistema ---------------- */
   function dados(s){
     const R = KT_VAL.resumo(s), X = R.X; if (!X || X.vazio) throw new Error("Sem balancetes para montar a planilha.");
     const Bs = X.Bs, P = Bs.P, W = X.W, K = X.bp.K, G0 = K.G || {}, f = K.f || 1, vl = X.vl || {}, y0 = X.y0 || new Date().getFullYear() - 1;
-    const anos = Array.from({length:N}, (_, i) => y0 + i + 1), ipca = anos.map(y => (Bs.focus.ipca?.[y] ?? Bs.ipca[y] ?? P.infBR.v) / 100);
+    N = Math.max(5, (KT_VAL.ANO_FIM || 2033) - y0); const anos = Array.from({length:N}, (_, i) => y0 + i + 1), ipca = anos.map(y => (Bs.focus.ipca?.[y] ?? Bs.ipca[y] ?? P.infBR.v) / 100);
     const sel = Object.values(Bs.focus.selic || {}), selic = sel.length ? sel.reduce((a, b) => a + b, 0) / sel.length : P.selic.v;
     const linhas = Object.keys(X.bp.lin || {}), cresc = X.nomes ? X.nomes.map(l => X.histL[l]?.real).filter(x => x != null) : [], gMod = cresc.length ? Math.max(-.1, Math.min(.15, cresc.reduce((a, b) => a + b, 0) / cresc.length)) : 0;
     const prem = vl.prem || {}, ot = Object.values(prem).map(p => p?.real).filter(x => x != null), gOt = ot.length ? ot.reduce((a, b) => a + b, 0) / ot.length / 100 : gMod + .015;
@@ -145,7 +145,8 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add(["(-) Despesas operacionais", M(-d.desp), ...d.anos.map((_, i) => F(`-${YC(i)}${f.r("rl")}*${pr("desp")}`))], "dop");
     f.add(["EBITDA", G(`B${f.r("lb")}+B${f.r("dop")}`), ...d.anos.map((_, i) => G(`${YC(i)}${f.r("lb")}+${YC(i)}${f.r("dop")}`))], "eb");
     f.add(["(+/-) Ajustes de due diligence (não recorrentes)", M(d.ebAj), ...d.anos.map(() => M(0))], "ajdd");
-    f.add(["EBITDA ajustado", G(`B${f.r("eb")}+B${f.r("ajdd")}`), ...d.anos.map((_, i) => G(`${YC(i)}${f.r("eb")}+${YC(i)}${f.r("ajdd")}`))], "ebaj");
+    const refA = d.R?.mod?.c?.anos || []; f.add(["(+/-) Reforma tributária: CBS, IBS e Imposto Seletivo no lugar de PIS/Cofins, IPI, ICMS e ISS", M(0), ...d.anos.map((y, i) => M(refA[i]?.dRef || 0))], "refT");
+    f.add(["EBITDA ajustado", G(`B${f.r("eb")}+B${f.r("ajdd")}+B${f.r("refT")}`), ...d.anos.map((_, i) => G(`${YC(i)}${f.r("eb")}+${YC(i)}${f.r("ajdd")}+${YC(i)}${f.r("refT")}`))], "ebaj");
     f.add(["% margem EBITDA ajustada", FP(`IFERROR(B${f.r("ebaj")}/B${f.r("rl")},0)`), ...d.anos.map((_, i) => FP(`IFERROR(${YC(i)}${f.r("ebaj")}/${YC(i)}${f.r("rl")},0)`))], "mg");
     f.add(["(-) Depreciação e amortização", M(-d.K.da), ...d.anos.map((_, i) => F(`-${YC(i)}${f.r("rl")}*${pr("da")}`))], "da");
     f.add(["EBIT", F(`B${f.r("ebaj")}+B${f.r("da")}`), ...d.anos.map((_, i) => F(`${YC(i)}${f.r("ebaj")}+${YC(i)}${f.r("da")}`))], "ebit");
@@ -173,9 +174,9 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.congela = [4, 1]; return f;
   }
   function fFcd(s, d, Pm, Wc, Dr, Gi){
-    const f = Folha("FCD", [46, 16, 15, 15, 15, 15, 15, 15, 15]); cab(f, "Fluxo de caixa descontado (FCFF)", s); f.add([]);
+    const HC = YC(N), f = Folha("FCD", [46, 16, ...Array(N + 1).fill(15)]); cab(f, "Fluxo de caixa descontado (FCFF)", s); f.add([]);
     f.add([HP(UN()), H(""), ...d.anos.map(y => HP(`${y}E`)), HP("Perpetuidade")], "h");
-    const dr = (k, c) => `${Q(Dr.nome)}!${c}${Dr.r(k)}`, w = Wc.x("wacc", "B", 1), g = Pm.x("gnom", "B", 1), cols = [...d.anos.map((_, i) => YC(i)), "H"];
+    const dr = (k, c) => `${Q(Dr.nome)}!${c}${Dr.r(k)}`, w = Wc.x("wacc", "B", 1), g = Pm.x("gnom", "B", 1), cols = [...d.anos.map((_, i) => YC(i)), HC];
     f.add(["EBITDA ajustado", "", ...d.anos.map((_, i) => F(dr("ebaj", YC(i)))), F(`${YC(N - 1)}{EB}*(1+${g})`)], "eb");
     f.linhas[f.r("eb") - 1][N + 2] = F(`${YC(N - 1)}${f.r("eb")}*(1+${g})`);
     f.add(["(-) IRPJ e CSLL sobre o EBIT", "", ...d.anos.map((_, i) => F(dr("ir", YC(i)))), F(`${YC(N - 1)}0`)], "ir");
@@ -188,11 +189,11 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add(["Período (meio do ano)", "", ...d.anos.map((_, i) => FD(`${i}+0.5`)), FD(`${YC(N - 1)}0`)], "per");
     f.linhas[f.r("per") - 1][N + 2] = FD(`${YC(N - 1)}${f.r("per")}`);
     f.add(["Fator de desconto", "", ...cols.map(c => FD(`1/(1+${w})^${c}${f.r("per")}`))], "fd");
-    f.add(["Valor presente", "", ...d.anos.map((_, i) => F(`${YC(i)}${f.r("fcff")}*${YC(i)}${f.r("fd")}`)), F(`H${0}`)], "vp");
-    f.linhas[f.r("vp") - 1][N + 2] = F(`H${f.r("fcff")}/(${w}-${g})*H${f.r("fd")}`);
+    f.add(["Valor presente", "", ...d.anos.map((_, i) => F(`${YC(i)}${f.r("fcff")}*${YC(i)}${f.r("fd")}`)), F("0")], "vp");
+    f.linhas[f.r("vp") - 1][N + 2] = F(`${HC}${f.r("fcff")}/(${w}-${g})*${HC}${f.r("fd")}`);
     f.add([]); f.add([H("Valor"), H(UN())]);
     f.add(["Soma do valor presente dos fluxos", G(`SUM(C${f.r("vp")}:${YC(N - 1)}${f.r("vp")})`)], "svp");
-    f.add(["Valor presente da perpetuidade", G(`H${f.r("vp")}`)], "vpp");
+    f.add(["Valor presente da perpetuidade", G(`${HC}${f.r("vp")}`)], "vpp");
     f.add(["Enterprise value", G(`B${f.r("svp")}+B${f.r("vpp")}`)], "ev");
     f.add(["(-) Dívida líquida ajustada", F(`-${Pm.x("dl", "B", 1)}`)], "dl"); f.add(["(+) Caixa excedente e outros ativos", F(`${Pm.x("outros", "B", 1)}`)], "ou");
     f.add(["Equity value", G(`B${f.r("ev")}+B${f.r("dl")}+B${f.r("ou")}`)], "eq");
@@ -203,7 +204,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add(["g usado", ...[-0.01, -0.005, 0, 0.005, 0.01].map(x => FP(`${g}+(${x})`))], "sg");
     [-0.02, -0.01, 0, 0.01, 0.02].forEach((dw, k) => { const rr = f.linhas.length + 1;
       f.add([FP(`${w}+(${dw})`), ...[0, 1, 2, 3, 4].map(j => { const gc = `${colL(1 + j)}$${f.r("sg")}`;
-        return F(`SUMPRODUCT($C$${f.r("fcff")}:$${YC(N - 1)}$${f.r("fcff")}/(1+$A${rr})^$C$${f.r("per")}:$${YC(N - 1)}$${f.r("per")})+$H$${f.r("fcff")}/(1+${g})*(1+${gc})/($A${rr}-${gc})/(1+$A${rr})^$H$${f.r("per")}`); })], "s" + k); });
+        return F(`SUMPRODUCT($C$${f.r("fcff")}:$${YC(N - 1)}$${f.r("fcff")}/(1+$A${rr})^$C$${f.r("per")}:$${YC(N - 1)}$${f.r("per")})+$${HC}$${f.r("fcff")}/(1+${g})*(1+${gc})/($A${rr}-${gc})/(1+$A${rr})^$${HC}$${f.r("per")}`); })], "s" + k); });
     f.congela = [4, 1]; return f;
   }
   function fMult(s, d, Pm, Dr){

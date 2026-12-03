@@ -7,7 +7,7 @@
      mercado, aquisição) e pode vir de um estudo de viabilidade importado (Excel ou PDF): o sistema lê receita, EBITDA e
      investimento por ano e inclui no otimista, só para comparação, com justificativa obrigatória. */
 if (window.KT_DD && window.KT_VAL) (() => {
-  const D = KT_DD, pc = v => v == null || !isFinite(v) ? "—" : `${fmt(v * 100, 1)}%`, mi = v => v == null || !isFinite(v) ? "—" : `R$ ${fmt(v / 1e6, 1)} mi`;
+  const D = KT_DD, pc = v => v == null || !isFinite(v) ? "—" : `${fmt(v * 100, 1)}%`, mi = v => KT_UN.moeda(v);
   const nn = v => typeof v === "number" ? v : num(v);
   const TIPOS = ["Novo negócio", "Nova unidade ou filial", "Nova fábrica ou ampliação", "Novo contrato", "Novo mercado ou exportação", "Aquisição", "Outro"];
   const media = a => { const b = a.filter(x => x != null && isFinite(x)); return b.length ? b.reduce((t, x) => t + x, 0) / b.length : null; };

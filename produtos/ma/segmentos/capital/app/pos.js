@@ -27,6 +27,8 @@ if (window.KT_DD && window.KT_VAL) (() => {
     const eo = MC ? MC.max : v0("earnout", 0) * 1e6 * v0("probEo", 100) / 100, nEo = v0("prazoEo", 0), vpEo = MC ? MC.vj : nEo > 0 ? eo / Math.pow(1 + wacc, nEo) : eo;
     const preco = avista + vpDif + vpEo;
     const K = X.bp.K, G = K.G || {}, f = K.f || 1, rl0 = X.bp.rl, mg = R.mod.c.mg, capexP = X.capex, ncgP = X.ncgp;
+    /* reforma tributária: a margem de cada ano recebe o efeito da troca de tributos (a partir de 2027; pleno em 2033) */
+    const dRef = y => X.rf ? X.rf.delta(X.y0 + y) || 0 : 0, mgY = y => mg + dRef(y);
     const plContabil = K.PL, ajDD = X.bp.A.pl;
     /* taxas: WACC; intangíveis = WACC + prêmio; capital de giro = (Selic LP + spread) líquido; imobilizado = Kd */
     const premI = v0("taxaAdic", 1) / 100, rI = wacc + premI, rNcg = W.kdLiq, rImob = W.kd;
@@ -47,16 +49,16 @@ if (window.KT_DD && window.KT_VAL) (() => {
     vM *= tabM; vT *= tabT; vT += v0("tecnologia", 0) * 1e6;
     /* não concorrência (com e sem): probabilidade de competição × receita exposta × margem */
     const pNc = v0("probNc", 10) / 100, expNc = v0("expNc", 30) / 100, nNc = v0("prazoNc", 5); let vNc = 0; const anosNc = [];
-    for (let y = 1; y <= nNc; y++){ const r = recAno(y), perda = r * expNc * mg * (1 - t) * pNc, pv = perda * dfm(rI, y); vNc += pv; anosNc.push({y, r, perda, pv}); }
+    for (let y = 1; y <= nNc; y++){ const r = recAno(y), perda = r * expNc * mgY(y) * (1 - t) * pNc, pv = perda * dfm(rI, y); vNc += pv; anosNc.push({y, r, perda, pv}); }
     const tabNc = tab ? tabF(nNc, rI, t) : 1; vNc *= tabNc;
     /* contratos e exclusividade: resultado da receita contratada pelo prazo restante (não incluir na carteira a mesma receita) */
     const recK = v0("recK", 0) * 1e6, nK = Math.round(v0("prazoK", 0)), mgK = q.mgK != null && q.mgK !== "" ? q.mgK / 100 : mg; let vK = 0; const anosK = [];
-    for (let y = 1; y <= nK; y++){ const r = recK * Math.pow(1 + inf, y), fl = r * mgK * (1 - t), pv = fl * dfm(rI, y); vK += pv; anosK.push({y, r, fl, pv}); }
+    for (let y = 1; y <= nK; y++){ const r = recK * Math.pow(1 + inf, y), fl = r * (mgK + dRef(y)) * (1 - t), pv = fl * dfm(rI, y); vK += pv; anosK.push({y, r, fl, pv}); }
     const tabK = tab && nK > 0 ? tabF(nK, rI, t) : 1; vK *= tabK;
     /* carteira de clientes (MPEEM): receita da base atual com perda anual, encargos dos ativos contributivos */
     const churn = v0("churn", 10) / 100, rC = rI, anosC = []; let vC0 = 0;
     for (let y = 1; y <= 40; y++){ const r = rl0 * Math.pow(1 + inf, y) * Math.pow(1 - churn, y - .5); if (r < rl0 * .01) break;
-      const eb = r * mg, ebit = eb - r * depR, nopat = ebit * (1 - t);
+      const eb = r * mgY(y), ebit = eb - r * depR, nopat = ebit * (1 - t);
       const cNcg = r * div(ncgV, rl0) * rNcg, cImob = r * imobR * rImob * (1 - t) /* retorno sobre; o retorno do ativo já está na D&A */;
       const cWf = r * div(wf, rl0) * wacc, cM = r * roy * (1 - t), cT = r * royT * (1 - t), cNc = r * div(vNc, rl0) * rI;
       const exc = nopat - cNcg - cImob - cWf - cM - cT - cNc;

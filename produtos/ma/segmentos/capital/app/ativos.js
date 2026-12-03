@@ -21,7 +21,7 @@ if (window.KT_DD) (() => {
     [/instala/, "Instalações", 10, 0], [/edific|benfeit|pr[eé]dio|constru/, "Edificações e benfeitorias", 25, 5], [/terreno/, "Terrenos", 0, 100]];
   const grupoRef = g => { const t = String(g || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); const r = GRUPOS.find(([re]) => re.test(t)); return r ? {nome:r[1], vida:r[2], vr:r[3]} : {nome:g || "Outros", vida:10, vr:0}; };
   const dBR = iso => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
-  const brl = v => "R$ " + (+v || 0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const brl = v => KT_UN.moeda(+v || 0); /* R$ mil nas telas */
   const eu = () => Store.me?.email || Store.me?.nome || "";
 
   /* ---------------- dados ---------------- */

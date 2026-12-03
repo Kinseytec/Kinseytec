@@ -11,7 +11,7 @@
      (valor justo, CPC 15; propriedade para investimento, CPC 28). */
 if (window.KT_DD && window.KT_DOCX) (() => {
   const D = KT_DD, {mi} = D, n = v => typeof v === "number" ? (isFinite(v) ? v : null) : num(v);
-  const brl = v => "R$ " + (+v || 0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const brl = v => KT_UN.moeda(+v || 0); /* R$ mil nas telas */
   const f2 = (v, d = 2) => (+v || 0).toLocaleString("pt-BR", {minimumFractionDigits:d, maximumFractionDigits:d});
   const dBR = iso => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
   const nrm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

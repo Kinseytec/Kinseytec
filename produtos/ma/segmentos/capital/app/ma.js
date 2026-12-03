@@ -12,7 +12,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
   const ACESSO = [["convidado","Convidado"],["teaser","Teaser enviado"],["nda","NDA do mandato assinado"],["dataroom","Data room liberado"],["ioi","IOI enviada"],["loi","LOI"],["declinou","Declinou"]];
   const MAND_ST = [["minuta","Minuta em preparação"],["enviado","Enviado ao target"],["negociacao","Em negociação"],["assinado","Assinado"],["encerrado","Encerrado"]];
   const CODINOMES = ["Ipê","Aroeira","Jacarandá","Jatobá","Peroba","Cedro","Angico","Buriti","Carnaúba","Pau-brasil","Jequitibá","Sucupira","Imbuia","Copaíba","Andiroba"];
-  const mi = v => v == null || v === "" ? "—" : "R$ " + fmt(+v, Math.abs(+v) < 10 ? 1 : 0) + " mi";
+  const mi = v => v == null || v === "" ? "—" : KT_UN.moeda(+v * 1e6); /* campos guardados em R$ mi; exibidos na unidade da tela */
   const hoje = () => new Date().toLocaleDateString("pt-BR");
   const opt = (arr, cur) => arr.map(([k, l]) => `<option value="${esc(k)}" ${cur === k ? "selected" : ""}>${esc(l)}</option>`).join("");
 

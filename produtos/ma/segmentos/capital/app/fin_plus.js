@@ -6,7 +6,7 @@
    - o relatório de análises financeiras e a apresentação depois do NDA trazem as mesmas seções. */
 if (window.KT_DD && window.KT_DOCS) (() => {
   const D = KT_DD, FIN = ["balanco", "dre", "balancete"];
-  const mi = v => v == null || !isFinite(v) ? "—" : `R$ ${fmt(v / 1e6, Math.abs(v) >= 1e8 ? 0 : 1)} mi`;
+  const mi = v => KT_UN.moeda(v);
   const S_R = {};
   /* ---------- reprocessar os documentos do dossiê ---------- */
   const candidatos = s => S.evidences.filter(e => e.supplierId === s.id && e.url && /pdf|sheet|excel|csv|xml|text/i.test(`${e.mime || ""} ${e.nome || ""}`) && !/\.(jpe?g|png|heic)$/i.test(e.nome || "")

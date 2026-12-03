@@ -50,6 +50,7 @@ if (window.KT_DD) (() => {
         ${nivel === "N3" ? f("bi-cod", "Nome-código (usado antes do NDA)", s.mandato?.codinome, {ph:"Projeto …"}) : ""}
         ${sel("bi-tipo", "Tipo", SUP_TYPES[nivel].map(t => [t, t]), s.tipo || SUP_TYPES[nivel][0])}
         ${sel("bi-seg", "Segmento", [["", "—"], ...SEGMENTOS.map(x => [x, x])], s.perfil?.segmento || s.segmento)}
+        ${nivel === "N3" ? sel("bi-regt", "Regime tributário (reforma tributária e IR no valuation)", [["", "—"], ...["Lucro real", "Lucro presumido", "Simples Nacional"].map(x => [x, x])], s.perfil?.regime || "") : ""}
         ${f("bi-mun", "Cidade", s.municipio)}${f("bi-uf", "UF", s.uf, {ph:"SP"})}${f("bi-pais", "País", s.pais || "Brasil")}
         ${f("bi-site", "Site", M.site)}${f("bi-cont", "Contato", M.contato)}${f("bi-tel", "Telefone", M.telefone)}
         ${nivel !== "N2" ? sel("bi-par", "Intermediador ou parceiro (N2)", [["", "—"], ...N2.map(x => [x.id, x.nome])], s.parentId) : ""}
@@ -97,7 +98,7 @@ if (window.KT_DD) (() => {
       const nome = v("bi-nome"); if (!nome){ toast("Informe a razão social ou o nome"); $f("bi-nome").focus(); return; }
       if (!id && !junta) procuraJunta([nome, rf?.razao, rf?.fantasia, cart?.razao]);
       const d = dig(v("bi-doc")), seg = v("bi-seg"), nid = id || junta?.id || "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      const o = {nivel, nome, doc:d.length === 14 ? fmtCnpj(d) : v("bi-doc"), tipo:v("bi-tipo"), segmento:seg, perfil:{segmento:seg}, municipio:v("bi-mun"), uf:v("bi-uf").toUpperCase().slice(0, 2), pais:v("bi-pais") || "Brasil",
+      const o = {nivel, nome, doc:d.length === 14 ? fmtCnpj(d) : v("bi-doc"), tipo:v("bi-tipo"), segmento:seg, perfil:{segmento:seg, ...(nivel === "N3" && v("bi-regt") ? {regime:v("bi-regt")} : {})}, municipio:v("bi-mun"), uf:v("bi-uf").toUpperCase().slice(0, 2), pais:v("bi-pais") || "Brasil",
         mapa:{site:v("bi-site"), contato:v("bi-cont"), telefone:v("bi-tel"), obs:v("bi-obs")}};
       if (nivel !== "N2") o.parentId = v("bi-par");
       if (nivel === "N3"){ o.mandato = {codinome:v("bi-cod")}; o.fin = {receita:nv("bi-rec"), ebitda:nv("bi-eb"), divLiq:nv("bi-dl")}; o.investidores = [...$f("bi-inv").selectedOptions].map(x => x.value); if (!s.lado) o.lado = "venda"; if (!s.etapa) o.etapa = "mapeada"; }
@@ -327,7 +328,7 @@ if (window.KT_DD) (() => {
   document.head.appendChild(css);
 
   /* cartão do target na Órbita: mais compacto e com o valuation moderado (FCD) e por múltiplos */
-  const faixaTxt = (a, b) => a == null ? "—" : Math.abs(b - a) < 5e4 ? mi(a) : `R$ ${fmt(a / 1e6, 1)}–${fmt(b / 1e6, 1)} mi`;
+  const faixaTxt = (a, b) => a == null ? "—" : Math.abs(b - a) < 5e4 ? mi(a) : `${KT_UN.moeda(a)} a ${KT_UN.moeda(b)}`;
   function valCartao(s){
     let fcd = null, mult = null, dl = 0, prelim = false, fonte = "";
     try{ if (D.temBal(s) && window.KT_VAL){ const R = KT_VAL.resumo(s); if (R.X && !R.X.vazio){ dl = R.X.dl;

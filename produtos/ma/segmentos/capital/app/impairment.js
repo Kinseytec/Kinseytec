@@ -6,7 +6,7 @@
      recebe a sua parte do fluxo de caixa e do valor contábil (carrying amount).
    - Carrying amount: marca, relacionamento com clientes, outros intangíveis do PPA (líquidos da amortização acumulada),
      mais-valia de ativos, imobilizado contábil, capital de giro e ágio (ajustado a 100% quando há não controladores, item C4).
-   - Valor recuperável = o maior entre o valor em uso (FCD: 5 anos + perpetuidade, com o CAPEX do valuation) e o valor justo
+   - Valor recuperável = o maior entre o valor em uso (FCD até 2033, com os tributos da reforma tributária, + perpetuidade, com o CAPEX do valuation) e o valor justo
      líquido de despesas de venda. Contábil > recuperável = perda; alocação: ágio primeiro, depois pro rata (item 104).
    - Indícios (item 12), teste anual do ágio (itens 10 e 90), taxa antes dos impostos (item 55), sensibilidade (item 134),
      contabilização e efeito fiscal (Lei 12.973). Laudo em PDF e PowerPoint e memória de cálculo em Excel. */
@@ -32,15 +32,15 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
     return c.anos.map(a => { const da = a.da ?? a.rl * cx, capex = a.capex ?? a.rl * cx, oinv = a.oinv || 0, dncg = a.dncg ?? (a.eb - Math.max(0, a.eb - da) * t - capex - a.fcl);
       const eb = a.eb * (1 + dm), ir = Math.max(0, eb - da) * t; return {...a, eb, ir, da, capex, oinv, dncg, fcl:eb - ir - capex - oinv - dncg, pre:eb - capex - oinv - dncg}; }); }
   function vu(X, F, w, g, O = null){
-    const t = X.W.t, cx = X.capex, u = F[4]; let vp = 0;
+    const t = X.W.t, cx = X.capex, N = F.length, u = F[N - 1]; let vp = 0;
     F.forEach(a => { vp += a.fcl / Math.pow(1 + w, a.t - .5); });
     const irP = O ? u.ir * (1 + g) : Math.max(0, u.eb - u.rl * cx) * (1 + g) * t;
-    const fclP = O && O.fclP != null ? O.fclP + (u.eb - O.anos[4].eb) * (1 + g) * (1 - t) : u.eb * (1 + g) - irP - u.rl * cx * (1 + g) - u.rl * X.ncgp * g;
-    const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, 4.5);
+    const fclP = O && O.fclP != null ? O.fclP + (u.eb - O.anos[O.anos.length - 1].eb) * (1 + g) * (1 - t) : u.eb * (1 + g) - irP - u.rl * cx * (1 + g) - u.rl * X.ncgp * g;
+    const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, N - .5);
     return {vp, vtv, v:vp + vtv, fclP, preP:fclP + irP}; }
   /* taxa antes dos impostos: a que, aplicada aos fluxos antes do IR, dá o mesmo valor em uso (item 55) */
   function taxaPre(F, alvo, g, preP){
-    const f = r => F.reduce((a, x) => a + x.pre / Math.pow(1 + r, x.t - .5), 0) + (r > g ? preP / (r - g) / Math.pow(1 + r, 4.5) : 1e30);
+    const f = r => F.reduce((a, x) => a + x.pre / Math.pow(1 + r, x.t - .5), 0) + (r > g ? preP / (r - g) / Math.pow(1 + r, F.length - .5) : 1e30);
     let lo = g + 1e-4, hi = 1.5; if (!(f(hi) < alvo)) return null;
     for (let i = 0; i < 80; i++){ const m = (lo + hi) / 2; if (f(m) > alvo) lo = m; else hi = m; } return (lo + hi) / 2; }
   function fonteDe(s, X){
@@ -53,7 +53,7 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
     return L.length ? L : [{id:"_todo", nome:q.ugc || "Empresa toda", pct:1, pctAg:null, ind:null, obs:"", unica:true}]; }
   function calc(s){
     const Z = KT_POS.ppa(s); if (!Z) return null; const R = Z.R, X = R.X, q = cfg(s), c = (R.mod || V.resumo(s).mod).c, fonte = fonteDe(s, X);
-    const O = q.fluxo?.anos?.length === 5 ? q.fluxo : null, Fs = fluxos(X, c), VUs = vu(X, Fs, X.W.wacc, c.g);
+    const O = q.fluxo?.anos?.length >= 5 && q.fluxo.anos.length === c.anos.length ? q.fluxo : null, Fs = fluxos(X, c), VUs = vu(X, Fs, X.W.wacc, c.g);
     const w = q.taxa != null ? q.taxa / 100 : X.W.wacc, g = q.g != null ? q.g / 100 : c.g, F = fluxos(X, c, 0, O), VU = vu(X, F, w, g, O), pre = taxaPre(F, VU.v, g, VU.preP);
     if (O) fonte.t = `Fluxo revisado pelo consultor (planilha ${O.arquivo || "importada"}) · ${fonte.t}`;
     /* valor justo líquido de despesas de venda pelos múltiplos de mercado */
@@ -134,7 +134,7 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
         ${I.F.map(a => `<tr><td>${a.y}</td><td class="dd-num">${mi(a.rl)}</td><td class="dd-num">${mi(a.eb)}</td><td class="dd-num">${mi(a.capex + a.oinv)}${a.cxInf ? "" : ` <span class="sub" style="font-size:10px">reinv.</span>`}</td><td class="dd-num">${mi(a.fcl)}</td><td class="dd-num">${mi(a.fcl / Math.pow(1 + I.w, a.t - .5))}</td></tr>`).join("")}
         <tr><td>Perpetuidade</td><td colspan="3" class="sub" style="font-size:11.5px">g ${pcx(I.g)} · FCL ${mi(I.VU.fclP)}</td><td></td><td class="dd-num">${mi(I.VU.vtv)}</td></tr>
         <tr><td colspan="5"><b>Valor em uso (100% da empresa)</b></td><td class="dd-num"><b>${mi(I.VU.v)}</b></td></tr></tbody></table></div>
-        <p class="sub" style="margin:6px 0 0;font-size:11.5px">Cenário moderado, sem expansões (item 44), 5 anos + perpetuidade (item 33), CAPEX do valuation (sem CAPEX informado, reinveste a depreciação). WACC pós-IR ${pcx(I.w)}; taxa antes dos impostos equivalente ${pcx(I.pre)} (item 55).</p></details>
+        <p class="sub" style="margin:6px 0 0;font-size:11.5px">Cenário moderado, sem expansões (item 44), projeção até ${I.F[I.F.length - 1].y} com os tributos da reforma tributária + perpetuidade (período maior que 5 anos justificado pela transição da reforma, item 33), CAPEX do valuation (sem CAPEX informado, reinveste a depreciação). WACC pós-IR ${pcx(I.w)}; taxa antes dos impostos equivalente ${pcx(I.pre)} (item 55).</p></details>
       <details id="imp-sens"><summary>Sensibilidade e ponto de equilíbrio (item 134)</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>Excedente · g × taxa</th>${I.grid[0].cel.map(c => `<th class="dd-num">${pcx(c.w)}</th>`).join("")}</tr></thead><tbody>${I.grid.map(l => `<tr><td>g ${pcx(l.g)}</td>${l.cel.map(c => `<td class="dd-num" style="color:${c.folga < 0 ? "var(--bad)" : "inherit"}">${mi(c.folga)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
         ${I.U.map(u => `<p class="sub" style="margin:6px 0 0;font-size:12px">${esc(u.nome)}: ${u.beW != null ? `o excedente zera com WACC de ${pcx(u.beW)} (+${fmt((u.beW - I.w) * 100, 1)} p.p.)` : u.perda > 0 ? "já há perda no WACC atual" : "o excedente não zera com taxas até 60%"}${u.beM != null ? ` ou com EBITDA ${pcx(u.beM)} abaixo do projetado em todos os anos` : ""}.</p>`).join("")}</details>
       <details id="imp-prem"${S.impPrem ? " open" : ""}><summary>Premissas do teste</summary><form id="fimp" style="display:flex;flex-direction:column;gap:8px;margin-top:8px" novalidate><div class="form">
@@ -187,7 +187,7 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
     R.tab(P, ["Componente", "R$"], [...COMP.map(([kk, l]) => [l + (I.am[kk] ? ` (líquido de ${mi(I.am[kk])} amortizados)` : ""), mi(I.U.reduce((a, u) => a + u.cp[kk], 0))]), ["Total do carrying amount", mi(T.cont)]], [.72, .28]);
     sec("Valor em uso · fluxo de caixa descontado");
     R.tab(P, ["Ano", "Receita", "EBITDA", "CAPEX e invest.", "FCL pós-IR", "Valor presente"], [...I.F.map(a => [String(a.y), mi(a.rl), mi(a.eb), mi(a.capex + a.oinv), mi(a.fcl), mi(a.fcl / Math.pow(1 + I.w, a.t - .5))]), ["Perpetuidade", "", "", "", mi(I.VU.fclP), mi(I.VU.vtv)], ["Valor em uso (100%)", "", "", "", "", mi(I.VU.v)]], [.16, .16, .16, .17, .17, .18]);
-    R.par(P, `Cenário moderado, sem expansões, 5 anos + perpetuidade a ${pcx(I.g)}. WACC pós-IR na data do teste ${pcx(I.w)}; taxa antes dos impostos equivalente ${pcx(I.pre)} (item 55). CAPEX conforme o valuation; sem CAPEX informado, reinveste a depreciação.`, {size:8.5});
+    R.par(P, `Cenário moderado, sem expansões, projeção até ${I.F[I.F.length - 1].y} com os tributos da reforma tributária (transição até 2033; período maior que 5 anos justificado, item 33) + perpetuidade a ${pcx(I.g)}. WACC pós-IR na data do teste ${pcx(I.w)}; taxa antes dos impostos equivalente ${pcx(I.pre)} (item 55). CAPEX conforme o valuation; sem CAPEX informado, reinveste a depreciação.`, {size:8.5});
     R.par(P, I.vj != null ? `Valor justo líquido de despesas de venda: EBITDA ${mi(I.X.bp.eb)} × ${fmt(I.multEb, 1)}× = ${mi(I.vjBruto)}, menos despesas de venda de ${fmt(I.cv * 100, 1)}% = ${mi(I.vj)} (100%).` : "Sem comparáveis de mercado: o valor recuperável é o valor em uso.", {size:8.5});
     sec("Teste por unidade geradora de caixa");
     R.tab(P, ["UGC", "% receita", "Valor recuperável", "Carrying amount", "Excedente / perda", "Indício"], I.U.map(u => [u.nome, pcx(u.pct, 0), mi(u.rec), mi(u.cont), mi(u.perda > 0 ? -u.perda : u.folga), u.indU ? "Sim" : "Não"]), [.26, .1, .17, .17, .18, .12]);
@@ -239,17 +239,17 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
     Pm.add([ROT.mult, In(I.multEb || 0), I.C?.eb ? `comparáveis de mercado (${I.C.eb.n} cias.) com desconto de liquidez` : "sem comparáveis: informe"], "mult"); Pm.add([ROT.cv, IP(I.cv), "padrão 2%"], "cv");
     Pm.add([ROT.eb, In(I.X.bp.eb), `balancete de ${I.X.perBase}${I.fonte.k === "wb" ? " (workbook da DD)" : ""}`], "eb"); Pm.add([ROT.pct, IP(I.Z.pct), "mandato / SPA"], "pct"); Pm.add([ROT.agioT, IT(q.agioTotal ? "Sim" : "Não"), "item C4 do CPC 01"], "agioT");
     /* Fluxo de caixa */
-    const Fc = Folha("Fluxo de caixa", [46, 16, 16, 16, 16, 16, 16]); cab(Fc, "Valor em uso · fluxo de caixa descontado"); const C5 = [1, 2, 3, 4, 5].map(i => colL(i));
+    const NF = I.F.length, Fc = Folha("Fluxo de caixa", [46, ...I.F.map(() => 15), 15]); cab(Fc, `Valor em uso · fluxo de caixa descontado até ${I.F[NF - 1].y} (fim da transição da reforma tributária)`); const C5 = I.F.map((_, i) => colL(i + 1));
     Fc.add([He("Item"), ...I.F.map(a => He(String(a.y)))], "ano");
     Object.entries(FL).forEach(([k, l]) => Fc.add([l, ...I.F.map(a => In(k === "oinv" ? a.oinv || 0 : a[k]))], k));
     Fc.add([{v:"Fluxo de caixa livre (pós-IR)", s:"b"}, ...I.F.map((a, i) => Gt(`${C5[i]}${Fc.r("eb")}-${C5[i]}${Fc.r("ir")}-${C5[i]}${Fc.r("capex")}-${C5[i]}${Fc.r("oinv")}-${C5[i]}${Fc.r("dncg")}`, a.fcl))], "fcl");
     Fc.add(["Período (meio do ano)", ...I.F.map((a, i) => Fo(`${i}+0.5`, i + .5, "d"))], "t");
     Fc.add(["Fator de desconto", ...I.F.map((a, i) => Fo(`1/(1+${Pm.x("wacc", "B", 1)})^${C5[i]}${Fc.r("t")}`, 1 / Math.pow(1 + I.w, i + .5), "d"))], "fd");
     Fc.add(["Valor presente", ...I.F.map((a, i) => Fo(`${C5[i]}${Fc.r("fcl")}*${C5[i]}${Fc.r("fd")}`, a.fcl / Math.pow(1 + I.w, i + .5)))], "vp"); Fc.add([]);
-    Fc.add(["FCL da perpetuidade (ano 6)", In(I.VU.fclP)], "fclP");
-    Fc.add(["Valor terminal (Gordon)", Fo(`IFERROR(B${Fc.r("fclP")}/(${Pm.x("wacc", "B", 1)}-${Pm.x("g", "B", 1)}),0)`, I.VU.vtv * Math.pow(1 + I.w, 4.5))], "tv");
-    Fc.add(["Valor presente da perpetuidade", Fo(`B${Fc.r("tv")}/(1+${Pm.x("wacc", "B", 1)})^4.5`, I.VU.vtv)], "vtv");
-    Fc.add(["Soma do valor presente dos 5 anos", Fo(`SUM(B${Fc.r("vp")}:F${Fc.r("vp")})`, I.VU.vp)], "svp");
+    Fc.add(["FCL da perpetuidade (ano seguinte ao último)", In(I.VU.fclP)], "fclP");
+    Fc.add(["Valor terminal (Gordon)", Fo(`IFERROR(B${Fc.r("fclP")}/(${Pm.x("wacc", "B", 1)}-${Pm.x("g", "B", 1)}),0)`, I.VU.vtv * Math.pow(1 + I.w, NF - .5))], "tv");
+    Fc.add(["Valor presente da perpetuidade", Fo(`B${Fc.r("tv")}/(1+${Pm.x("wacc", "B", 1)})^${NF - .5}`, I.VU.vtv)], "vtv");
+    Fc.add([`Soma do valor presente dos ${NF} anos`, Fo(`SUM(B${Fc.r("vp")}:${C5[NF - 1]}${Fc.r("vp")})`, I.VU.vp)], "svp");
     Fc.add([{v:"Valor em uso (100% da empresa)", s:"b"}, Gt(`B${Fc.r("svp")}+B${Fc.r("vtv")}`, I.VU.v)], "vu");
     Fc.add(["Perpetuidade / valor em uso", FoP(`IFERROR(B${Fc.r("vtv")}/B${Fc.r("vu")},0)`, I.VU.vtv / I.VU.v)], "pp");
     Fc.add([{v:"Valor justo líquido de despesas de venda (100%)", s:"b"}, Gt(`${Pm.x("eb", "B", 1)}*${Pm.x("mult", "B", 1)}*(1-${Pm.x("cv", "B", 1)})`, I.vj ?? 0)], "vj");
@@ -313,7 +313,7 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
       "Valor contábil ≤ recuperável: nenhuma ação. Valor contábil > recuperável: perda por impairment, reduzindo o valor contábil até o recuperável (item 59).",
       "Teste anual, com ou sem indício: ágio de combinação de negócios, intangíveis de vida útil indefinida e intangíveis ainda não em uso (itens 10 e 90).",
       "Demais ativos (imobilizado · CPC 27, intangíveis com vida útil definida): teste quando houver indício interno ou externo (item 12).",
-      "Valor em uso: fluxos do ativo no estado atual, sem reestruturações não comprometidas nem melhorias (item 44); no máximo 5 anos de projeção, salvo justificativa (item 33).",
+      "Valor em uso: fluxos do ativo no estado atual, sem reestruturações não comprometidas nem melhorias (item 44); no máximo 5 anos de projeção, salvo justificativa (item 33): aqui a projeção vai até 2033 porque a transição da reforma tributária (CBS, IBS e Imposto Seletivo) muda os tributos ano a ano até lá.",
       "Taxa de desconto antes dos impostos (item 55): o sistema calcula a equivalente à taxa pós-IR.",
       "UGC: o menor grupo identificável de ativos que gera entradas de caixa independentes (item 6). O ágio é alocado às UGCs que se beneficiam da combinação (item 80).",
       "Alocação da perda: primeiro ao ágio da UGC, depois pro rata aos demais ativos, sem ficar abaixo do maior entre o valor justo líquido, o valor em uso e zero (itens 104 e 105).",
@@ -342,9 +342,9 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
     if (g != null && Math.abs(g - I.c.g) > 1e-5) up.g = +(g * 100).toFixed(4); if (mu != null && (!I.multEb || Math.abs(mu - I.multEb) > .005)) up.mult = mu; if (cv != null) up.custoVenda = +(cv * 100).toFixed(4);
     up.agioTotal = /^s/i.test(String(val(Pm, ROT.agioT) || "")); lidos.push("premissas");
     /* fluxo de caixa: se o consultor alterou, passa a valer o fluxo dele */
-    const anosRow = Fc.find(r => String(r?.[0] || "").trim() === "Item") || []; const anos = [1, 2, 3, 4, 5].map(c => +anosRow[c] || I.F[c - 1].y);
-    const fl = Object.fromEntries(Object.entries(FL).map(([k, l]) => [k, [1, 2, 3, 4, 5].map(c => nb(row(Fc, l)?.[c]))]));
-    const fclP = nb(val(Fc, "FCL da perpetuidade (ano 6)"));
+    const anosRow = Fc.find(r => String(r?.[0] || "").trim() === "Item") || []; const CI = I.F.map((_, i) => i + 1), anos = CI.map(c => +anosRow[c] || I.F[c - 1].y);
+    const fl = Object.fromEntries(Object.entries(FL).map(([k, l]) => [k, CI.map(c => nb(row(Fc, l)?.[c]))]));
+    const fclP = nb(val(Fc, "FCL da perpetuidade (ano seguinte ao último)") ?? val(Fc, "FCL da perpetuidade (ano 6)"));
     if (fl.eb.every(v => v != null)){
       const A = anos.map((y, i) => ({y, rl:fl.rl[i] || 0, eb:fl.eb[i], ir:fl.ir[i] || 0, capex:fl.capex[i] || 0, oinv:fl.oinv[i] || 0, dncg:fl.dncg[i] || 0}));
       const dif = A.some((a, i) => ["rl", "eb", "ir", "capex", "oinv", "dncg"].some(k => Math.abs(a[k] - (k === "oinv" ? I.Fs[i].oinv || 0 : I.Fs[i][k])) > Math.max(1000, Math.abs(I.Fs[i][k] || 0) * .005))) || (fclP != null && Math.abs(fclP - I.VUs.fclP) > Math.max(1000, Math.abs(I.VUs.fclP) * .005));

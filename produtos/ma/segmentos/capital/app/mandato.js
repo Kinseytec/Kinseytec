@@ -23,7 +23,7 @@ if (window.KT_DD) (() => {
     return P.map((p, i) => i === 0 ? p.t : (i === P.length - 1 && (p.v < 100 || p.v % 100 === 0) ? " e " : ", ") + p.t).join("");
   }
   const fem = t => t.replace(/\bum\b/g, "uma").replace(/\bdois\b/g, "duas").replace(/entos\b/g, "entas");
-  const brl = v => "R$ " + (+v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const brl = v => KT_UN.moeda(+v);
   const reais = v => { v = Math.round(v * 100) / 100; const i = Math.floor(v + 1e-9), c = Math.round((v - i) * 100); let e = extenso(i);
     if (/(milhão|milhões|bilhão|bilhões)$/.test(e)) e += " de"; let t = i ? `${e} ${i === 1 ? "real" : "reais"}` : "";
     if (c) t += (t ? " e " : "") + extenso(c) + (c === 1 ? " centavo" : " centavos"); return `${brl(v)} (${t || "zero real"})`; };

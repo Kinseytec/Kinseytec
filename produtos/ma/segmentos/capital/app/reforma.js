@@ -75,21 +75,25 @@ if (window.KT_VAL && window.KT_DD) (() => {
     const ano = y => { if (y <= 2026 || simples) return {dTax:0, carga:oldPc + oldIcms}; const fi = fIcms(y);
       const carga = cbsLiq + isV + fi * oldIcms + (1 - fi) * ibsLiq; return {dTax:carga - (oldPc + oldIcms), carga}; };
     const delta = y => -ano(y).dTax * (1 - rep) / (B.RL || 1);
-    return {Pm, B, red, cbs, ibs, rep, simples, oldPc, oldIcms, cbsLiq, ibsLiq, isV, ano, delta, cargaAtual:div(oldPc + oldIcms, B.RL), cargaPlena:div(cbsLiq + ibsLiq + isV, B.RL)};
+    /* tributos sobre a venda de cada ano (R$, na receita líquida do ano), líquidos dos créditos */
+    const quebra = (y, rl) => { const k = (rl || 0) / (B.RL || 1), fi = fIcms(y), novo = !(y <= 2026 || simples);
+      const o = {pcIpi:novo ? 0 : oldPc * k, icmsIss:(novo ? fi : 1) * oldIcms * k, cbs:novo ? cbsLiq * k : 0, ibs:novo ? (1 - fi) * ibsLiq * k : 0, is:novo ? isV * k : 0};
+      o.total = o.pcIpi + o.icmsIss + o.cbs + o.ibs + o.is; o.atual = (oldPc + oldIcms) * k; o.repasse = (o.total - o.atual) * rep; o.etapa = ETAPA(y); return o; };
+    return {Pm, B, red, cbs, ibs, rep, simples, oldPc, oldIcms, cbsLiq, ibsLiq, isV, ano, delta, quebra, cargaAtual:div(oldPc + oldIcms, B.RL), cargaPlena:div(cbsLiq + ibsLiq + isV, B.RL)};
   }
 
   /* valuation com os impactos: FCD moderado até 2033 com e sem os efeitos; o impacto soma-se ao FCD padrão */
   function calc(s, X, mod){
     if (!X || X.vazio || !X.bp?.K) return null;
-    const M = modelo(s, X), ate = Math.max(2033, X.y0 + 5), aj = (y, rl) => M.delta(y) * rl;
-    const sem = KT_VAL.cenario(X, "mod", 0, {ate}), com = KT_VAL.cenario(X, "mod", 0, {ate, aj});
-    const semA = KT_VAL.cenario(X, "mod", .01, {ate}), comA = KT_VAL.cenario(X, "mod", .01, {ate, aj}), semB = KT_VAL.cenario(X, "mod", -.01, {ate}), comB = KT_VAL.cenario(X, "mod", -.01, {ate, aj});
-    const imp = com.ev - sem.ev, iA = comA.ev - semA.ev, iB = comB.ev - semB.ev;
-    const evs = [mod.min + Math.min(iA, iB, imp), mod.max + Math.max(iA, iB, imp)];
-    const anos = sem.anos.map((a, i) => ({y:a.y, rl:a.rl, ebSem:a.eb, ebCom:com.anos[i].eb, d:com.anos[i].eb - a.eb, carga:div(M.ano(a.y).carga, M.B.RL), etapa:ETAPA(a.y)})).filter(a => a.y >= 2026 && a.y <= 2033);
+    /* o FCD do valuation já vai até 2033 com a reforma (X.rf); aqui o mesmo FCD sem a reforma, para mostrar o impacto */
+    const M = X.rf || modelo(s, X), X2 = X.rf ? X : {...X, rf:M};
+    const sem = KT_VAL.cenario(X2, "mod", 0, {semRef:true}), com = KT_VAL.cenario(X2, "mod", 0);
+    const semA = KT_VAL.cenario(X2, "mod", .01, {semRef:true}), semB = KT_VAL.cenario(X2, "mod", -.01, {semRef:true}), comA = KT_VAL.cenario(X2, "mod", .01), comB = KT_VAL.cenario(X2, "mod", -.01);
+    const imp = com.ev - sem.ev, evs = [Math.min(comA.ev, comB.ev), Math.max(comA.ev, comB.ev)], semEv = [Math.min(semA.ev, semB.ev), Math.max(semA.ev, semB.ev)];
+    const anos = sem.anos.map((a, i) => ({y:a.y, rl:a.rl, ebSem:a.eb, ebCom:com.anos[i].eb, d:com.anos[i].eb - a.eb, fclSem:a.fcl, fclCom:com.anos[i].fcl, ir:com.anos[i].ir, trib:M.quebra(a.y, a.rl), carga:div(M.ano(a.y).carga, M.B.RL), etapa:ETAPA(a.y)})).filter(a => a.y >= 2026 && a.y <= 2033);
     const pleno = M.delta(2033) * X.bp.rl;
-    return {ok:true, M, imp, min:evs[0], max:evs[1], c:mod.c.ev + imp, anos, pleno, ebBase:X.bp.eb,
-      base:`FCD moderado + impacto da reforma de ${mi(imp)} (FCD até 2033); EBITDA ${pleno >= 0 ? "+" : "−"}${mi(Math.abs(pleno))}/ano no regime pleno`};
+    return {ok:true, M, imp, min:evs[0], max:evs[1], c:com.ev, semC:sem.ev, semMin:semEv[0], semMax:semEv[1], com, sem, anos, pleno, ebBase:X.bp.eb,
+      base:`mesmo FCD sem os tributos da reforma; impacto da reforma ${imp >= 0 ? "+" : "−"}${mi(Math.abs(imp))} no valor, EBITDA ${pleno >= 0 ? "+" : "−"}${mi(Math.abs(pleno))}/ano no regime pleno (2033)`};
   }
 
   /* ---------- aba "Reforma tributária" do valuation ---------- */
@@ -101,7 +105,7 @@ if (window.KT_VAL && window.KT_DD) (() => {
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px">
         <div><div class="eyebrow">Impactos econômicos · EC 132/2023 e LC 214/2025</div><h3 style="margin:2px 0 0">Valuation com os impactos da reforma tributária</h3>
         <p class="sub" style="margin:4px 0 0">Estimativa do efeito da troca de PIS/Cofins, IPI, ICMS e ISS por CBS, IBS e Imposto Seletivo no EBITDA e no valor, ano a ano até 2033, com o balancete da data-base e o cadastro. Não substitui a análise tributária: use para negociar com números e premissas à vista.</p></div>
-        <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, `FCD moderado ${mi(R.mod.min)} a ${mi(R.mod.max)}`)}${k("Impacto no valor", sinal(RF.imp), "FCD até 2033 com × sem a reforma")}
+        <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, "FCD moderado até 2033 · usado no valuation")}${k("Sem a reforma (comparação)", `${mi(RF.semMin)} a ${mi(RF.semMax)}`, "mesmo FCD, tributos atuais")}${k("Impacto no valor", sinal(RF.imp), "com × sem a reforma")}
           ${k("Impacto no EBITDA · regime pleno (2033)", sinal(RF.pleno) + "/ano", `${pc(div(RF.pleno, RF.ebBase))} do EBITDA da base`)}${k("Carga líquida sobre a receita", `${pc(M.cargaAtual)} → ${pc(M.cargaPlena)}`, "hoje → 2033")}</div>
         ${M.simples ? `<div class="banner">Simples Nacional: o target continua no regime único, sem efeito direto estimado. Clientes empresas passam a aproveitar só o crédito do valor pago no Simples; se a maior parte da receita for com empresas, avalie a opção de recolher IBS e CBS por fora (marque abaixo para simular).</div>` : ""}
         ${M.B.aviso ? `<div class="banner">${esc(M.B.aviso)}</div>` : ""}

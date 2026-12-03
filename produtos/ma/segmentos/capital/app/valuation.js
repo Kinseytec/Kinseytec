@@ -186,26 +186,36 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     const W = wacc(s, Bs, vl), K = bp.K;
     const capex = (vl.capex ?? (div(K.da, K.recLiq) * 100 || 3)) / 100, ncgp = (vl.ncgp ?? (div(K.ncg, K.recLiq) * 100 || 10)) / 100;
     const pt = ponte(s, bp), dl = pt.total;
-    return {Bs, H, vl, bp, perBase, histL, total, mgHist, mgMax, W, capex, ncgp, dl, pt, nomes, y0:bp.ano};
+    const X = {Bs, H, vl, bp, perBase, histL, total, mgHist, mgMax, W, capex, ncgp, dl, pt, nomes, y0:bp.ano, s, ...regimeIR(s)};
+    if (window.KT_REFORMA){ try{ X.rf = KT_REFORMA.modelo(s, X); }catch(e){ console.warn("reforma tributária", e); } }
+    return X;
   }
-  function cenario(X, tipo, dw = 0, op = {}){ /* op.ate: último ano explícito (ex.: 2033 na reforma tributária); op.aj(ano, receita, ebitda): ajuste no EBITDA */
+  /* IRPJ e CSLL pelo regime do cadastro: lucro real (34% do EBIT), presumido (presunção sobre a receita) ou Simples (dentro do DAS) */
+  const ANO_FIM = 2033; /* todo fluxo de caixa vai até 2033 (fim da transição da reforma tributária); a perpetuidade parte de 2033 */
+  function regimeIR(s){
+    const r = String(s?.perfil?.regime || s?.regime || "").toLowerCase(), cnae = String(s?.receita?.cnae || s?.cnae || "").replace(/\D/g, "").padStart(7, "0"), serv = !/^(0|1|2|3[0-3]|4[5-7])/.test(cnae);
+    if (/presumid/.test(r)) return {reg:"presumido", presF:serv ? .32 * .25 + .32 * .09 : .08 * .25 + .12 * .09, regTxt:`Lucro presumido: IRPJ e CSLL sobre a receita (presunção de ${serv ? "32%" : "8% e 12%"})`};
+    if (/simples/.test(r)) return {reg:"simples", presF:0, regTxt:"Simples Nacional: IRPJ e CSLL dentro do DAS (nas deduções da receita)"};
+    return {reg:"real", presF:0, regTxt:"Lucro real: IRPJ e CSLL de 34% sobre o resultado operacional"}; }
+  const irDe = (X, ebit, rl) => X.reg === "presumido" ? Math.max(0, rl) * X.presF : X.reg === "simples" ? 0 : Math.max(0, ebit) * X.W.t;
+  function cenario(X, tipo, dw = 0, op = {}){ /* até 2033 (op.ate muda o último ano); tributos da reforma no EBITDA, salvo op.semRef; op.aj(ano, receita, ebitda): ajuste extra */
     const {Bs, bp, vl, histL, W} = X, fRL = div(bp.rl, bp.rb) || 1, g = (1 + gPerp(W.seg, Bs, vl).v / 100) * (1 + Bs.P.infBR.v / 100) - 1, w = W.wacc + dw;
     let rec = {...bp.lin}; if (!Object.keys(rec).length) rec = {Receita:bp.rb};
     const mg = tipo === "mod" ? X.mgHist : (vl.margemOt != null ? vl.margemOt / 100 : div(bp.eb, bp.rl));
-    const anos = [], N = op.ate ? Math.max(5, op.ate - X.y0) : 5; let rlAnt = bp.rl, vp = 0, daExtra = 0;
+    const anos = [], N = Math.max(5, (op.ate || ANO_FIM) - X.y0), RF = op.semRef ? null : X.rf; let rlAnt = bp.rl, vp = 0, daExtra = 0;
     for (let t = 1; t <= N; t++){ const y = X.y0 + t, inf = ipcaAno(Bs, y); let rb = 0;
       Object.keys(rec).forEach(l => { const gr = tipo === "mod" ? (vl.premMod?.[l]?.real != null ? vl.premMod[l].real / 100 : cl(histL[l]?.real ?? 0, -.1, .15)) : Math.max(vl.prem?.[l]?.real != null ? vl.prem[l].real / 100 : cl(histL[l]?.real ?? 0, -.1, .15), vl.premMod?.[l]?.real != null ? vl.premMod[l].real / 100 : -1); /* o otimista nunca fica abaixo do moderado */ rec[l] = rec[l] * (1 + gr) * (1 + inf); rb += rec[l]; });
       let rl = rb * fRL, eb = rl * mg, novos = 0;
       if (tipo === "ot") Object.values(vl.novos || {}).filter(Boolean).forEach(nv => { const ini = +nv.inicio || 1; if (t < ini) return; let r = (+nv.rec1 || 0) * 1e6; for (let k = ini; k < t; k++) r *= (1 + (+nv.cresc || 0) / 100); let idx = 1; for (let k = 1; k <= t; k++) idx *= 1 + ipcaAno(Bs, X.y0 + k); r *= idx; novos += r; eb += r * (+nv.margem || 0) / 100; });
-      rl += novos; if (op.aj) eb += op.aj(y, rl, eb) || 0; /* CAPEX: o informado no ano (R$ mi) ou o reinvestimento da própria depreciação; o que passar da depreciação deprecia em 10 anos */
+      rl += novos; const dRef = RF ? RF.delta(y) * rl : 0; eb += dRef; if (op.aj) eb += op.aj(y, rl, eb) || 0; /* CAPEX: o informado no ano (R$ mi) ou o reinvestimento da própria depreciação; o que passar da depreciação deprecia em 10 anos */
       const daB = rl * X.capex, cxI = vl.capexAno?.[y], capex = cxI != null && cxI !== "" && isFinite(cxI) ? +cxI * 1e6 : daB, oinv = (+vl.invAno?.[y] || 0) * 1e6;
-      const da = daB + daExtra, ebit = eb - da, ir = Math.max(0, ebit) * W.t, dncg = (rl - rlAnt) * X.ncgp, fcl = eb - ir - capex - oinv - dncg;
+      const da = daB + daExtra, ebit = eb - da, ir = irDe(X, ebit, rl), dncg = (rl - rlAnt) * X.ncgp, fcl = eb - ir - capex - oinv - dncg;
       daExtra += (capex - daB) / 10;
-      vp += fcl / Math.pow(1 + w, t - .5); anos.push({t, y, rl, eb, mg:div(eb, rl), fcl, novos, cres:div(rl, rlAnt) - 1, da, ir, capex, oinv, dncg, cxInf:cxI != null && cxI !== ""}); rlAnt = rl; }
+      vp += fcl / Math.pow(1 + w, t - .5); anos.push({t, y, rl, eb, mg:div(eb, rl), fcl, novos, cres:div(rl, rlAnt) - 1, da, ir, capex, oinv, dncg, cxInf:cxI != null && cxI !== "", dRef, trib:RF?.quebra ? RF.quebra(y, rl) : null}); rlAnt = rl; }
     /* perpetuidade (Gordon) com o capital de giro crescendo à taxa g e desconto no meio do período, como nos modelos Kinsey */
-    const u = anos[N - 1], fclP = u.eb * (1 + g) - Math.max(0, u.eb - u.rl * X.capex) * (1 + g) * W.t - u.rl * X.capex * (1 + g) - u.rl * X.ncgp * g;
+    const u = anos[N - 1], fclP = u.eb * (1 + g) - irDe(X, u.eb - u.rl * X.capex, u.rl) * (1 + g) - u.rl * X.capex * (1 + g) - u.rl * X.ncgp * g;
     const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, N - .5), ev = vp + vtv;
-    return {anos, ev, vtv, g, w, mg, fclP, eq:ev - X.dl, mult:div(ev, bp.eb)};
+    return {anos, ev, vtv, g, w, mg, fclP, eq:ev - X.dl, mult:div(ev, bp.eb), N, ano0:X.y0 + 1, anoFim:X.y0 + N, comRef:!!RF};
   }
   const faixa = (X, tipo) => { const c = cenario(X, tipo), a = cenario(X, tipo, .01), b = cenario(X, tipo, -.01); return {c, min:Math.min(a.ev, b.ev), max:Math.max(a.ev, b.ev)}; };
 
@@ -319,9 +329,9 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     const mg = vl.mgPrev != null ? vl.mgPrev / 100 : (C.mg?.med || REF_MG[seg] || .12), fonteMg = vl.mgPrev != null ? "informada pelo consultor" : C.mg ? `mediana de ${C.mg.n} comparáveis` : `referência Kinsey para ${seg}`;
     const capex = .03, ncgp = .10, g = (1 + gPerp(seg, Bs, vl).v / 100) * (1 + Bs.P.infBR.v / 100) - 1, w = W.wacc, y0 = new Date().getFullYear() - 1;
     let rl = fat * 1e6, rlAnt = rl, vp = 0; const anos = [];
-    for (let t = 1; t <= 5; t++){ rl *= 1 + ipcaAno(Bs, y0 + t); const eb = rl * mg, ir = Math.max(0, eb - rl * capex) * W.t, fcl = eb - ir - rl * capex - (rl - rlAnt) * ncgp; vp += fcl / Math.pow(1 + w, t - .5); anos.push({y:y0 + t, rl, eb, fcl}); rlAnt = rl; }
-    const u = anos[4], fclP = u.eb * (1 + g) - Math.max(0, u.eb - u.rl * capex) * (1 + g) * W.t - u.rl * capex * (1 + g) - u.rl * ncgp * g;
-    const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, 4.5), ev = vp + vtv, eb0 = fat * 1e6 * mg;
+    const N = Math.max(5, ANO_FIM - y0); for (let t = 1; t <= N; t++){ rl *= 1 + ipcaAno(Bs, y0 + t); const eb = rl * mg, ir = Math.max(0, eb - rl * capex) * W.t, fcl = eb - ir - rl * capex - (rl - rlAnt) * ncgp; vp += fcl / Math.pow(1 + w, t - .5); anos.push({y:y0 + t, rl, eb, fcl}); rlAnt = rl; }
+    const u = anos[N - 1], fclP = u.eb * (1 + g) - Math.max(0, u.eb - u.rl * capex) * (1 + g) * W.t - u.rl * capex * (1 + g) - u.rl * ncgp * g;
+    const tv = w > g ? fclP / (w - g) : 0, vtv = tv / Math.pow(1 + w, N - .5), ev = vp + vtv, eb0 = fat * 1e6 * mg;
     return {Bs, W, C, vl, seg, rl:fat * 1e6, mg, fonteMg, eb:eb0, ev, vtv, mult:div(ev, eb0), g, anos, fonteF:s.fin?.fonte || (s.mapa?.fat ? "mapa M&A" : "cadastro")};
   }
   function waccRows(W, Bs, vl){ const P = Bs.P;
@@ -416,16 +426,16 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
   function resumo(s){ /* usado pela síntese e pelos relatórios */
     const X = contexto(s); if (X.vazio) return {X};
     const mod = faixa(X, "mod"), ot = faixa(X, "ot"), C = comparaveis(s), T = transacoes(s), P = X.Bs.P, d = 1 - P.desc.v / 100, e = X.bp.eb;
-    const met = [["FCD · moderado (histórico)", mod.min, mod.max, `WACC ${pc(X.W.wacc)} ±1 p.p.`, "#38B6FF"]];
+    const met = [[X.rf ? "FCD · moderado com a reforma tributária (até 2033)" : "FCD · moderado (histórico, até 2033)", mod.min, mod.max, `WACC ${pc(X.W.wacc)} ±1 p.p. · ${X.regTxt}`, "#38B6FF"]];
     if (C.eb) met.push(["Múltiplos de mercado · EV/EBITDA", e * C.eb.p25 * d, e * C.eb.p75 * d, `${xx(C.eb.p25)} a ${xx(C.eb.p75)} (${C.eb.n} cias.), −${fmt(P.desc.v, 0)}% de liquidez`, "#38B6FF"]);
     if (C.rec) met.push(["Múltiplos de mercado · EV/Receita", X.bp.rl * C.rec.p25 * d, X.bp.rl * C.rec.p75 * d, `${xx(C.rec.p25, 2)} a ${xx(C.rec.p75, 2)}`, "#38B6FF"]);
     const nop = (X.bp.K.naoOp || 0) * (1 - X.W.t), ll = X.bp.K.ll + X.bp.A.lucro - nop; /* lucro recorrente: sem o resultado não operacional, líquido de IR */
     if (C.pl && ll > 0) met.push(["Múltiplos de mercado · P/L (equity)", ll * C.pl.p25 * d + X.dl, ll * C.pl.p75 * d + X.dl, `${xx(C.pl.p25)} a ${xx(C.pl.p75)} o lucro líquido recorrente de ${mi(ll)}${nop ? ` (sem ${mi(nop)} de resultado não operacional)` : ""}`, "#38B6FF"]);
     if (T.eb) met.push(["Transações comparáveis · EV/EBITDA", e * T.eb.p25, e * T.eb.p75, `${xx(T.eb.p25)} a ${xx(T.eb.p75)} (${T.eb.n} transações)`, "#38B6FF"]);
     const pl = X.bp.K.PL + X.bp.A.pl; met.push(["Patrimônio líquido ajustado", pl + X.dl, pl + X.dl, "PL ajustado + dívida líquida (piso de referência)", "#7A8699"]);
-    met.push(["FCD · otimista (justificado)", ot.min, ot.max, "premissas do consultor e novos negócios", "#C39BFF"]);
-    let RF = null; if (window.KT_REFORMA){ try{ RF = KT_REFORMA.calc(s, X, mod); if (RF?.ok) met.splice(1, 0, ["FCD com impactos da reforma tributária (até 2033)", RF.min, RF.max, RF.base, "#3DDC97"]); }catch(e){ console.warn("reforma tributária", e); RF = null; } }
-    const base2 = met.filter(m => /moderado|EV\/EBITDA/.test(m[0]) && !/Transações/.test(m[0]));
+    met.push([X.rf ? "FCD · otimista com a reforma tributária (justificado)" : "FCD · otimista (justificado)", ot.min, ot.max, "premissas do consultor e novos negócios", "#C39BFF"]);
+    let RF = null; if (window.KT_REFORMA){ try{ RF = KT_REFORMA.calc(s, X, mod); if (RF?.ok) met.splice(1, 0, ["Comparação · FCD moderado sem a reforma tributária", RF.semMin, RF.semMax, RF.base, "#7A8699"]); }catch(e){ console.warn("reforma tributária", e); RF = null; } }
+    const base2 = met.filter(m => /moderado|EV\/EBITDA/.test(m[0]) && !/Transações|Comparação/.test(m[0]));
     const rec = [base2.reduce((a, m) => a + m[1], 0) / base2.length, base2.reduce((a, m) => a + m[2], 0) / base2.length];
     return {X, mod, ot, C, T, met, rec, RF, A:alertas(s, X)};
   }
@@ -479,7 +489,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     const comp = H.comp.length ? H.comp.map(g => tbl([`Comparativo ${g[0].meses} meses até ${String(g[0].mes).padStart(2, "0")}`, ...g.map(p => String(p.ano)), "Variação"], [
       tr(["Receita líquida", ...g.map(p => mi(p.rl / p.K.f)), pc(g[g.length - 1].rl / g[g.length - 2].rl - 1)]), tr(["EBITDA ajustado", ...g.map(p => mi(p.eb / p.K.f)), pc(g[g.length - 1].eb / g[g.length - 2].eb - 1)]),
       ...X.nomes.map(l => tr([esc(l), ...g.map(p => mi((p.lin[l] || 0) / p.K.f)), pc((g[g.length - 1].lin[l] || 0) / (g[g.length - 2].lin[l] || NaN) - 1)]))])).join("") : `<p class="sub" style="margin:0">Importe balancetes de períodos iguais em anos diferentes (ex.: set/2025 e set/2026, 9 meses) para o comparativo.</p>`;
-    const proj = (c, l) => tbl([l, ...c.anos.map(a => String(a.y))], [tr(["Receita líquida", ...c.anos.map(a => mi(a.rl))]), tr(["Crescimento nominal", ...c.anos.map(a => pc(a.cres))]), ...(c.anos.some(a => a.novos) ? [tr(["dos quais novos negócios", ...c.anos.map(a => mi(a.novos))])] : []), tr(["EBITDA", ...c.anos.map(a => mi(a.eb))]), tr(["Margem EBITDA", ...c.anos.map(a => pc(a.mg))]), tr(["Fluxo de caixa livre", ...c.anos.map(a => mi(a.fcl))])]);
+    const proj = (c, l) => tbl([l, ...c.anos.map(a => String(a.y))], [tr(["Receita líquida", ...c.anos.map(a => mi(a.rl))]), tr(["Crescimento nominal", ...c.anos.map(a => pc(a.cres))]), ...(c.anos.some(a => a.novos) ? [tr(["dos quais novos negócios", ...c.anos.map(a => mi(a.novos))])] : []), ...(c.anos.some(a => a.trib) ? [tr(["Tributos sobre a venda (reforma)", ...c.anos.map(a => mi(a.trib?.total))]), tr(["<span class=\"sub\">PIS/Cofins/IPI · ICMS/ISS</span>", ...c.anos.map(a => `<span class="sub">${mi(a.trib?.pcIpi)} · ${mi(a.trib?.icmsIss)}</span>`)]), tr(["<span class=\"sub\">CBS · IBS · Imposto Seletivo</span>", ...c.anos.map(a => `<span class="sub">${mi(a.trib?.cbs)} · ${mi(a.trib?.ibs)} · ${mi(a.trib?.is)}</span>`)]), tr(["Impacto da reforma no EBITDA", ...c.anos.map(a => a.dRef ? `<span style="color:${a.dRef < 0 ? "var(--bad)" : "var(--ok)"}">${a.dRef < 0 ? "−" : "+"}${mi(Math.abs(a.dRef))}</span>` : "—")])] : []), tr(["EBITDA", ...c.anos.map(a => mi(a.eb))]), tr(["Margem EBITDA", ...c.anos.map(a => pc(a.mg))]), tr([`IRPJ e CSLL (${X.reg === "presumido" ? "presumido" : X.reg === "simples" ? "no DAS" : "lucro real"})`, ...c.anos.map(a => mi(a.ir))]), tr(["Fluxo de caixa livre", ...c.anos.map(a => mi(a.fcl))])]) + `<p class="sub" style="margin:4px 0 0;font-size:12px">Projeção até ${c.anoFim || 2033}, fim da transição da reforma tributária; a perpetuidade parte de ${c.anoFim || 2033} com o regime pleno (IBS e CBS). ${esc(X.regTxt || "")}.</p>`;
     const P = Bs.P, wr = [["Taxa livre de risco (USD)", pc(P.rf.v / 100), P.rf.fonte], [`Beta do setor · ${W.seg} (desalavancado)`, fmt(W.bu, 2), `base de apuração Kinsey · segmento ${W.seg} do cadastro${s.receita?.cnae ? ` (CNAE ${s.receita.cnae})` : ""}`], ["Dívida / patrimônio", fmt(W.de, 2), vl.de != null ? "informado pelo consultor" : "setorial"], ["<b>Beta usado no custo do capital próprio</b>", `<b>${fmt(W.bl, 2)}</b>`, `realavancado: ${fmt(W.bu, 2)} × (1 + (1 − ${fmt(W.t * 100, 0)}%) × ${fmt(W.de, 2)})`],
       ["Prêmio de mercado (ERP)", pc(P.erp.v / 100), P.erp.fonte], ["Risco-país", pc(P.crp.v / 100), P.crp.fonte], ["Prêmio de tamanho", pc(W.size / 100), P.size.fonte], ["Custo do capital próprio (USD)", pc(W.keUSD), "CAPM"],
       ["Custo do capital próprio (R$)", pc(W.ke), `inflação ${fmt(P.infBR.v, 1)}% Brasil / ${fmt(P.infUS.v, 1)}% EUA`], ["Custo da dívida (antes do IR)", pc(W.kd), `Selic média Focus ${fmt(W.selicLP, 2)}% + spread ${fmt(P.spread.v, 1)} p.p.`], ["Custo da dívida (após IR)", pc(W.kdLiq), `IR/CS ${fmt(P.ir.v, 0)}%`],
@@ -612,5 +622,5 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
       const emite = async md => { await KT_REL.valuation(s, b.dataset.vrel, md); up(s, {dd:{vl:{emissoes:{["e" + Date.now().toString(36)]:{em:nowISO(), fmt:b.dataset.vrel, por:Store.me?.email || "", faixa:`${mi(R.rec[0])} a ${mi(R.rec[1])}`}}}}}); };
       try{ if (b.dataset.vrel === "pdf" && window.KT_GRAF) KT_GRAF.modo("Valuation · " + s.nome, emite); else await emite("completo"); }catch(e){ console.error(e); toast("Não foi possível gerar o relatório."); } });
   }
-  window.KT_VAL = {gPerp, refC, prev, grupos, revisarWacc, cmpEbitda, resumo, contexto, historico, cenario, wacc, comparaveis, transacoes, alertas, podeEmitir, base, perfilFalta, editarPerfil, linhasDe};
+  window.KT_VAL = {ANO_FIM, regimeIR, irDe, gPerp, refC, prev, grupos, revisarWacc, cmpEbitda, resumo, contexto, historico, cenario, wacc, comparaveis, transacoes, alertas, podeEmitir, base, perfilFalta, editarPerfil, linhasDe};
 })();

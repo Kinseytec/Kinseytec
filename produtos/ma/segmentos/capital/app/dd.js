@@ -9,9 +9,9 @@ if (typeof MA_MODELOS !== "undefined") (() => {
   const AREAS = [["contabil","Contábil"],["financeira","Financeira"],["trabalhista","Trabalhista"],["tributaria","Tributária"]], AREAS_TODAS = [...AREAS, ["juridica","Jurídica"]];
   const areaNome = k => (AREAS_TODAS.find(a => a[0] === k) || [k, k])[1];
   const EF = [["ebitda","EBITDA"],["divida","Dívida líquida"],["ncg","Capital de giro"],["pl","Patrimônio líquido"],["lucro","Lucro líquido"]];
-  const mi = (v, d = 1) => v == null || !isFinite(v) ? "—" : (v < 0 ? "−" : "") + "R$ " + fmt(Math.abs(v) / 1e6, d) + " mi";
-  /* padrão do sistema: R$ milhões (R$ mi); efeitos de ajuste com sinal e 2 casas (R$ 0,35 mi = R$ 350 mil) */
-  const mil = v => v == null || !isFinite(v) ? "—" : (v < 0 ? "−" : "+") + "R$ " + fmt(Math.abs(v) / 1e6, 2) + " mi";
+  const mi = (v, d) => KT_UN.moeda(v, d); /* telas em R$ mil; dossiê em R$ mi; relatórios em R$ mil ou R$ (moeda.js) */
+  /* padrão do sistema: telas em R$ mil; efeitos de ajuste com sinal */
+  const mil = v => v == null || !isFinite(v) ? "—" : (v < 0 ? "−" : "+") + KT_UN.moeda(Math.abs(v));
   const pc = (v, d = 1) => v == null || !isFinite(v) ? "—" : fmt(v * 100, d) + "%";
   const xx = (v, d = 1) => v == null || !isFinite(v) ? "—" : fmt(v, d) + "×";
   const dias = v => v == null || !isFinite(v) ? "—" : fmt(v, 0) + " dias";
@@ -405,7 +405,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
     const prev = () => { const K = calc({contas:lidas, meses:+$("#bl-m").value || 12});
       $("#bl-prev").innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>${lidas.length} contas analíticas lidas</b>
         <div class="sub" style="margin:0">Ativo ${mi(K.AT)} · Passivo ${mi(K.PC + K.PNC)} · PL ${mi(K.PL)} · Receita líquida ${mi(K.recLiq)} · EBITDA ${mi(K.ebitda)} · ${K.fecha ? "débitos = créditos" : `<b style="color:var(--bad)">não fecha (${mi(K.soma, 2)})</b>`}</div>
-        <div class="tbl" style="max-height:300px;overflow:auto"><table><thead><tr><th>Conta</th><th>Descrição</th><th>Saldo (R$ mi)</th><th>Classificação</th></tr></thead><tbody>${lidas.map((c, i) => `<tr><td class="mono" style="white-space:nowrap">${esc(c[0])}</td><td>${esc(c[1])}</td><td class="mono" style="white-space:nowrap;text-align:right">${fmt(Math.abs(c[2]) / 1e6, 3)} ${c[2] < 0 ? "C" : "D"}</td>
+        <div class="tbl" style="max-height:300px;overflow:auto"><table><thead><tr><th>Conta</th><th>Descrição</th><th>Saldo</th><th>Classificação</th></tr></thead><tbody>${lidas.map((c, i) => `<tr><td class="mono" style="white-space:nowrap">${esc(c[0])}</td><td>${esc(c[1])}</td><td class="mono" style="white-space:nowrap;text-align:right">${fmt(Math.abs(c[2]) / 1e6, 3)} ${c[2] < 0 ? "C" : "D"}</td>
           <td><select data-cl="${i}" aria-label="Classificação de ${esc(c[1])}">${Object.entries(GRUPOS).map(([k, g]) => `<option value="${k}" ${k === c[3] ? "selected" : ""}>${g[2]} · ${g[0]}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div></div>`;
       $$("[data-cl]").forEach(x => x.onchange = () => { lidas[+x.dataset.cl][3] = x.value; prev(); });
       $("#bl-ok").disabled = false; };
