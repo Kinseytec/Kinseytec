@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.50 — 2026-12-03 · Menu colorido
+- Cada item do menu tem a sua cor (ícone e nome). O item em uso fica com a cor forte, fundo tingido na mesma cor, ícone em destaque e a barra de marcação na cor do item (embaixo no celular, na lateral no computador). Itens que entram depois no menu (Ref. tributária) também ganham cor.
+
 ## v3.49 — 2026-12-03 · Split payment como estimativa e conferência das unidades
 - Split payment: o valuation usa a estimativa do capital de giro (marcada como estimativa nas telas, nas red flags e no Excel); o cálculo efetivo, com os extratos bancários, fica como trabalho à parte de reforma tributária oferecido ao cliente.
 - Conferência de todas as telas: nenhum valor em reais na visualização (telas em R$ mil, dossiê em R$ mi). Cabeçalhos que ainda diziam "R$" no fluxo da reforma e no desdobramento do custo de aquisição do PPA passam a mostrar a unidade da tela. Câmbio continua em R$ por dólar.
