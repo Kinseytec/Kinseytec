@@ -3,6 +3,7 @@
 ## v3.91 — 2026-12-04 · Reforma Tributária: tamanhos de letra padronizados no celular (em teste)
 - No celular, cinco níveis de letra em todo o sistema: apoio 12,5 (rótulos e notas), corpo 14 (textos, tabelas e botões), subtítulo 16, título 19 e destaque 20 (números e resumos importantes). No computador nada muda.
 - Tabelas em cartão com textos longos alinhados à esquerda.
+- Split, Diagnóstico e Relatórios: busca da empresa por nome ou CNPJ (com ou sem pontuação) enquanto se digita; um único resultado já abre a empresa; Enter abre o primeiro.
 - Para comparar com o formato anterior: abrir o endereço com ?tipo=antigo (e ?tipo=novo para voltar).
 
 ## v3.90 — 2026-12-04 · Reforma Tributária: menu por importância, destaque do split e busca na Órbita

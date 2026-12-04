@@ -12,7 +12,10 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
   const B = RT_BASE, R_ = KT_RT, mi = v => KT_DD.mi(v), miP = R_.miP, pcs = R_.pcs, pp = v => `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1).replace(".", ",")} p.p.`;
   const emps = () => window.KT_RTC ? KT_RTC.empresas() : [];
   const atual = chave => { const L = emps(); return L.find(y => y.id === S[chave]) || L.find(y => y.e.exemplo) || L[0] || null; };
-  const sel = (chave, x) => `<label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;min-width:0;max-width:100%"><b>Empresa</b><select data-rtdg-emp="${chave}" style="flex:1 1 220px;min-width:0;width:100%;max-width:100%;text-overflow:ellipsis">${emps().map(y => `<option value="${esc(y.id)}" ${x && y.id === x.id ? "selected" : ""}>${esc(y.e.nome || y.nome)}</option>`).join("")}</select></label>`;
+  /* escolha da empresa: busca por nome ou CNPJ (com ou sem pontuação) e lista */
+  const cnpjDe = y => String(y.e?.doc || y.e?.cnpj || y.e?.rf?.cnpj || y.doc || y.cnpj || "");
+  const sel = (chave, x) => `<div style="display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%;flex:1 1 260px"><input type="search" data-rtdg-busca="${chave}" placeholder="Buscar por nome ou CNPJ" autocomplete="off" style="width:100%;max-width:100%;box-sizing:border-box">
+    <label style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;min-width:0;max-width:100%"><b>Empresa</b><select data-rtdg-emp="${chave}" style="flex:1 1 220px;min-width:0;width:100%;max-width:100%;text-overflow:ellipsis">${emps().map(y => `<option value="${esc(y.id)}" data-cnpj="${esc(cnpjDe(y).replace(/\D/g, ""))}" ${x && y.id === x.id ? "selected" : ""}>${esc(y.e.nome || y.nome)}${cnpjDe(y) ? ` · ${esc(cnpjDe(y))}` : ""}</option>`).join("")}</select></label><span class="sub" data-rtdg-res="${chave}" style="margin:0;font-size:11.5px"></span></div>`;
   const kp = (l, v, s, c) => `<div class="dd-k"><span>${l}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`;
   const cor = v => v > 0 ? "var(--bad)" : v < 0 ? "var(--ok)" : "";
 
@@ -149,6 +152,15 @@ if (window.KT_RT && window.RT_BASE && typeof EXT_VIEWS !== "undefined") (() => {
   function bind(h, tab){ $$("[data-rtdocs-ab]", h).forEach(b => b.onclick = () => { S.rtDocId = b.dataset.rtdocsAb; renderView(); setTimeout(() => { const t = document.querySelector("#rtdocs-emp"); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); });
     if (tab === "documentos"){ const x = atual("rtDocId"), d = $("#rtdocs-emp", h); if (x && d && window.KT_RTDOC) KT_RTDOC.bind(d, x, salvar(x)); }
     $$("[data-rtdg-emp]", h).forEach(s => s.onchange = () => { S[s.dataset.rtdgEmp] = s.value; renderView(); });
+    /* busca: filtra a lista enquanto digita; um único resultado já abre a empresa; Enter abre o primeiro */
+    $$("[data-rtdg-busca]", h).forEach(i => { const k = i.dataset.rtdgBusca, sl = $(`[data-rtdg-emp="${k}"]`, h), rs = $(`[data-rtdg-res="${k}"]`, h); if (!sl) return;
+      const nr = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const filtra = () => { const v = nr(i.value).trim(), dg = v.replace(/\D/g, ""), O = [...sl.options]; let n = 0, prim = null;
+        O.forEach(o => { const ok = !v || nr(o.textContent).includes(v) || (dg.length >= 3 && o.dataset.cnpj.includes(dg)); o.hidden = !ok; o.disabled = !ok; if (ok){ n++; prim = prim || o; } });
+        if (rs) rs.textContent = v ? (n ? `${n} empresa(s) encontrada(s)${n > 1 ? ": escolha na lista ou tecle Enter para abrir a primeira" : ""}` : "Nenhuma empresa com esse nome ou CNPJ") : "";
+        return {n, prim}; };
+      i.oninput = () => { const {n, prim} = filtra(); if (n === 1 && prim && prim.value !== sl.value){ S[k] = prim.value; S.rtdgBuscaFoco = k; renderView(); } };
+      i.onkeydown = ev => { if (ev.key !== "Enter") return; ev.preventDefault(); const {prim} = filtra(); if (prim){ S[k] = prim.value; renderView(); } }; });
     if (tab === "relatorios") return bindRel(h);
     const x = atual(tab === "diagnostico" ? "rtDiagId" : "rtSplitId"); if (!x) return; if (tab === "diagnostico") bindDiag(h, x, false);
     $$("[data-rtsb]", h).forEach(b => b.onclick = () => { b.disabled = true; Promise.resolve(KT_RTGIRO[b.dataset.rtsb](x)).catch(er).finally(() => b.disabled = false); });
