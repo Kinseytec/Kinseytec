@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.88 — 2026-12-04 · Reforma Tributária: as 9 mudanças principais do Decreto 13.194/2026 na prática
+- Quadro do decreto reorganizado nas 9 mudanças principais (numeradas, com "na prática") e nas complementares (ZFM e ALC, regimes específicos, IBS).
+- Estoque de 1º/01/2027: alerta "tarefa mais urgente de dezembro" com contagem regressiva na ficha, em Legislação e na Prospecção (empresas no lucro presumido com estoque); roteiro do inventário e planilha de memória de cálculo item a item em Excel com fórmulas (crédito de 9,25% sobre bens nacionais, PIS/Cofins-Importação nos importados, 12 parcelas).
+- Pagamento antecipado: calculadora do prazo da nota (5 dias do recebimento, limitado ao 3º dia do mês seguinte).
+- Simples Nacional: aviso da trava do ressarcimento na decisão de opção pelo regime regular.
+- Kim responde sobre o decreto, o estoque de 2027 e o prazo da nota no antecipado.
+
 ## v3.87 — 2026-12-04 · Reforma Tributária: Decreto 13.194/2026 aplicado às empresas; notícias 3 vezes ao dia
 - Legislação e alíquotas: quadro com as 12 mudanças do decreto (o que muda, o que fazer e prazo): pagamento antecipado, substituição de documento fiscal, crédito presumido do estoque de 01/01/2027, ordem de quitação, quitação parcial no split payment, brindes e doações, programas de fidelidade, serviços financeiros, Simples Nacional e regime regular, ZFM e ALC (a partir de 2027), regimes específicos e IBS (Resolução CGIBS 23/2026).
 - Ficha da empresa, nova aba "Decreto 13.194": o que se aplica, o que verificar e o que não se aplica, pelo regime, segmento, balanço e quatro perguntas; crédito presumido estimado do estoque (estoque × parcela elegível × 9,25%, em 12 parcelas) para empresas no lucro presumido; botão para incluir as ações no plano de ação com prazos.
