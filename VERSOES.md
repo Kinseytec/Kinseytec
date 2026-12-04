@@ -7,6 +7,7 @@
 - Estudo: resumo com os gráficos gerais primeiro; análises por segmento e por empresa depois.
 - Estudo: "Mapa da transição" em cores neutras (tom de cinza pela intensidade, sinal e traço discreto pelo sentido); no celular, cada segmento em uma faixa com os anos lado a lado.
 - Curso da Kim: novo capítulo "Dezembro de 2026: o novo Regulamento da CBS" (Decreto 13.194/2026); 11 capítulos.
+- Curso, Treinamento e Vídeo da Kim: sem a lista de capítulos com tempo; a pessoa volta e avança no próprio vídeo.
 - Para comparar com o formato anterior: abrir o endereço com ?tipo=antigo (e ?tipo=novo para voltar).
 
 ## v3.90 — 2026-12-04 · Reforma Tributária: menu por importância, destaque do split e busca na Órbita
