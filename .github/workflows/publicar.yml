@@ -25,6 +25,11 @@ on:
         description: 'Versão a publicar (ex.: v3.59). Em branco: a versão mais recente'
         required: false
         default: ""
+      previa:
+        description: 'Prévia de teste: endereço temporário (7 dias), sem alterar o site oficial'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -83,8 +88,20 @@ jobs:
         with: { node-version: "22" }
       - run: pip install pillow && npm install -g firebase-tools@13
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+      - name: Prévia de teste (endereço temporário, site oficial intacto)
+        if: ${{ inputs.previa && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+        env:
+          PROJETOS: ${{ vars.PROJETOS }}
+        run: |
+          python3 ferramentas/construir.py reforma tributario
+          P=$(python3 -c "import json;print(json.load(open('produtos/reforma/segmentos/tributario/seg.json'))['projeto'])")
+          for PR in ${PROJETOS:-}; do [ "${PR%%=*}" = "reforma/tributario" ] && P="${PR#*=}"; done
+          cd dist/reforma/tributario/firebase
+          firebase hosting:channel:deploy teste --expires 7d --project "$P" --non-interactive --json > /tmp/previa.json
+          URL=$(python3 -c "import json;d=json.load(open('/tmp/previa.json'))['result'];print(list(d.values())[0]['url'])")
+          echo "Endereço da prévia: $URL"; echo "## Prévia de teste: $URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Construir, fazer o backup, publicar e conferir
-        if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+        if: ${{ !inputs.previa && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
         env:
           ESCOLHA: reforma/tributario
           PROJETOS: ${{ vars.PROJETOS }}
