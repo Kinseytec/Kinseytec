@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.87 — 2026-12-04 · Reforma Tributária: Decreto 13.194/2026 aplicado às empresas; notícias 3 vezes ao dia
+- Legislação e alíquotas: quadro com as 12 mudanças do decreto (o que muda, o que fazer e prazo): pagamento antecipado, substituição de documento fiscal, crédito presumido do estoque de 01/01/2027, ordem de quitação, quitação parcial no split payment, brindes e doações, programas de fidelidade, serviços financeiros, Simples Nacional e regime regular, ZFM e ALC (a partir de 2027), regimes específicos e IBS (Resolução CGIBS 23/2026).
+- Ficha da empresa, nova aba "Decreto 13.194": o que se aplica, o que verificar e o que não se aplica, pelo regime, segmento, balanço e quatro perguntas; crédito presumido estimado do estoque (estoque × parcela elegível × 9,25%, em 12 parcelas) para empresas no lucro presumido; botão para incluir as ações no plano de ação com prazos.
+- Pontos de atenção, diagnóstico e dossiê em PDF passam a trazer os itens aplicáveis do decreto.
+- Notícias: atualização automática 3 vezes ao dia (7h10, 13h10 e 19h10).
+
 ## v3.86 — 2026-12-04 · Reforma Tributária: Decreto 13.194/2026 na base normativa
 - Decreto 13.194/2026 (altera o Regulamento da CBS, Decreto 12.955/2026) registrado na base normativa, nos marcos da transição e como aviso relevante (amarelo) nas Notícias; Regulamento do IBS com as Resoluções CGIBS 13/2026 e 23/2026.
 

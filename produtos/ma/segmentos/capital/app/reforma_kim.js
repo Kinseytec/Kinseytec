@@ -6,7 +6,7 @@
      quando a base não cobre a pergunta, diz isso e registra a pergunta, com as palavras de quem perguntou, para a
      equipe técnica (o mesmo cuidado do treinamento comercial: alíquota do caso concreto, crédito específico e valor a
      economizar dependem do diagnóstico).
-   - Notícias: as notícias do dia sobre a reforma (função agendada rtNoticias, 7h10, Google Notícias), com os alertas
+   - Notícias: as notícias do dia sobre a reforma (função agendada rtNoticias, 3 vezes ao dia: 7h10, 13h10 e 19h10, Google Notícias), com os alertas
      de lei, decreto, resolução ou alíquota para conferir e registrar na base normativa. */
 if (window.RT_BASE && window.KT_RT) (() => {
   const B = RT_BASE, nrm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9% ]+/g, " ");
@@ -78,7 +78,7 @@ if (window.RT_BASE && window.KT_RT) (() => {
   let NOT = null; const ouvir = () => { try{ if (Store.db && !ouvir.ok){ ouvir.ok = true; Store.db.collection("cotacoes").doc("rt_noticias").onSnapshot(d => { NOT = d.exists ? d.data() : null; if ($("#kimr-n")) pintarNoticias(); }, () => {}); } }catch(e){} };
   const gnews = q => "https://news.google.com/search?hl=pt-BR&gl=BR&ceid=BR:pt-419&q=" + encodeURIComponent(q);
   function pintarNoticias(){ const h = $("#kimr-n"); if (!h) return; ouvir();
-    if (!NOT || !(NOT.itens || []).length){ h.innerHTML = `<p class="sub" style="margin:0;font-size:12.5px">As notícias do dia chegam pela função agendada do sistema publicado (todo dia às 7h10). Enquanto isso, veja as buscas atualizadas:</p><ul class="rt-l">${["reforma tributária CBS IBS", "alíquota de referência CBS IBS Senado", "Comitê Gestor do IBS", "Imposto Seletivo alíquotas", "Zona Franca de Manaus reforma tributária"].map(q => `<li><a href="${gnews(q)}" target="_blank" rel="noopener">${esc(q)}</a></li>`).join("")}</ul>`; return; }
+    if (!NOT || !(NOT.itens || []).length){ h.innerHTML = `<p class="sub" style="margin:0;font-size:12.5px">As notícias do dia chegam pela função agendada do sistema publicado (3 vezes ao dia: 7h10, 13h10 e 19h10). Enquanto isso, veja as buscas atualizadas:</p><ul class="rt-l">${["reforma tributária CBS IBS", "alíquota de referência CBS IBS Senado", "Comitê Gestor do IBS", "Imposto Seletivo alíquotas", "Zona Franca de Manaus reforma tributária"].map(q => `<li><a href="${gnews(q)}" target="_blank" rel="noopener">${esc(q)}</a></li>`).join("")}</ul>`; return; }
     const al = NOT.alertas || [];
     h.innerHTML = `<p class="sub" style="margin:0 0 6px;font-size:11.5px">Atualizado em ${new Date(NOT.em).toLocaleString("pt-BR")} · ${esc(NOT.fonte || "")}</p>
       ${al.length ? `<div style="border:1px solid var(--warn);border-radius:10px;padding:8px;margin-bottom:8px"><b style="font-size:12.5px;color:var(--warn)">Possíveis mudanças normativas (${al.length})</b><ul class="rt-l">${al.slice(0, 6).map(n => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.titulo)}</a> <span class="sub" style="font-size:11px">${esc(n.fonte)} · ${esc(n.data)}</span></li>`).join("")}</ul><button type="button" class="btn sm" id="kimr-leis" style="margin-top:6px">Conferir e registrar na legislação</button></div>` : ""}

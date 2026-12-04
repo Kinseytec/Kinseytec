@@ -224,7 +224,7 @@ module.exports = ({db, logger, onSchedule, F}) => {
   const precisa = s => s && ["N1","N3"].includes(s.nivel) && (!s.ext || s.ext.doc !== String(s.doc || "").replace(/\D/g, "") || s.ext.nome !== (s.nome || "") || Date.now() - new Date(s.ext.em).getTime() > 30 * 864e5);
   return {
     exports:{
-      rtNoticias:onSchedule({schedule:"10 7 * * *", timeZone:"America/Sao_Paulo", memory:"256MiB", timeoutSeconds:180}, () => gravarRtNoticias()),
+      rtNoticias:onSchedule({schedule:"10 7,13,19 * * *", timeZone:"America/Sao_Paulo", memory:"256MiB", timeoutSeconds:180}, () => gravarRtNoticias()),
       consultaEmpresaAuto:onDocumentWritten({document:"suppliers/{id}", memory:"1GiB", timeoutSeconds:120}, async ev => { const s = ev.data?.after?.exists ? ev.data.after.data() : null; if (precisa(s)) await consultarEmpresa(ev.params.id); }),
       consultarEmpresa:onCall({memory:"1GiB", timeoutSeconds:120}, async req => {
         if (!req.auth || !req.auth.token.email_verified) throw new HttpsError("unauthenticated", "Entre no sistema.");
