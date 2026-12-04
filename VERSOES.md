@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.90 — 2026-12-04 · Reforma Tributária: menu por importância, destaque do split e busca na Órbita
+- Menu na ordem de importância: Órbita, Empresas, Diagnóstico, Split, Estudo, Valuation, Preços, Cadastro, Documentos, Leis, Prospecção, Comercial, Propostas, Notícias, Segmentos, Transferência, Controles, Curso e, por último, Relatórios.
+- Split: os quatro números principais (capital de giro em 2027 e 2033, custo financeiro e valor separado no pagamento) em destaque no topo; depois a consulta da empresa e o restante.
+- Órbita: a busca e a lista continuam visíveis com o resumo da empresa aberto (botão Fechar resumo); a busca filtra enquanto se digita.
+
 ## v3.89 — 2026-12-04 · Reforma Tributária: Órbita no celular sem sobreposição
 - No celular, o zoom (+, −, BRASIL, MUNDO, tela cheia) vira uma barra horizontal acima do botão "Empresas" e some quando a lista está aberta; filtros numa linha só, com rolagem lateral; a Kim fica menor e acima da lista para não cobrir o resumo da empresa.
 

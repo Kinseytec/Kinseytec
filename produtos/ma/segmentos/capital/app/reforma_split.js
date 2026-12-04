@@ -54,6 +54,10 @@ if (window.KT_RT && window.RT_BASE) (() => {
     ["Separação", "Quem processa o pagamento (banco, instituição de pagamento ou adquirente do cartão) identifica a nota e separa o valor do imposto."], ["Recolhimento", "A parte da CBS vai para a União e a do IBS para o Comitê Gestor, que distribui a estados e municípios (destino)."],
     ["Repasse", "O restante chega à empresa: o preço sem o imposto, nos prazos do contrato com o meio de pagamento."], ["Apuração", "Na Apuração Assistida, o sistema oficial cruza débitos, créditos e o que já foi recolhido no split: sobra saldo a pagar ou crédito a ressarcir."]];
   /* ---------- tela ---------- */
+  /* os 4 números principais do split (capital de giro 2027 e 2033, custo financeiro, valor separado no pagamento) */
+  function kpis(x){ const e = x.e, R = x.R || R_.simular(e), P = calcular(e, R).P, F = window.KT_RTGIRO ? KT_RTGIRO.fluxoDe(e, R) : null; if (!F) return "";
+    const kp = (l, v, s, c) => `<div class="dd-k"><span>${l}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`, cor = v => v > 0 ? "var(--bad)" : "var(--ok)";
+    return `<div class="dd-kpis">${kp("Capital de giro em 2027", mi(F.a27.giro), F.a27.giro >= 0 ? "a mais pelo split (CBS)" : "liberado", cor(F.a27.giro))}${kp("Capital de giro em 2033", mi(F.a33.giro), F.a33.giro >= 0 ? "a mais pelo split (CBS + IBS)" : "liberado", cor(F.a33.giro))}${kp("Custo financeiro em 2033", mi(F.a33.custo), `taxa de ${fmD(P.taxa * 100)}% a.a.`, cor(F.a33.custo))}${kp("Separado no pagamento em 2033", mi(F.a33.sep / 12) + "/mês", P.cen === "cheia" ? "retenção cheia" : "retenção líquida")}</div>`; }
   function view(x, ed){ const e = x.e, R = x.R || R_.simular(e), Sp = calcular(e, R), {P, anos} = Sp, Lf = alertas(Sp), pv = parP(e);
     const noticias = (window.KT_RTN?.itens ? KT_RTN.itens() : []).filter(n => /split/i.test(n.titulo)).slice(0, 5);
     const kp = (l, v, s, c) => `<div class="dd-k"><span>${l}</span><b${c ? ` style="color:${c}"` : ""}>${v}</b>${s ? `<small>${s}</small>` : ""}</div>`, cor = v => v > 0 ? "var(--bad)" : "var(--ok)";
@@ -63,7 +67,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
       <div class="banner" style="border-color:var(--warn);font-size:12.5px"><b style="color:var(--warn)">Em regulamentação.</b> ${esc(STATUS)} Use para mostrar ao cliente como funcionaria; acompanhe a regulamentação na aba Notícias.</div>
       <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;flex-wrap:wrap"><span class="sub" style="margin:0">No dossiê do cliente:</span><select data-rtsp="spDossie" ${ed}><option value="" ${noDossie(e) ? "" : "selected"}>só o texto informativo (padrão)</option><option value="sim" ${noDossie(e) ? "selected" : ""}>incluir esta simulação com os valores</option></select></label>
       ${window.KT_RTALQ ? KT_RTALQ.html(R) : ""}
-      ${(F => F ? `<div class="dd-kpis">${kp("Capital de giro em 2027", mi(F.a27.giro), F.a27.giro >= 0 ? "a mais pelo split (CBS)" : "liberado", cor(F.a27.giro))}${kp("Capital de giro em 2033", mi(F.a33.giro), F.a33.giro >= 0 ? "a mais pelo split (CBS + IBS)" : "liberado", cor(F.a33.giro))}${kp("Custo financeiro em 2033", mi(F.a33.custo), `taxa de ${fmD(P.taxa * 100)}% a.a.`, cor(F.a33.custo))}${kp("Separado no pagamento em 2033", mi(F.a33.sep / 12) + "/mês", P.cen === "cheia" ? "retenção cheia" : "retenção líquida")}</div>` : "")(window.KT_RTGIRO ? KT_RTGIRO.fluxoDe(e, R) : null)}
+      ${x.semKpis ? "" : kpis(x)}
       <div class="dd-kpis" style="display:none">${kp("Capital de giro em 2027", mi(Sp.a27.giro), Sp.a27.giro >= 0 ? "a mais (CBS no split)" : "liberado", cor(Sp.a27.giro))}${kp("Capital de giro em 2033", mi(Sp.a33.giro), Sp.a33.giro >= 0 ? "a mais (CBS + IBS)" : "liberado", cor(Sp.a33.giro))}
         ${kp("Custo financeiro em 2033", mi(Sp.a33.custo), `taxa de ${fmD(P.taxa * 100)}% a.a.`, cor(Sp.a33.custo))}${kp("Imposto separado por mês (2033)", mi(Sp.a33.retMes), P.cen === "cheia" ? "retenção cheia" : "retenção líquida")}</div>
       ${window.KT_RTGIRO ? KT_RTGIRO.vFluxo({...x, semAliq:true}) : ""}
@@ -106,5 +110,5 @@ if (window.KT_RT && window.RT_BASE) (() => {
   const ENTENDA_PDF = ETAPAS;
   const noDossie = e => parP(e).spDossie === "sim";
   const STATUS = "Previsto na LC 214/2025 (arts. 31 a 35). Regras operacionais em regulamentação: meios de pagamento alcançados, forma de considerar os créditos, prazos de repasse e cronograma de obrigatoriedade. Os valores são simulação com premissas editáveis.";
-  window.KT_RTSP = {alertasDe:alertas, PASSOS, CONTROLES, noDossie, STATUS, calcular, view, bind, secaoPdf, prem, fluxos};
+  window.KT_RTSP = {kpis, alertasDe:alertas, PASSOS, CONTROLES, noDossie, STATUS, calcular, view, bind, secaoPdf, prem, fluxos};
 })();
