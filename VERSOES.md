@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.86 — 2026-12-04 · Reforma Tributária: Decreto 13.194/2026 na base normativa
+- Decreto 13.194/2026 (altera o Regulamento da CBS, Decreto 12.955/2026) registrado na base normativa, nos marcos da transição e como aviso relevante (amarelo) nas Notícias; Regulamento do IBS com as Resoluções CGIBS 13/2026 e 23/2026.
+
 ## v3.85 — 2026-12-03 · Reforma Tributária: cenário de alíquota para os estudos
 - Em Leis e alíquotas, escolha do cenário que vale para todas as simulações: Oficial (segue a alíquota oficial do sistema, hoje CBS de 11,3%, atualizada automaticamente), Projeção anterior (CBS 8,8% + IBS 17,7% = 26,5%) ou Manual (valores digitados).
 - O quadro de alíquotas, os PDFs e a aba "Alíquotas" das planilhas mostram o cenário usado.
