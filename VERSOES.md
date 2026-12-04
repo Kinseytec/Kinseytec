@@ -4,6 +4,9 @@
 - No celular, cinco níveis de letra em todo o sistema: apoio 12,5 (rótulos e notas), corpo 14 (textos, tabelas e botões), subtítulo 16, título 19 e destaque 20 (números e resumos importantes). No computador nada muda.
 - Tabelas em cartão com textos longos alinhados à esquerda.
 - Split, Diagnóstico e Relatórios: busca da empresa por nome ou CNPJ (com ou sem pontuação) enquanto se digita; um único resultado já abre a empresa; Enter abre o primeiro.
+- Estudo: resumo com os gráficos gerais primeiro; análises por segmento e por empresa depois.
+- Estudo: "Mapa da transição" em cores neutras (tom de cinza pela intensidade, sinal e traço discreto pelo sentido); no celular, cada segmento em uma faixa com os anos lado a lado.
+- Curso da Kim: novo capítulo "Dezembro de 2026: o novo Regulamento da CBS" (Decreto 13.194/2026); 11 capítulos.
 - Para comparar com o formato anterior: abrir o endereço com ?tipo=antigo (e ?tipo=novo para voltar).
 
 ## v3.90 — 2026-12-04 · Reforma Tributária: menu por importância, destaque do split e busca na Órbita
