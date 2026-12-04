@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.89 — 2026-12-04 · Reforma Tributária: Órbita no celular sem sobreposição
+- No celular, o zoom (+, −, BRASIL, MUNDO, tela cheia) vira uma barra horizontal acima do botão "Empresas" e some quando a lista está aberta; filtros numa linha só, com rolagem lateral; a Kim fica menor e acima da lista para não cobrir o resumo da empresa.
+
 ## v3.88 — 2026-12-04 · Reforma Tributária: as 9 mudanças principais do Decreto 13.194/2026 na prática
 - Quadro do decreto reorganizado nas 9 mudanças principais (numeradas, com "na prática") e nas complementares (ZFM e ALC, regimes específicos, IBS).
 - Estoque de 1º/01/2027: alerta "tarefa mais urgente de dezembro" com contagem regressiva na ficha, em Legislação e na Prospecção (empresas no lucro presumido com estoque); roteiro do inventário e planilha de memória de cálculo item a item em Excel com fórmulas (crédito de 9,25% sobre bens nacionais, PIS/Cofins-Importação nos importados, 12 parcelas).

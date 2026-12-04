@@ -130,7 +130,11 @@ if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() =
     .rtorb-zoom .rtorb-k{color:#9fc4ee;font-size:11px;text-align:center;font-weight:700}
     .rtorb-leg{position:absolute;left:76px;bottom:14px;right:370px;padding:8px 12px;font-size:11.5px;color:#c9d6e8}
     body.rtorb-on #rtab > .head{display:none}
-    @media (max-width:860px){.rtorb-top{right:14px}.rtorb-lado{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:46%}.rtorb-lado.fechado{transform:translateY(calc(100% + 20px))}.rtorb-abre{top:auto;bottom:14px;right:14px}.rtorb-leg{display:none}.rtorb-zoom{bottom:auto;top:120px}}`;
+    @media (max-width:860px){.rtorb-top{right:14px}.rtorb-lado{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:46%}.rtorb-lado.fechado{transform:translateY(calc(100% + 20px))}.rtorb-abre{top:auto;bottom:10px;right:auto;left:8px}.rtorb-leg{display:none}
+      .rtorb-top{top:8px;left:8px;right:8px;padding:8px 10px;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.rtorb-top::-webkit-scrollbar{display:none}.rtorb-top .eyebrow{display:none}.rtorb-top h3{font-size:15px}.rtorb-top .btn{white-space:nowrap;flex:0 0 auto}
+      .rtorb-zoom{top:auto;bottom:58px;left:8px;flex-direction:row;align-items:center;gap:5px;padding:5px}.rtorb-zoom button{width:38px;height:38px;font-size:19px}.rtorb-zoom button.txt{width:auto;padding:0 8px;font-size:10px}.rtorb-zoom .rtorb-k{min-width:30px}
+      .rtorb-lado:not(.fechado) ~ .rtorb-zoom{display:none}.rtorb-lado{max-height:55%}
+      body.rtorb-on:has(.rtorb-lado:not(.fechado)) #kimr-bt{width:44px;height:44px;right:12px;bottom:calc(55vh + 16px)}}`;
   function view(){ const D = dados(), f = S.rtOrbF || {}, cnt = k => D.filter(d => d.n === k).length, fechado = S.rtOrbFech ?? (innerWidth < 860);
     return `<style>${CSS}</style><div class="rtorb-full" id="rtorb-full"><canvas id="rtorb-cv" aria-label="Globo com as empresas analisadas"></canvas>
       <div class="rtorb-top rtorb-vid"><div style="margin-right:6px"><div class="eyebrow">Órbita · impacto da reforma em cada empresa</div><h3>Órbita</h3></div>
