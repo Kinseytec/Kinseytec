@@ -114,7 +114,7 @@ if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() =
       ${(unidadesDe(x) || []).length > 1 ? `<div style="font-size:12px"><b>Filiais:</b> ${esc(unidadesDe(x).filter(z => z.f).map(z => `${z.f.nome} (${z.f.uf})`).join("; "))} · <span class="sub">toque numa filial no globo</span></div>` : ""}
       ${ext(x).length ? `<div style="font-size:12px"><b>Grupo no exterior:</b> ${esc(ext(x).map(g => `${String(g.nome || "").replace(/\s*\(exemplo\)/, "")} (${g.pais})`).join("; "))}</div>` : ""}
       ${M.length ? `<div style="font-size:12px"><b>${d.n === "oport" ? "Como preservar o ganho" : "Plano B"}:</b><ul style="margin:4px 0 0;padding-left:18px">${M.map(m => `<li>${esc(m.tema)}</li>`).join("")}</ul></div>` : ""}
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-rtorb-ler="${esc(x.id)}">Ver dossiê na tela</button><button type="button" class="btn sm" data-rtorb-diag="${esc(x.id)}">Abrir diagnóstico</button><button type="button" class="btn sm" data-rtorb-dos="${esc(x.id)}">Dossiê (PDF)</button></div></div>`; }
+      <button type="button" class="rtorb-ouro" data-rtorb-ler="${esc(x.id)}">Abra o dossiê completo</button><div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm" data-rtorb-diag="${esc(x.id)}">Abrir diagnóstico</button><button type="button" class="btn sm" data-rtorb-dos="${esc(x.id)}">Dossiê (PDF)</button></div></div>`; }
   /* ---------- tela: o globo ocupa toda a área de trabalho; filtros, empresas e zoom flutuam por cima ---------- */
   const CSS = `.rtorb-full{position:fixed;z-index:4;background:#000814;overflow:hidden}
     .rtorb-full #rtorb-cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block} .rtorb-full #rtorb-cv:active{cursor:grabbing}
@@ -123,6 +123,7 @@ if (window.KT_RT && typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() =
     .rtorb-top h3{margin:0;font-size:18px;color:#fff} .rtorb-top .eyebrow{font-size:10.5px}
     .rtorb-lado{position:absolute;top:14px;right:14px;bottom:96px;width:340px;display:flex;flex-direction:column;gap:8px;padding:12px;transition:transform .25s}
     .rtorb-lado.fechado{transform:translateX(calc(100% + 20px))}
+    .rtorb-ouro{display:block;width:100%;margin:2px 0 8px;padding:12px 14px;border:0;border-radius:12px;background:linear-gradient(180deg,#FFD45A,#E0A100);color:#1b1300;font-size:15px;font-weight:800;letter-spacing:.01em;cursor:pointer;box-shadow:0 4px 16px rgba(240,180,20,.35)} .rtorb-ouro:hover{filter:brightness(1.07)}
     .rtorb-lado #rtorb-pn{flex:none;max-height:52%;overflow:auto} .rtorb-lado #rtorb-q{flex:none}
     .rtorb-lado .rtorb-lista{flex:1;min-height:60px;display:flex;flex-direction:column;gap:4px;overflow:auto}
     .rtorb-abre{position:absolute;top:14px;right:14px;display:none;padding:9px 14px;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
