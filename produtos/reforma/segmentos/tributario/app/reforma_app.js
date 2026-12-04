@@ -42,6 +42,28 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
     nav.tabs .rt-grupo{color:#9fb6da}
     #rtab select,#rtab input{max-width:100%;box-sizing:border-box}`;
   document.head.appendChild(st);
+  /* tipografia no celular: 5 níveis (apoio 12,5 · corpo 14 · subtítulo 16 · título 19 · destaque 20); ?tipo=antigo volta ao formato anterior */
+  { const ant = /[?&]tipo=antigo/.test(location.search); try{ if (/[?&]tipo=/.test(location.search)) localStorage.setItem("kt-tipo", ant ? "antigo" : "novo"); }catch(e){}
+    let usa = !ant; try{ if (!/[?&]tipo=/.test(location.search) && localStorage.getItem("kt-tipo") === "antigo") usa = false; }catch(e){}
+    if (usa){ document.body.classList.add("kt-tipo"); const tp = document.createElement("style"); tp.textContent = `@media (max-width:860px){
+body.kt-tipo :is(#rtab,#layer){font-size:14px;line-height:1.45}
+body.kt-tipo :is(#rtab,#layer) h2{font-size:19px!important;line-height:1.25}
+body.kt-tipo :is(#rtab,#layer) :is(h3,h4){font-size:16px!important;line-height:1.3}
+body.kt-tipo :is(#rtab,#layer) .eyebrow{font-size:11px!important;letter-spacing:.06em}
+body.kt-tipo :is(#rtab,#layer) :is(p,li,td,label,summary,.banner,select,input,textarea){font-size:14px}
+body.kt-tipo :is(#rtab,#layer) :is(.sub,small,th,.hint,.rt-chip,.fbtn,.tbl-msg,.tbl-modo){font-size:12.5px!important}
+body.kt-tipo :is(#rtab,#layer) .btn{font-size:13.5px}
+body.kt-tipo :is(#rtab,#layer) .dd-k > span{font-size:11px!important;letter-spacing:.04em}
+body.kt-tipo :is(#rtab,#layer) .dd-k > b,body.kt-tipo :is(#rtab,#layer) .rt-big{font-size:20px!important;line-height:1.15}
+body.kt-tipo :is(#rtab,#layer) .tbl.cartao td{text-align:left!important;font-size:14px}
+body.kt-tipo :is(#rtab,#layer) .tbl.cartao td::before{font-size:11px}
+body.kt-tipo :is(#rtab,#layer) .dd-k > small{font-size:12.5px!important}
+body.kt-tipo :is(#rtab,#layer) [style*="font-size:9.5px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:10px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:10.5px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:11px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:11.5px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:12px"]{font-size:12.5px!important}
+body.kt-tipo :is(#rtab,#layer) [style*="font-size:12.5px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:13px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:13.5px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:14px"]{font-size:14px!important}
+body.kt-tipo :is(#rtab,#layer) [style*="font-size:15px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:16px"]{font-size:16px!important}
+body.kt-tipo :is(#rtab,#layer) [style*="font-size:18px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:19px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:20px"]{font-size:19px!important}
+body.kt-tipo :is(#rtab,#layer) [style*="font-size:22px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:24px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:26px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:28px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:30px"]{font-size:20px!important}
+}`; document.head.appendChild(tp); } }
   const nav = $("nav.tabs");
   if (nav && !$("[data-go^=rt-]", nav)) nav.insertAdjacentHTML("afterbegin", SUB.map(([k, l, ic]) => `${GRUPO[k] ? `<div class="rt-grupo" aria-hidden="true">${GRUPO[k]}</div>` : ""}<button type="button" data-go="rt-${k}" title="${NOME[k] || l}" aria-label="${NOME[k] || l}" style="--c:${COR(k)}"><svg viewBox="0 0 24 24" stroke-width="1.8">${ic}</svg>${l}</button>`).join(""));
   const marca = () => $$("nav.tabs [data-go^=rt-]").forEach(b => b.dataset.go === "rt-" + (S.rtTab || "orbita") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));

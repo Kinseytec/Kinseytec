@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.91 — 2026-12-04 · Reforma Tributária: tamanhos de letra padronizados no celular (em teste)
+- No celular, cinco níveis de letra em todo o sistema: apoio 12,5 (rótulos e notas), corpo 14 (textos, tabelas e botões), subtítulo 16, título 19 e destaque 20 (números e resumos importantes). No computador nada muda.
+- Tabelas em cartão com textos longos alinhados à esquerda.
+- Para comparar com o formato anterior: abrir o endereço com ?tipo=antigo (e ?tipo=novo para voltar).
+
 ## v3.90 — 2026-12-04 · Reforma Tributária: menu por importância, destaque do split e busca na Órbita
 - Menu na ordem de importância: Órbita, Empresas, Diagnóstico, Split, Estudo, Valuation, Preços, Cadastro, Documentos, Leis, Prospecção, Comercial, Propostas, Notícias, Segmentos, Transferência, Controles, Curso e, por último, Relatórios.
 - Split: os quatro números principais (capital de giro em 2027 e 2033, custo financeiro e valor separado no pagamento) em destaque no topo; depois a consulta da empresa e o restante.
