@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.55 — 2026-12-08 · Excluir empresa e documentos (zerar a conta)
+- Base inicial: novo botão "Excluir empresa (zerar conta)", só para editor ou administrador. Apaga o cadastro da empresa e tudo o que foi importado para ela: documentos e evidências (com os arquivos guardados), balancetes da due diligence, contratos, pareceres, operações, ativos e registros de prospecção ligados.
+- Antes de excluir, mostra o que será apagado, pede o nome do sócio responsável e o nome da empresa digitado; há a opção de baixar uma cópia dos registros.
+- Cada exclusão fica registrada no histórico (data, empresa, CNPJ, sócio que excluiu, usuário e quantidade de itens), visível na mesma tela; o histórico não é apagado com a empresa.
+
 ## v3.54 — 2026-12-08 · Globo do símbolo girando
 - O globo do símbolo da KinseyTec no topo gira devagar como a Terra (de oeste para leste, uma volta a cada 30 s); os anéis ficam parados. Fica parado para quem pede menos movimento no aparelho e quando a aba não está visível.
 
