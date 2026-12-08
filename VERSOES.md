@@ -6,6 +6,7 @@
 - Base de apuração: fonte, data, situação e indústria de referência de cada segmento editáveis, junto com os betas.
 - O quadro da fonte e do cálculo do beta fica recolhido ("ver fonte e cálculo") e abre só para consulta; no dossiê, "ver fonte".
 - Fontes ocultas por padrão: na tabela do WACC e na Base de apuração (fonte, data e metodologia de cada parâmetro, fonte dos betas e indústria de referência) aparecem só ao tocar em "Mostrar fontes"; "Ocultar fontes" recolhe de novo.
+- Beta do setor escolhido em amarelo ouro: na tabela do WACC, no quadro do beta, no dossiê e na Base de apuração (linha do segmento com marca e o beta em destaque).
 
 ## v3.52 — 2026-12-03 · CBS de 11,3%, notícias da reforma e menu com cores vivas
 - Reforma tributária: alíquota de referência da CBS passa para 11,3% (cálculo do TCU para 2027, Acórdão 2933/2026, pendente de resolução do Senado prevista para 15/12/2026); IBS mantido em 17,7% até a fixação. Empresas que tinham a CBS antiga (8,8%) salva passam para a nova referência; alíquotas diferentes informadas pelo consultor são mantidas.
