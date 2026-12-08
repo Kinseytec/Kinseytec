@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.93 — 2026-12-08 · Reforma Tributária: símbolo girando (em teste)
+- O globo do símbolo da KinseyTec no topo gira devagar (uma volta a cada 40 segundos); fica parado para quem configurou o aparelho com "reduzir movimento".
+
 ## v3.92 — 2026-12-08 · Reforma Tributária: menu na ordem do trabalho (em teste)
 - Menu (barra inferior no celular, lateral no computador) reorganizado: Órbita · Cadastro (Cadastro, Empresas) · Documentos importados · Diagnósticos (Diagnóstico, Split, Preços, Transferência, Estudo, Segmentos) · Trabalhos gerais (Propostas, Valuation, Relatórios, Controles) · Comercial e notícias (Prospecção, Comercial, Notícias) · Base e aprendizado (Leis, Curso).
 - Cada grupo com sua cor; nenhuma tela mudou de conteúdo.

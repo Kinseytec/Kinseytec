@@ -40,7 +40,10 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
     nav.tabs [data-go^="rt-"][aria-current="page"] svg{stroke:#fff}
     nav.tabs [data-go^="rt-"][aria-current="page"]::before{background:var(--c)!important;box-shadow:0 0 10px var(--c)!important}
     nav.tabs .rt-grupo{color:#9fb6da}
-    #rtab select,#rtab input{max-width:100%;box-sizing:border-box}`;
+    #rtab select,#rtab input{max-width:100%;box-sizing:border-box}
+    /* símbolo da KinseyTec no topo girando devagar (uma volta a cada 40 s); parado para quem pede menos movimento */
+    @keyframes kt-gira{to{transform:rotate(360deg)}} .brand .logo{animation:kt-gira 40s linear infinite;will-change:transform}
+    @media (prefers-reduced-motion:reduce){.brand .logo{animation:none}}`;
   document.head.appendChild(st);
   /* tipografia no celular: 5 níveis (apoio 12,5 · corpo 14 · subtítulo 16 · título 19 · destaque 20); ?tipo=antigo volta ao formato anterior */
   { const ant = /[?&]tipo=antigo/.test(location.search); try{ if (/[?&]tipo=/.test(location.search)) localStorage.setItem("kt-tipo", ant ? "antigo" : "novo"); }catch(e){}
