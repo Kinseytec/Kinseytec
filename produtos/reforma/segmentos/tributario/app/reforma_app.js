@@ -41,9 +41,7 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
     nav.tabs [data-go^="rt-"][aria-current="page"]::before{background:var(--c)!important;box-shadow:0 0 10px var(--c)!important}
     nav.tabs .rt-grupo{color:#9fb6da}
     #rtab select,#rtab input{max-width:100%;box-sizing:border-box}
-    /* símbolo da KinseyTec no topo girando devagar (uma volta a cada 40 s); parado para quem pede menos movimento */
-    @keyframes kt-gira{to{transform:rotate(360deg)}} .brand .logo{animation:kt-gira 40s linear infinite;will-change:transform}
-    @media (prefers-reduced-motion:reduce){.brand .logo{animation:none}}`;
+    .kt-logo-gl{position:relative;display:inline-block;flex:none;line-height:0} .kt-logo-gl canvas{position:absolute;pointer-events:none}`;
   document.head.appendChild(st);
   /* tipografia no celular: 5 níveis (apoio 12,5 · corpo 14 · subtítulo 16 · título 19 · destaque 20); ?tipo=antigo volta ao formato anterior */
   { const ant = /[?&]tipo=antigo/.test(location.search); try{ if (/[?&]tipo=/.test(location.search)) localStorage.setItem("kt-tipo", ant ? "antigo" : "novo"); }catch(e){}
@@ -67,6 +65,25 @@ body.kt-tipo :is(#rtab,#layer) [style*="font-size:15px"],body.kt-tipo :is(#rtab,
 body.kt-tipo :is(#rtab,#layer) [style*="font-size:18px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:19px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:20px"]{font-size:19px!important}
 body.kt-tipo :is(#rtab,#layer) [style*="font-size:22px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:24px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:26px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:28px"],body.kt-tipo :is(#rtab,#layer) [style*="font-size:30px"]{font-size:20px!important}
 }`; document.head.appendChild(tp); } }
+  /* globo do símbolo da KinseyTec girando como a Terra: eixo em pé, de oeste para leste, uma volta a cada 30 s.
+     Os anéis e os satélites da imagem ficam parados; só o globo (desenhado por cima, com os continentes) gira.
+     Parado para quem pede menos movimento; sem os mapas, fica a imagem original. */
+  const globoLogo = () => { try{ const img = $(".brand .logo"); if (!img || img.dataset.gl || !window.d3 || !window.topojson) return; const w = JSON.parse(($("#geo-world") || {}).textContent || "null"); if (!w) return;
+    img.dataset.gl = 1; const box = document.createElement("span"); box.className = "kt-logo-gl"; img.parentNode.insertBefore(box, img); box.appendChild(img);
+    const sz = img.getBoundingClientRect().width || 40, R = sz * .262, c = document.createElement("canvas"), dpr = Math.min(3, window.devicePixelRatio || 1), L = R * 2 + 2;
+    c.width = c.height = Math.round(L * dpr); Object.assign(c.style, {width:L + "px", height:L + "px", left:(sz * .496 - L / 2) + "px", top:(sz * .496 - L / 2) + "px"}); box.appendChild(c);
+    const g = c.getContext("2d"); g.scale(dpr, dpr); const terra = topojson.feature(w, w.objects.land || w.objects.countries), pr = d3.geoOrthographic().scale(R).translate([L / 2, L / 2]).clipAngle(90), path = d3.geoPath(pr, g), grat = d3.geoGraticule10();
+    const oceano = g.createRadialGradient(L / 2 - R * .35, L / 2 - R * .35, R * .1, L / 2, L / 2, R); oceano.addColorStop(0, "#1C7FD6"); oceano.addColorStop(1, "#063F86");
+    const desenha = lon => { g.clearRect(0, 0, L, L); pr.rotate([lon, -12, 0]);
+      g.beginPath(); g.arc(L / 2, L / 2, R, 0, 2 * Math.PI); g.fillStyle = oceano; g.fill();
+      g.beginPath(); path(grat); g.strokeStyle = "rgba(170,215,250,.28)"; g.lineWidth = .45; g.stroke();
+      g.beginPath(); path(terra); g.fillStyle = "#7CC6F4"; g.fill();
+      g.beginPath(); g.arc(L / 2, L / 2, R - .3, 0, 2 * Math.PI); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = .7; g.stroke(); };
+    const parado = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, T0 = performance.now(); let ult = 0;
+    desenha(45); if (parado) return;
+    const passo = t => { if (t - ult > 50){ ult = t; desenha(45 + (t - T0) / 30000 * 360); } requestAnimationFrame(passo); }; requestAnimationFrame(passo);
+  }catch(er){ console.warn(er); } };
+  setTimeout(globoLogo, 300);
   const nav = $("nav.tabs");
   if (nav && !$("[data-go^=rt-]", nav)) nav.insertAdjacentHTML("afterbegin", SUB.map(([k, l, ic]) => `${GRUPO[k] ? `<div class="rt-grupo" aria-hidden="true">${GRUPO[k]}</div>` : ""}<button type="button" data-go="rt-${k}" title="${NOME[k] || l}" aria-label="${NOME[k] || l}" style="--c:${COR(k)}"><svg viewBox="0 0 24 24" stroke-width="1.8">${ic}</svg>${l}</button>`).join(""));
   const marca = () => $$("nav.tabs [data-go^=rt-]").forEach(b => b.dataset.go === "rt-" + (S.rtTab || "orbita") ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
