@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.53 — 2026-12-08 · Fonte e cálculo do beta do setor
+- Valuation (FCD e revisão do WACC), Base de apuração, dossiê e Excel do valuation mostram a fonte do beta setorial (Damodaran Online, NYU Stern · Betas by Sector, base Emerging Markets), a indústria de referência de cada segmento (ex.: Alimentos → Food Processing), a data da tabela e a situação (valores iniciais a conferir com a tabela vigente).
+- Cálculo passo a passo: beta desalavancado da indústria, dívida/patrimônio e IR/CSLL, realavancagem pela fórmula de Hamada [βL = βu × (1 + (1 − t) × D/E)] e o custo do capital próprio pelo CAPM.
+- Base de apuração: fonte, data, situação e indústria de referência de cada segmento editáveis, junto com os betas.
+
 ## v3.52 — 2026-12-03 · CBS de 11,3%, notícias da reforma e menu com cores vivas
 - Reforma tributária: alíquota de referência da CBS passa para 11,3% (cálculo do TCU para 2027, Acórdão 2933/2026, pendente de resolução do Senado prevista para 15/12/2026); IBS mantido em 17,7% até a fixação. Empresas que tinham a CBS antiga (8,8%) salva passam para a nova referência; alíquotas diferentes informadas pelo consultor são mantidas.
 - Escolha das alíquotas para o estudo, por empresa (na Ref. tributária e nas Premissas): CBS 11,3% do TCU (padrão), CBS 8,8% da estimativa do Ministério da Fazenda (estudo) ou alíquotas manuais; "Aplicar no valuation" recalcula valuation, impairment e PPA.

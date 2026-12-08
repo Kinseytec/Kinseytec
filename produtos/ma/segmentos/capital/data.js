@@ -238,6 +238,10 @@ const VAL_BASE = {
   ["gReal","Crescimento real na perpetuidade (reserva: só quando não há PIB projetado)",1.0,"% a.a.","Kinsey","2026-11","Padrão: média do PIB projetado do setor no Focus (5 anos); sem o setor, PIB total; sem Focus, este valor"],
   ["desvio","Tolerância de crescimento acima do histórico sem justificativa",3,"p.p.","Kinsey","2026-11","Acima disso o consultor justifica com orçamento, estudo técnico ou novo negócio"]
  ],
+ /* fonte e cálculo dos betas setoriais (mostrados no valuation, na base de apuração, no dossiê e no Excel) */
+ betaRef:{fonte:"Damodaran Online (NYU Stern School of Business) · Betas by Sector, base Emerging Markets", data:"2026-01", situacao:"valores iniciais da base Kinsey, a conferir com a tabela vigente na data do valuation",
+  met:"Beta desalavancado da indústria (Damodaran): média dos betas alavancados das empresas da indústria, obtidos por regressão dos retornos contra o índice de mercado, desalavancada pela fórmula de Hamada com a dívida/patrimônio média e a alíquota marginal de imposto, e corrigida pelo caixa. No sistema o beta é realavancado pela fórmula de Hamada: βL = βu × (1 + (1 − t) × D/E), com t = IR e CSLL e D/E setorial (ou informado pelo consultor, com justificativa).",
+  ind:{Alimentos:"Food Processing", Agro:"Farming/Agriculture", Tecnologia:"Software (System & Application)", Saúde:"Healthcare Support Services", Educação:"Education", Industrial:"Machinery", Energia:"Power", Logística:"Transportation", Varejo:"Retail (General)", Construção:"Engineering/Construction", Serviços:"Business & Consumer Services", Outros:"Total Market (sem financeiras)"}},
  /* beta desalavancado e dívida/patrimônio setoriais (mercados emergentes) · valores iniciais a confirmar */
  betas:{Alimentos:[.62,.25], Agro:[.70,.45], Tecnologia:[1.15,.08], Saúde:[.80,.30], Educação:[.85,.25], Industrial:[.90,.35], Energia:[.55,.90], Logística:[.85,.60], Varejo:[.85,.40], Construção:[.95,.50], Serviços:[.85,.30], Outros:[.90,.40]},
  ipca:{2020:4.52, 2021:10.06, 2022:5.79, 2023:4.62, 2024:4.83, 2025:4.26},

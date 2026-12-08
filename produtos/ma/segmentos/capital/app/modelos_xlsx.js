@@ -85,7 +85,8 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     const f = Folha("WACC", [52, 16, 60]), P = d.P, W = d.W; cab(f, "Taxa de desconto (WACC pelo CAPM)", s); f.add([]);
     f.add([H("Custo do capital próprio (Ke)"), H("Valor"), H("Fonte e cálculo")]);
     f.add(["(+) Taxa livre de risco (USD)", IP(P.rf.v / 100), P.rf.fonte || ""], "rf"); f.add(["(+) Prêmio de mercado (ERP)", IP(P.erp.v / 100), P.erp.fonte || ""], "erp");
-    f.add(["Beta desalavancado do setor", ID(W.bu), "base setorial Kinsey"], "bu"); f.add(["Dívida / patrimônio (D/E)", ID(W.de), "estrutura-alvo do setor"], "de");
+    const BI = window.KT_VAL?.betaInfo ? KT_VAL.betaInfo(W, {betaRef:(d.Bs || d.X?.Bs)?.betaRef || (typeof VAL_BASE !== "undefined" ? VAL_BASE.betaRef : {}), P}) : null;
+    f.add(["Beta desalavancado do setor", ID(W.bu), BI ? `${BI.fonte} · indústria "${BI.ind}"${BI.data ? " · " + BI.data : ""} · ${BI.sit}` : "base setorial Kinsey"], "bu"); f.add(["Dívida / patrimônio (D/E)", ID(W.de), "estrutura-alvo do setor"], "de");
     f.add(["Alíquota de IR para realavancagem", F(`${Pm.x("aliq", "B", 1)}`, "fp"), "Premissas"], "t");
     f.add(["Beta realavancado", FD(`B${f.r("bu")}*(1+(1-B${f.r("t")})*B${f.r("de")})`), "βu × (1 + (1 − t) × D/E)"], "bl");
     f.add(["(+) Risco-país", IP(P.crp.v / 100), P.crp.fonte || ""], "crp"); f.add(["(+) Prêmio de tamanho", IP(W.size / 100), P.size.fonte || ""], "size");
