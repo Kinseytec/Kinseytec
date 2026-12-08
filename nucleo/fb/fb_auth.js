@@ -51,7 +51,7 @@ const KT_AUTH = (() => {
     render = () => loginForm();
     let cli0 = ""; try{ cli0 = localStorage.getItem("kt-cli-nome") || ""; }catch(e){} if (!cli0) cli0 = window.KT_CLIENTE_PADRAO?.nome?.replace(/\s*[·|].*$/, "") || "";
     shell(`<p>${t.sub}</p>
-      <label style="font-size:12px;color:#9fb3d1">${t.cli}</label><input id="kt-c" autocomplete="organization" placeholder="${t.cliPh}" value="${String(cli0).replace(/"/g, "&quot;")}">
+      <label style="font-size:12px;color:#9fb3d1${window.KT_BASE_UNICA ? ";display:none" : ""}">${t.cli}</label><input id="kt-c" autocomplete="organization" placeholder="${t.cliPh}" value="${String(cli0).replace(/"/g, "&quot;")}"${window.KT_BASE_UNICA ? ' type="hidden"' : ""}>
       <label style="font-size:12px;color:#9fb3d1">${t.user}</label><input id="kt-e" type="email" autocomplete="username" placeholder="${t.email}">
       <label style="font-size:12px;color:#9fb3d1">${t.pass}</label><div style="display:flex;gap:6px"><input id="kt-p" type="password" autocomplete="current-password" placeholder="${t.pass}" style="flex:1;min-width:0"><button type="button" id="kt-sh" aria-pressed="false" style="white-space:nowrap">${t.show}</button></div>
       <div class="row"><button type="button" class="pri" id="kt-in">${t.enter}</button></div>

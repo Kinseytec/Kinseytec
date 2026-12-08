@@ -1,9 +1,12 @@
 # Registro de versões
 
-## v3.55 — 2026-12-08 · Excluir empresa e documentos (zerar a conta)
+## v3.55 — 2026-12-08 · Base única online e excluir empresa (zerar a conta)
 - Base inicial: novo botão "Excluir empresa (zerar conta)", só para editor ou administrador. Apaga o cadastro da empresa e tudo o que foi importado para ela: documentos e evidências (com os arquivos guardados), balancetes da due diligence, contratos, pareceres, operações, ativos e registros de prospecção ligados.
 - Antes de excluir, mostra o que será apagado, pede o nome do sócio responsável e o nome da empresa digitado; há a opção de baixar uma cópia dos registros.
 - Cada exclusão fica registrada no histórico (data, empresa, CNPJ, sócio que excluiu, usuário e quantidade de itens), visível na mesma tela; o histórico não é apagado com a empresa.
+- Base única: no M&A todos os sócios trabalham no mesmo espaço online. Antes, o nome digitado no campo "Cliente" do login escolhia o espaço em cada computador, e por isso um sócio via empresas (ex.: Grano) que o outro não via. O campo saiu do login; os administradores entram sempre na base marcada como única.
+- Nova tela "Bases online" (administrador, no botão do topo): mostra cada base com o número de empresas e usuários, procura uma empresa em todas as bases, define a base única, traz os dados de outra base para ela (empresas, documentos, balancetes, contratos, análises e configurações; baixa um backup antes e não apaga nada) e vincula usuários e convites à base única. Quando há mais de uma base com empresas, o administrador recebe um aviso.
+- Indicador fixo: "● Online · base …" no topo do sistema publicado; no teste local, faixa vermelha "Teste local · os dados ficam só neste aparelho".
 
 ## v3.54 — 2026-12-08 · Globo do símbolo girando
 - O globo do símbolo da KinseyTec no topo gira devagar como a Terra (de oeste para leste, uma volta a cada 30 s); os anéis ficam parados. Fica parado para quem pede menos movimento no aparelho e quando a aba não está visível.
