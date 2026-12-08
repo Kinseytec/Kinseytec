@@ -98,12 +98,12 @@ if (window.RT_BASE && window.KT_RT && window.KT_RTF) (() => {
     if ((S.rtemp || []).some(x => x.exemplo) || doc().exemplosRemovidos || Store.me?.canWrite === false) return;
     incluirExemplos().then(() => { if (S.view === "reforma") renderView(); }); }catch(e){} }, n ? 2500 : 3500);
   autoEx();
-  /* limpeza única da base (dez/2026): ficam só as empresas-modelo e a Kinsey Allen; o resto sai uma vez só */
-  const MANTER = x => x.exemplo || /kinsey\s*allen/i.test(`${x.nome || ""} ${x.razao || ""} ${x.fantasia || ""}`);
+  /* limpeza única da base (dez/2026): ficam só as empresas-modelo; o resto sai uma vez só */
+  const MANTER = x => !!x.exemplo;
   const limpar = (n = 0) => setTimeout(async () => { try{ if (!Array.isArray(S.rtemp) || !S.config || !Object.keys(S.config).length || (!local() && !Store.me)){ if (n < 12) limpar(n + 1); return; }
-    if (hoje() > "2026-12-31" || doc().limpeza2612 || Store.me?.canWrite === false) return; const L = S.rtemp.filter(x => !MANTER(x));
-    for (const x of L) await save(Store.del("rtemp", x.id)); await salvarCfg({limpeza2612:true});
-    if (L.length){ toast(`${L.length} empresa(s) retirada(s): ficaram os exemplos e a Kinsey Allen`); if (S.view === "reforma") renderView(); } }catch(e){ console.error(e); } }, n ? 2500 : 5200);
+    if (hoje() > "2026-12-31" || doc().limpeza2612b || Store.me?.canWrite === false) return; const L = S.rtemp.filter(x => !MANTER(x));
+    for (const x of L) await save(Store.del("rtemp", x.id)); await salvarCfg({limpeza2612b:true});
+    if (L.length){ toast(`${L.length} empresa(s) retirada(s): ficaram só as empresas-modelo`); if (S.view === "reforma") renderView(); } }catch(e){ console.error(e); } }, n ? 2500 : 5200);
   limpar();
   /* quadro das empresas-modelo: incluir ou restaurar as 10, abrir, excluir uma ou todas */
   function vExemplos(aberto){ const E = exemplos(), tem = (S.rtemp || []).filter(x => x.exemplo), ed = Store.me?.canWrite === false ? "disabled" : "";
