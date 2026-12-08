@@ -1,5 +1,16 @@
 # Registro de versões
 
+## v3.66 — 2026-12-08 · Acesso ao sistema direto da Base inicial
+
+- **Acesso ao sistema** (Base inicial › 1 · Contratante e convites): lista o responsável da contratante, o administrador do
+  projeto, os consultores e a equipe que responde, com o perfil sugerido (Editor para contratante e administrador do
+  projeto; Colaborador para consultores e equipe) e a situação de cada um no sistema publicado: com acesso, convidado e
+  ainda não entrou, sem acesso, acesso a outro cliente ou administrador. **Liberar acesso** cria o convite com o perfil e o
+  cliente certos, ajusta o usuário que já existe (sem rebaixar administradores), gera pelo servidor o link para criar a
+  senha e abre a mensagem pronta por e-mail ou WhatsApp; há também reenviar, remover acesso e liberar para todos. Só o
+  administrador libera ou remove (mesmas regras do botão Usuários); os demais veem a situação e o aviso. No modo de
+  teste a liberação fica registrada.
+
 ## v3.65 — 2026-12-01 · Stakeholders em flag própria
 
 - **Stakeholders** saiu de dentro da Materialidade e virou flag própria na barra de navegação, logo depois da Matriz
