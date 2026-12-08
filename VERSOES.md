@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.54 — 2026-12-08 · Globo do símbolo girando
+- O globo do símbolo da KinseyTec no topo gira devagar como a Terra (de oeste para leste, uma volta a cada 30 s); os anéis ficam parados. Fica parado para quem pede menos movimento no aparelho e quando a aba não está visível.
+
 ## v3.53 — 2026-12-08 · Fonte e cálculo do beta do setor
 - Valuation (FCD e revisão do WACC), Base de apuração, dossiê e Excel do valuation mostram a fonte do beta setorial (Damodaran Online, NYU Stern · Betas by Sector, base Emerging Markets), a indústria de referência de cada segmento (ex.: Alimentos → Food Processing), a data da tabela e a situação (valores iniciais a conferir com a tabela vigente).
 - Cálculo passo a passo: beta desalavancado da indústria, dívida/patrimônio e IR/CSLL, realavancagem pela fórmula de Hamada [βL = βu × (1 + (1 − t) × D/E)] e o custo do capital próprio pelo CAPM.
