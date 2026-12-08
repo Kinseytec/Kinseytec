@@ -95,7 +95,10 @@ if (window.RT_BASE && window.KT_DD) (() => {
       tend:Math.abs(fim.dc) < .005 ? "neutro" : fim.dc > 0 ? "aumento" : "reducao", ebMg:p.eb && p.rb ? fim.de / p.eb : null}; }
 
   /* empresa com unidades: ZFM (toda ou parte da produção) ou ALC; a parte fora da ZFM segue as regras do restante do país */
-  function juntar(U){ const rb = U.reduce((a, u) => a + u.p.rb, 0) || 1, w = u => u.p.rb / rb, R = {...U[0]};
+  /* soma das unidades (matriz e filiais) ponderada pela receita; sem receita informada, pela participação de cada unidade
+     (antes, sem receita, todos os pesos davam zero e a carga aparecia 0,0%) */
+  function juntar(U){ const rb = U.reduce((a, u) => a + (u.p.rb || 0), 0), sh = U.reduce((a, u) => a + (u.shareUn ?? 1 / U.length), 0) || 1,
+      w = u => rb > 0 ? (u.p.rb || 0) / rb : (u.shareUn ?? 1 / U.length) / sh, R = {...U[0]};
     ["atual", "nova", "cbsP", "ibsP", "isP", "pcAt", "icms", "iss", "ipi", "rep", "r"].forEach(k => R[k] = U.reduce((a, u) => a + (u[k] || 0) * w(u), 0));
     R.anos = U[0].anos.map((a, i) => { const c = U.reduce((s, u) => s + u.anos[i].c * w(u), 0); return {y:a.y, c, dc:c - R.atual, de:U.reduce((s, u) => s + u.anos[i].de, 0), T:a.T}; });
     R.fim = R.anos[R.anos.length - 1]; R.dc2033 = R.fim.dc; R.de2033 = R.fim.de; ["vp", "perp", "dEV", "hIcms", "hPc", "benefAno"].forEach(k => R[k] = U.reduce((a, u) => a + (u[k] || 0), 0));

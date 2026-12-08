@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.94 — 2026-12-08 · Reforma Tributária: editar cadastro e carga de grupos sem receita (em teste)
+- Correção: empresa com filiais e sem receita informada aparecia com carga 0,0% → 0,0% e "efeito neutro". Sem receita, matriz e filiais agora pesam pela participação de cada unidade; com receita, pela receita (como antes).
+- Ficha da empresa: botão "✎ Editar cadastro" abre o formulário do cadastro já preenchido (CNPJ, razão social, fantasia, UF, município, CNAEs, segmento, regime, receita, EBITDA, funcionários, Zona Franca, cliente e consultor). Salvar mantém documentos, filiais, perguntas, etapa e histórico.
+
 ## v3.93 — 2026-12-08 · Reforma Tributária: símbolo girando (em teste)
 - Órbita: bandeiras cerca de 25% menores; parado, o globo volta devagar para o Brasil e balança suavemente em torno dele (±16°, um ciclo por minuto). Ao arrastar, dar zoom ou escolher uma empresa, o movimento para; recomeça 3,5 s depois (se nenhuma empresa estiver aberta).
 - O próprio globo do símbolo da KinseyTec no topo gira como a Terra (eixo em pé, norte para cima, de oeste para leste, uma volta a cada 30 segundos); nada é desenhado por cima, e os anéis e os satélites ficam parados. Fica parado para quem configurou o aparelho com "reduzir movimento".

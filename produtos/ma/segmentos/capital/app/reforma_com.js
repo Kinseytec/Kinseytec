@@ -146,9 +146,10 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
       <p class="sub" style="margin:0;font-size:11.5px">Empresas de referência: grandes empresas brasileiras de cada segmento, para prospecção. A tendência delas é a do segmento (parâmetros médios), não estimativa da empresa: o número só sai do diagnóstico com os dados dela.</p></div>`; }
   const nrmz = t => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   /* cadastro da empresa: empresa (CNPJ e Receita Federal, CNAE principal e secundários → segmento), cliente (contato) e consultor */
-  function novaEmpresa(){ const CO = doc().consultores || [];
+  /* cadastro da empresa: nova (sem id) ou edição (com id), no mesmo formulário já preenchido */
+  function novaEmpresa(edId){ const CO = doc().consultores || [], X = typeof edId === "string" ? PROS().find(o => o.id === edId) : null;
     const segOpts = sel => B.SEG.map(s => `<option value="${s.id}" ${sel === s.id ? "selected" : ""}>${esc(s.n)}</option>`).join("");
-    sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária · cadastro</div><h2>Nova empresa</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+    sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária · cadastro</div><h2>${X ? "Editar cadastro" : "Nova empresa"}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
     <div class="sheet-b" style="display:flex;flex-direction:column;gap:12px">
       <div class="card rt-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px"><b style="grid-column:1/-1">Empresa</b>
         <label>CNPJ<input id="rtn-doc" inputmode="numeric" placeholder="digite e toque em Buscar"></label><div style="display:flex;align-items:flex-end"><button type="button" class="btn sm primary" id="rtn-rf">Buscar na Receita Federal</button></div>
@@ -171,8 +172,12 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
         <label>Consultor da equipe<select id="rtn-cons"><option value="">— escolher ou preencher abaixo —</option>${CO.map((c, i) => `<option value="${i}">${esc(c.nome)}</option>`).join("")}</select></label>
         <label>Nome<input id="rtn-kn"></label><label>E-mail<input id="rtn-ke" type="email"></label><label>WhatsApp<input id="rtn-kt" inputmode="tel"></label></div>
       <p id="rtn-info" class="sub" style="margin:0;font-size:12px"></p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="rtn-ok">Cadastrar e ir para documentos e perguntas</button></div></div>`);
-    let rf = null; const v = id => ($("#" + id)?.value || "").trim();
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="rtn-ok">${X ? "Salvar alterações" : "Cadastrar e ir para documentos e perguntas"}</button></div></div>`);
+    let rf = X?.rf || null; const v = id => ($("#" + id)?.value || "").trim();
+    if (X){ const P = X.p || {}, cl = X.cliente || {}, k = X.com?.consultor || {}, put = (id, val) => { const el = $("#" + id); if (el && val != null) el.value = val; };
+      [["rtn-doc", X.doc], ["rtn-nome", X.nome], ["rtn-fant", X.fantasia], ["rtn-uf", X.uf], ["rtn-mun", X.municipio], ["rtn-cnae", X.cnae], ["rtn-sec", (X.cnaesSec || []).join("\n")], ["rtn-seg", P.seg], ["rtn-segn", P.segNome],
+        ["rtn-reg", X.regime], ["rtn-rb", X.receita], ["rtn-eb", X.ebitda], ["rtn-func", X.funcionarios], ["rtn-zfm", P.zfmModo || "nao"], ["rtn-zsh", P.zfmShare], ["rtn-zpct", P.zfmPct], ["rtn-zipi", P.zfmIpiAlto], ["rtn-zfora", P.segFora],
+        ["rtn-cn", cl.nome], ["rtn-cc", cl.cargo], ["rtn-ce", cl.email], ["rtn-ct", cl.tel], ["rtn-kn", k.nome], ["rtn-ke", k.email], ["rtn-kt", k.tel]].forEach(([i, val]) => put(i, val)); }
     const mostraSegs = () => { const L = B.segsDe({cnae:v("rtn-cnae"), cnaesSec:v("rtn-sec").split(/\n/).filter(Boolean), rf:rf ? {...rf, cnaesSec:v("rtn-sec").split(/\n/).filter(Boolean)} : null});
       $("#rtn-segs").innerHTML = L.length ? `Segmento pelo CNAE: ${L.map(x => `<b>${esc(x.seg.n)}</b> (${x.tipo} ${esc(x.cnae)}${x.desc ? " · " + esc(x.desc) : ""})`).join(" · ")}` : "Informe o CNAE para identificar o segmento.";
       if (L[0]) $("#rtn-seg").value = L[0].seg.id; };
@@ -185,11 +190,14 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
       catch(e){ inf.textContent = "Consulta indisponível agora: preencha à mão."; } };
     /* CNPJ completo: consulta pública automática (Receita Federal) */
     $("#rtn-doc").addEventListener("change", () => { if (v("rtn-doc").replace(/\D/g, "").length === 14) $("#rtn-rf").click(); });
-    mostraSegs();
-    $("#rtn-ok").onclick = () => { if (!v("rtn-nome")) return toast("Informe a razão social"); const id = uid(), sec = v("rtn-sec").split(/\n/).map(x => x.trim()).filter(Boolean);
+    if (!X) mostraSegs(); else $("#rtn-segs").textContent = "Segmento atual mantido; altere o CNAE para ver a sugestão pelo CNAE.";
+    $("#rtn-ok").onclick = () => { if (!v("rtn-nome")) return toast("Informe a razão social"); const id = X ? X.id : uid(), sec = v("rtn-sec").split(/\n/).map(x => x.trim()).filter(Boolean);
       const o = {nome:v("rtn-nome"), fantasia:v("rtn-fant"), doc:v("rtn-doc"), uf:v("rtn-uf").toUpperCase(), municipio:v("rtn-mun"), cnae:v("rtn-cnae"), cnaesSec:sec, regime:v("rtn-reg"), receita:v("rtn-rb"), ebitda:v("rtn-eb"), funcionarios:v("rtn-func"),
         p:{seg:v("rtn-seg"), ...(v("rtn-segn") ? {segNome:v("rtn-segn")} : {}), zfmModo:v("rtn-zfm"), ...(v("rtn-zfm") !== "nao" ? {zfmPct:v("rtn-zpct"), zfmIpiAlto:v("rtn-zipi"), ...(v("rtn-zfm") === "misto" ? {zfmShare:v("rtn-zsh") || "50", ...(v("rtn-zfora") ? {segFora:v("rtn-zfora")} : {})} : {})} : {})}, cliente:{nome:v("rtn-cn"), cargo:v("rtn-cc"), email:v("rtn-ce"), tel:v("rtn-ct")},
         com:{etapa:"selecao", decisor:[v("rtn-cn"), v("rtn-cc")].filter(Boolean).join(" · "), criado:hoje(), criadoPor:Store.me?.email || "", consultor:{nome:v("rtn-kn"), email:v("rtn-ke").toLowerCase(), tel:v("rtn-kt")}}, ...(rf ? {rf:{...rf, socios:(rf.socios || []).slice(0, 10), em:hoje()}} : {})};
+      if (X){ const {id:_i, ...velho} = X, ZK = ["zfmPct", "zfmIpiAlto", "zfmShare", "segFora", "segNome"], pv = {...(velho.p || {})}; ZK.forEach(z => delete pv[z]);
+        const novo = {...velho, ...o, p:{...pv, ...o.p}, com:{...(velho.com || {}), decisor:o.com.decisor, consultor:o.com.consultor}, ...(o.rf || velho.rf ? {rf:o.rf || velho.rf} : {})};
+        return save(Store.set("rtemp", id, novo)).then(() => { closeLayer(); toast("Cadastro atualizado"); renderView(); setTimeout(() => abrir(id), 300); }); }
       save(Store.set("rtemp", id, o)).then(() => { closeLayer(); toast("Empresa cadastrada: agora importe os documentos e responda as perguntas"); renderView(); setTimeout(() => { S.rtFT = "docs"; abrir(id); }, 300); }); }; }
   /* empresas de oportunidade (referência de mercado): entram uma a uma, escolhidas na lista */
   function incluirUmaRef(val){ const [seg, nome, uf] = String(val || "").split("|"); if (!nome) return Promise.resolve(toast("Escolha uma empresa de oportunidade na lista"));
@@ -225,10 +233,11 @@ if (window.RT_BASE && window.KT_RT && typeof EXT_VIEWS !== "undefined") (() => {
     const temF = !!(x.e.fiscal || x.e.rt?.fiscal);
     sheet(`<div class="sheet-h"><div><div class="eyebrow">Reforma tributária · ${x.k === "t" ? "target da base" : "prospecção"} · ${esc(seg.n)}</div><h2>${esc(x.nome)}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
       <div class="sheet-b" id="rt-ficha" data-sem-termos style="display:flex;flex-direction:column;gap:12px">
-        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="rt-ler">Dossiê na tela</button><button type="button" class="btn sm primary" id="rt-1p">Resumo de 1 página (PDF)</button><button type="button" class="btn sm primary" id="rt-dossie">Dossiê completo (PDF)</button><button type="button" class="btn sm primary" id="rt-xlsx">Memória de cálculo (Excel)</button><button type="button" class="btn sm" id="rt-prop">Proposta de trabalho (PDF)</button><button type="button" class="btn sm" id="rt-diag">Diagnóstico preliminar (PDF)</button>${x.k === "t" ? `<button type="button" class="btn sm" id="rt-dos">Abrir dossiê do target</button>` : `<button type="button" class="btn sm" id="rt-del" ${ed}>${x.e.exemplo ? "Excluir exemplo" : "Excluir (só sócio)"}</button>`}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">${x.k === "p" && D.ed() ? `<button type="button" class="btn sm" id="rt-editcad">✎ Editar cadastro</button>` : ""}<button type="button" class="btn sm primary" id="rt-ler">Dossiê na tela</button><button type="button" class="btn sm primary" id="rt-1p">Resumo de 1 página (PDF)</button><button type="button" class="btn sm primary" id="rt-dossie">Dossiê completo (PDF)</button><button type="button" class="btn sm primary" id="rt-xlsx">Memória de cálculo (Excel)</button><button type="button" class="btn sm" id="rt-prop">Proposta de trabalho (PDF)</button><button type="button" class="btn sm" id="rt-diag">Diagnóstico preliminar (PDF)</button>${x.k === "t" ? `<button type="button" class="btn sm" id="rt-dos">Abrir dossiê do target</button>` : `<button type="button" class="btn sm" id="rt-del" ${ed}>${x.e.exemplo ? "Excluir exemplo" : "Excluir (só sócio)"}</button>`}</div>
         <p class="sub" style="margin:0;font-size:12px">${temF ? "Diagnóstico com os documentos fiscais da empresa." : "Sem documentos fiscais ainda: os números usam o cadastro e as médias do segmento. Importe XML e SPED em <b>Dados fiscais</b> para o diagnóstico completo."}</p>
         <div class="dd-tabs">${[...FT, ...Object.entries(XT).map(([k, o], i) => [k, `${FT.length + i + 1}. ${o.n}`])].map(([k, l]) => `<button type="button" class="fbtn" data-rtft="${k}" aria-pressed="${ft === k}">${l}</button>`).join("")}</div>${corpo}</div>`);
     const f = $("#rt-ficha");
+    const ecad = $("#rt-editcad", f); if (ecad) ecad.onclick = () => { closeLayer(); setTimeout(() => novaEmpresa(id), 50); };
     $$("[data-rtft]", f).forEach(b => b.onclick = () => { S.rtFT = b.dataset.rtft; abrir(id); });
     if (ft === "resumo" && window.KT_RTDIAG) KT_RTDIAG.bindFicha(f, x);
     if (ft === "fin" && window.KT_RTFIN) KT_RTFIN.bind(f, x, patch => salvarEmp(x, patch));
