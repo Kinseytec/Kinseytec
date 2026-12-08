@@ -1,6 +1,7 @@
 # Registro de versões
 
 ## v3.93 — 2026-12-08 · Reforma Tributária: símbolo girando (em teste)
+- Órbita: bandeiras cerca de 25% menores; parado, o globo volta devagar para o Brasil e balança suavemente em torno dele (±16°, um ciclo por minuto). Ao arrastar, dar zoom ou escolher uma empresa, o movimento para; recomeça 3,5 s depois (se nenhuma empresa estiver aberta).
 - O próprio globo do símbolo da KinseyTec no topo gira como a Terra (eixo em pé, norte para cima, de oeste para leste, uma volta a cada 30 segundos); nada é desenhado por cima, e os anéis e os satélites ficam parados. Fica parado para quem configurou o aparelho com "reduzir movimento".
 
 ## v3.92 — 2026-12-08 · Reforma Tributária: menu na ordem do trabalho (em teste)
