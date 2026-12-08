@@ -3,6 +3,7 @@
 ## v3.92 — 2026-12-08 · Reforma Tributária: menu na ordem do trabalho (em teste)
 - Menu (barra inferior no celular, lateral no computador) reorganizado: Órbita · Cadastro (Cadastro, Empresas) · Documentos importados · Diagnósticos (Diagnóstico, Split, Preços, Transferência, Estudo, Segmentos) · Trabalhos gerais (Propostas, Valuation, Relatórios, Controles) · Comercial e notícias (Prospecção, Comercial, Notícias) · Base e aprendizado (Leis, Curso).
 - Cada grupo com sua cor; nenhuma tela mudou de conteúdo.
+- Base de empresas limpa uma única vez: ficam só as 10 empresas-modelo (EXEMPLO) e a Kinsey Allen; as demais (inclusive as 93 de referência da prospecção) saem. Cadastros feitos depois da limpeza não são tocados; as de referência podem voltar pelo botão da aba Empresas.
 
 ## v3.91 — 2026-12-04 · Reforma Tributária: tamanhos de letra padronizados no celular (em teste)
 - No celular, cinco níveis de letra em todo o sistema: apoio 12,5 (rótulos e notas), corpo 14 (textos, tabelas e botões), subtítulo 16, título 19 e destaque 20 (números e resumos importantes). No computador nada muda.
