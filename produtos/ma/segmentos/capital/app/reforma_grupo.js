@@ -19,6 +19,7 @@ if (window.KT_RTC && window.KT_RTDOC) (() => {
   const membros = gid => KT_RTC.empresas().filter(x => x.k === "p" && x.e.grupoId === gid);
   const grupoDe = e => e && e.grupoId && grupos()[e.grupoId] ? {id:e.grupoId, ...grupos()[e.grupoId]} : null;
   const nomeCurto = x => x.e.fantasia || x.nome;
+  const partes = n => String(n || "").replace(/\(exemplo\)/i, "").replace(/^\s*grupo\s+/i, "").split(/[\/,;&]| e /).map(k => k.trim().toLowerCase()).filter(k => k.length >= 3);
 
   /* ---------- números consolidados ---------- */
   function consolida(M){ let rb = 0, ca = 0, cf = 0, n = 0, de = 0; M.forEach(x => { const r = x.R; if (!r) return; const w = r.p.rb || 0; de += r.p.rb ? (r.de2033 || 0) : 0;
@@ -47,9 +48,9 @@ if (window.KT_RTC && window.KT_RTDOC) (() => {
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="rtg-ok" ${ed()}>${g ? "Salvar alterações" : "Cadastrar grupo"}</button>${g ? `<button type="button" class="btn" id="rtg-del" ${ed()}>Excluir grupo</button>` : ""}</div></div>`);
     const v = id => ($("#" + id)?.value || "").trim();
     if (g){ $("#rtg-nome").value = g.nome || ""; $("#rtg-raiz").value = fmtCnpj(g.raiz); $("#rtg-obs").value = g.obs || ""; }
-    const sugerir = () => { if (g) return; const r = raizDe(v("rtg-raiz")), chave = v("rtg-nome").replace(/^grupo\s+/i, "").trim().toLowerCase();
+    const sugerir = () => { if (g) return; const r = raizDe(v("rtg-raiz")), chaves = partes(v("rtg-nome"));
       $$("[data-rtg-m]").forEach(c => { const o = PROS().find(z => z.id === c.dataset.rtgM); if (!o) return; const nm = `${o.nome || ""} ${o.fantasia || ""}`.toLowerCase();
-        c.checked = (r.length === 8 && raizDe(o.doc) === r) || (chave.length >= 3 && nm.includes(chave)); }); };
+        c.checked = (r.length === 8 && raizDe(o.doc) === r) || chaves.some(k => nm.includes(k)); }); };
     $("#rtg-raiz").onchange = sugerir; $("#rtg-nome").onchange = sugerir;
     $("#rtg-ok").onclick = async () => { if (!v("rtg-nome")) return toast("Informe o nome do grupo"); const id = gid || uid(), sel = $$("[data-rtg-m]").filter(c => c.checked).map(c => c.dataset.rtgM);
       const G = {...grupos(), [id]:{...(g || {criado:hoje(), criadoPor:Store.me?.email || ""}), nome:v("rtg-nome"), raiz:raizDe(v("rtg-raiz")), obs:v("rtg-obs")}};
@@ -57,12 +58,12 @@ if (window.KT_RTC && window.KT_RTDOC) (() => {
       for (const o of PROS()){ const dentro = sel.includes(o.id); if (dentro && o.grupoId !== id) await save(Store.update("rtemp", o.id, {grupoId:id})); else if (!dentro && o.grupoId === id) await save(Store.update("rtemp", o.id, {grupoId:""})); }
       toast(g ? "Grupo atualizado" : `Grupo cadastrado com ${sel.length} empresa(s)`); renderView(); abrir(id); };
     const del = $("#rtg-del"); if (del) del.onclick = async () => { if (!confirm(`Excluir o grupo ${g.nome}? As empresas e os documentos continuam na base; só o vínculo com o grupo sai.`)) return;
-      for (const o of PROS().filter(z => z.grupoId === gid)) await save(Store.update("rtemp", o.id, {grupoId:""}));
-      const G = {...grupos()}; delete G[gid]; await salvarCfg({grupos:G, ...(g.exemplo ? {grupoGdrw:"excluido"} : {})}); $("#layer").innerHTML = ""; toast("Grupo excluído"); renderView(); }; }
+      for (const o of PROS().filter(z => z.grupoId === gid)) await save(/^ex-grp-/.test(o.id) ? Store.del("rtemp", o.id) : Store.update("rtemp", o.id, {grupoId:""}));
+      const G = {...grupos()}; delete G[gid]; await salvarCfg({grupos:G}); $("#layer").innerHTML = ""; toast("Grupo excluído"); renderView(); }; }
 
   /* ---------- visão do grupo ---------- */
   function abrir(gid){ const g = grupos()[gid]; if (!g) return; const M = membros(gid), c = consolida(M), e_ = ed();
-    const sug = PROS().filter(o => !o.grupoId && ((g.raiz && raizDe(o.doc) === g.raiz) || (g.nome.replace(/^grupo\s+/i, "").trim().length >= 3 && `${o.nome} ${o.fantasia || ""}`.toLowerCase().includes(g.nome.replace(/^grupo\s+/i, "").trim().toLowerCase()))));
+    const sug = PROS().filter(o => !o.grupoId && ((g.raiz && raizDe(o.doc) === g.raiz) || partes(g.nome).some(k => `${o.nome} ${o.fantasia || ""}`.toLowerCase().includes(k))));
     const kp = (l, v) => `<div class="dd-k"><span>${l}</span><b>${v}</b></div>`;
     const docsDe = x => (x.e.docs || []).slice().reverse();
     sheet(`<div class="sheet-h"><div><div class="eyebrow">Grupo econômico${g.raiz ? " · raiz " + esc(fmtCnpj(g.raiz)) : ""}</div><h2>${esc(g.nome)}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
@@ -142,14 +143,25 @@ if (window.KT_RTC && window.KT_RTDOC) (() => {
         toast(`Documentos do grupo importados em ${ids.length} empresa(s)`); renderView(); abrir(gid); }
       catch(e){ console.error(e); bt.disabled = false; toast(e.message || "Não foi possível importar", 6000); } }; }
 
-  /* ---------- grupo de exemplo: GDRW (empresas da base com GDRW no nome) ---------- */
-  function exemploGdrw(){ if (Store.me?.canWrite === false || !S.config || !S.config[CF] && !S.rtemp) return; const c = doc(); if (c.grupoGdrw) return;
-    if (Object.values(grupos()).some(g => /gdrw/i.test(g.nome))){ return; }
-    const L = (S.rtemp || []).filter(o => !o.excluida && /gdrw/i.test(`${o.nome} ${o.fantasia || ""}`)); if (!L.length) return;
-    const id = "gr-gdrw", lider = L.find(o => dig(o.doc).length === 14) || L[0];
-    const G = {...grupos(), [id]:{nome:"Grupo GDRW", raiz:raizDe(lider.doc), exemplo:true, obs:"Reciclagem de metais (ferro, alumínio e cobre): compra sucata, recicla e vende barras ao mercado. Grupo de exemplo: inclua as demais empresas do grupo em Editar grupo.", criado:hoje(), criadoPor:Store.me?.email || ""}};
-    salvarCfg({grupos:G, grupoGdrw:hoje()}).then(() => Promise.all(L.filter(o => !o.grupoId).map(o => save(Store.update("rtemp", o.id, {grupoId:id}))))).then(() => { if (S.view === "reforma") renderView(); }).catch(e => console.warn("grupo GDRW", e)); }
-  let tent = 0; const esperar = () => { tent++; if (S.config && S.config[CF] && S.rtemp && Store.me) return exemploGdrw(); if (tent < 40) setTimeout(esperar, 1500); }; setTimeout(esperar, 2500);
+  /* ---------- grupo de exemplo fictício: Grupo Ferrum (nome inventado, para não confundir com grupos reais da base) ---------- */
+  const DOCF = (n, ano) => [["xml_vendas", "XML de notas fiscais"], ["xml_compras", "XML de notas fiscais"], ["efd_icms", "EFD ICMS/IPI"], ["efd_contrib", "EFD Contribuições"], ["ecd", "ECD (SPED Contábil)"], ["ecf", "ECF"], ["contrato_social", "Contrato social"], ["fornecedores", "Lista de fornecedores"]]
+    .map(([c, t]) => ({nome:`EXEMPLO_${n}_${c}`, cat:c, tipo:t, rel:/xml|efd|ecf/.test(c) ? "essencial" : "importante", resumo:"fictício", em:ano}));
+  const EXG = "gr-ex-ferrum";
+  const EXEMP = () => [
+    {id:"ex-grp-ferrum-1", nome:"EXEMPLO Ferrum Reciclagem de Metais S.A.", fantasia:"EXEMPLO Ferrum Metais", doc:"00.000.201/0001-00", uf:"SP", municipio:"SAO PAULO", cnae:"24.21-1-00", regime:"Lucro real", receita:"180", ebitda:"18", funcionarios:"240",
+      p:{seg:"ind", zfmModo:"nao"}, com:{etapa:"descoberta", criado:"2026-12-09"}, exemplo:true, ref:false, grupoId:EXG, docs:DOCF("FERRUM_METAIS", "2026-12-09"),
+      filiais:[{id:"f-ferrum-1", nome:"Pátio de sucata e prensagem", cnpj:"00.000.201/0002-00", uf:"MG", municipio:"CONTAGEM", tipo:"Depósito", share:25, seg:"ind", icms:"12", benef:"", obs:"Compra e prepara sucata ferrosa (fictício)."}]},
+    {id:"ex-grp-ferrum-2", nome:"EXEMPLO Ferrum Cobre e Alumínio Ltda.", fantasia:"EXEMPLO Ferrum Não Ferrosos", doc:"00.000.202/0001-00", uf:"SP", municipio:"GUARULHOS", cnae:"24.41-5-02", regime:"Lucro real", receita:"60", ebitda:"5", funcionarios:"70",
+      p:{seg:"ind", zfmModo:"nao"}, com:{etapa:"descoberta", criado:"2026-12-09"}, exemplo:true, ref:false, grupoId:EXG, docs:DOCF("FERRUM_NAO_FERROSOS", "2026-12-09")}];
+  function exemploGrupo(){ if (Store.me?.canWrite === false) return; const c = doc(), G = {...grupos()}, tarefas = [];
+    /* versão anterior criava "Grupo GDRW" como exemplo com empresas reais: vira grupo real (sem marca de exemplo nem texto fictício) */
+    if (G["gr-gdrw"] && G["gr-gdrw"].exemplo){ G["gr-gdrw"] = {...G["gr-gdrw"], nome:"Grupo GDRW / Infiniti", exemplo:false, obs:""}; }
+    if (!c.grupoExemplo && !G[EXG]){ G[EXG] = {nome:"Grupo Ferrum (exemplo)", raiz:"00000201", exemplo:true, obs:"Grupo fictício para treinar a equipe: reciclagem de metais (ferro, alumínio e cobre), compra sucata e vende barras. Não é cliente; os documentos são de exemplo.", criado:hoje(), criadoPor:Store.me?.email || ""};
+      EXEMP().forEach(o => { if (!(S.rtemp || []).some(z => z.id === o.id)){ const {id, ...r} = o; tarefas.push(save(Store.set("rtemp", id, r))); } }); }
+    if (JSON.stringify(G) === JSON.stringify(grupos()) && c.grupoExemplo) return;
+    Promise.all(tarefas).then(() => salvarCfg({grupos:G, grupoExemplo:c.grupoExemplo || hoje()})).then(() => { if (S.view === "reforma") renderView(); }).catch(e => console.warn("grupo exemplo", e)); }
+  function incluirExemplo(){ const G = {...grupos()}; delete G[EXG]; return salvarCfg({grupos:G, grupoExemplo:""}).then(exemploGrupo); }
+  let tent = 0; const esperar = () => { tent++; if (S.config && S.config[CF] && Array.isArray(S.rtemp) && Store.me) return exemploGrupo(); if (tent < 40) setTimeout(esperar, 1500); }; setTimeout(esperar, 2500);
 
-  window.KT_RTGRP = {grupos, grupoDe, membros, card, bindCard, abrir, editar};
+  window.KT_RTGRP = {incluirExemplo, grupos, grupoDe, membros, card, bindCard, abrir, editar};
 })();

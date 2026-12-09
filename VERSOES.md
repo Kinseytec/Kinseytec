@@ -5,7 +5,8 @@
 - Importação dos documentos do grupo de uma vez (vários arquivos ou .zip): cada arquivo vai para a empresa do CNPJ encontrado nele (emitente ou destinatário do XML, registro 0000 do SPED, ECD e ECF, nome do arquivo, texto do PDF, Word e planilhas, CNPJ das filiais). Antes de gravar, tela de conferência para corrigir a empresa de cada arquivo; os não identificados aparecem primeiro.
 - Visão do grupo: empresas, filiais, receita somada, carga atual e em 2033 ponderadas pela receita, documentos de cada empresa organizados por tipo e histórico das importações.
 - Formulário da empresa com o campo "Grupo econômico"; ficha da empresa com o botão do grupo.
-- Grupo GDRW criado como exemplo com as empresas da base que têm GDRW no nome.
+- Exemplo fictício "Grupo Ferrum (exemplo)", com duas empresas-modelo (EXEMPLO Ferrum Metais, com filial, e EXEMPLO Ferrum Não Ferrosos) e documentos de exemplo, para treinar a equipe sem confundir com clientes reais.
+- Grupos reais ficam só com as empresas e os documentos reais. O grupo criado antes automaticamente com as empresas GDRW vira grupo real "Grupo GDRW / Infiniti", sem marca de exemplo; as empresas com Infiniti no nome aparecem como sugestão para incluir.
 
 ## v3.94 — 2026-12-08 · Reforma Tributária: editar cadastro e carga de grupos sem receita (em teste)
 - Correção: empresa com filiais e sem receita informada aparecia com carga 0,0% → 0,0% e "efeito neutro". Sem receita, matriz e filiais agora pesam pela participação de cada unidade; com receita, pela receita (como antes).
