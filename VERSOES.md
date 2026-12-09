@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.95 — 2026-12-09 · Reforma Tributária: grupo econômico no cadastro (em teste)
+- Cadastro → "3 · Grupos econômicos": cadastrar o grupo (nome, CNPJ raiz, observações) e marcar as empresas da base que fazem parte dele; as de mesmo CNPJ raiz ou com o nome do grupo vêm sugeridas.
+- Importação dos documentos do grupo de uma vez (vários arquivos ou .zip): cada arquivo vai para a empresa do CNPJ encontrado nele (emitente ou destinatário do XML, registro 0000 do SPED, ECD e ECF, nome do arquivo, texto do PDF, Word e planilhas, CNPJ das filiais). Antes de gravar, tela de conferência para corrigir a empresa de cada arquivo; os não identificados aparecem primeiro.
+- Visão do grupo: empresas, filiais, receita somada, carga atual e em 2033 ponderadas pela receita, documentos de cada empresa organizados por tipo e histórico das importações.
+- Formulário da empresa com o campo "Grupo econômico"; ficha da empresa com o botão do grupo.
+- Grupo GDRW criado como exemplo com as empresas da base que têm GDRW no nome.
+
 ## v3.94 — 2026-12-08 · Reforma Tributária: editar cadastro e carga de grupos sem receita (em teste)
 - Correção: empresa com filiais e sem receita informada aparecia com carga 0,0% → 0,0% e "efeito neutro". Sem receita, matriz e filiais agora pesam pela participação de cada unidade; com receita, pela receita (como antes).
 - Ficha da empresa: botão "✎ Editar cadastro" abre o formulário do cadastro já preenchido (CNPJ, razão social, fantasia, UF, município, CNAEs, segmento, regime, receita, EBITDA, funcionários, Zona Franca, cliente e consultor). Salvar mantém documentos, filiais, perguntas, etapa e histórico.
