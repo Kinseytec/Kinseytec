@@ -1,0 +1,47 @@
+name: Notícias da reforma
+
+# Busca as notícias da reforma tributária 3 vezes ao dia (7h10, 13h10 e 19h10, horário de Brasília) e grava em
+# cotacoes/rt_noticias, de onde a faixa de notícias e o portal do sistema leem. Mesma rotina da função rtNoticias;
+# roda aqui enquanto as funções do Firebase não puderem ser publicadas no projeto (permissões do Google Cloud) e
+# continua como reserva depois. Também dá para rodar na hora: Actions > Notícias da reforma > Run workflow.
+# O agendamento só dispara no ramo principal do repositório; por isso este arquivo fica lá e baixa o código do
+# sistema do ramo de desenvolvimento (variável RAMO_SISTEMA, se definida).
+on:
+  schedule:
+    - cron: "10 10,16,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: noticias-reforma
+  cancel-in-progress: true
+
+jobs:
+  noticias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ vars.RAMO_SISTEMA || 'claude/laughing-ptolemy-9w0bxl' }}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Buscar e gravar as notícias
+        env:
+          PROJETOS: ${{ vars.PROJETOS }}
+        run: |
+          pip install pillow >/dev/null 2>&1 || true
+          python3 ferramentas/construir.py reforma tributario >/dev/null
+          P=$(python3 -c "import json;print(json.load(open('produtos/reforma/segmentos/tributario/seg.json'))['projeto'])")
+          for PR in ${PROJETOS:-}; do [ "${PR%%=*}" = "reforma/tributario" ] && P="${PR#*=}"; done
+          node ferramentas/noticias_ci.js "$P" dist/reforma/tributario/firebase/functions | tee /tmp/n.txt
+          { echo "## Notícias da reforma"; tail -1 /tmp/n.txt; } >> "$GITHUB_STEP_SUMMARY"
