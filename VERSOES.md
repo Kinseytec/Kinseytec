@@ -4,6 +4,7 @@
 - O Plenário do Senado aprovou em 09/12/2026 a CBS de referência de 10,5% para 2027 (o TCU havia calculado 11,3%). Todas as simulações no cenário oficial passam a usar 10,5% (em 2027 e 2028: CBS 10,4% mais 0,1% de IBS). IBS de referência continua em projeção (17,7%).
 - Aviso em destaque na faixa e no portal de notícias; base normativa (Resolução do Senado, a conferir até a promulgação) e cronologia atualizadas; Kim e treinamento com o novo número.
 - Empresas em cenário manual de alíquota mantêm os valores digitados.
+- Notícias automáticas: a busca de notícias da reforma (Google Notícias, 3 vezes ao dia) passa a rodar também pelo GitHub Actions ("Notícias da reforma" e opção "noticias" no Publicar KinseyTec), gravando em cotacoes/rt_noticias, sem depender das funções do Firebase. Script ferramentas/liberar_funcoes.sh para o proprietário do projeto liberar as 3 permissões que impedem a publicação das funções.
 
 ## v3.95 — 2026-12-09 · Reforma Tributária: grupo econômico no cadastro (em teste)
 - Cadastro → "3 · Grupos econômicos": cadastrar o grupo (nome, CNPJ raiz, observações) e marcar as empresas da base que fazem parte dele; as de mesmo CNPJ raiz ou com o nome do grupo vêm sugeridas.

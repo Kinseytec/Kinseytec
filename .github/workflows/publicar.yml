@@ -30,6 +30,11 @@ on:
         type: boolean
         required: false
         default: false
+      noticias:
+        description: 'Só buscar as notícias da reforma agora (não publica o sistema)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -88,8 +93,18 @@ jobs:
         with: { node-version: "22" }
       - run: pip install pillow && npm install -g firebase-tools@13
         if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+      - name: Notícias da reforma (busca e grava agora, sem publicar)
+        if: ${{ inputs.noticias && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+        env:
+          PROJETOS: ${{ vars.PROJETOS }}
+        run: |
+          python3 ferramentas/construir.py reforma tributario >/dev/null
+          P=$(python3 -c "import json;print(json.load(open('produtos/reforma/segmentos/tributario/seg.json'))['projeto'])")
+          for PR in ${PROJETOS:-}; do [ "${PR%%=*}" = "reforma/tributario" ] && P="${PR#*=}"; done
+          node ferramentas/noticias_ci.js "$P" dist/reforma/tributario/firebase/functions | tee /tmp/n.txt
+          { echo "## Notícias da reforma"; tail -1 /tmp/n.txt; } >> "$GITHUB_STEP_SUMMARY"
       - name: Prévia de teste (endereço temporário, site oficial intacto)
-        if: ${{ inputs.previa && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+        if: ${{ inputs.previa && !inputs.noticias && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
         env:
           PROJETOS: ${{ vars.PROJETOS }}
         run: |
@@ -101,7 +116,7 @@ jobs:
           URL=$(python3 -c "import json;d=json.load(open('/tmp/previa.json'))['result'];print(list(d.values())[0]['url'])")
           echo "Endereço da prévia: $URL"; echo "## Prévia de teste: $URL" >> "$GITHUB_STEP_SUMMARY"
       - name: Construir, fazer o backup, publicar e conferir
-        if: ${{ !inputs.previa && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+        if: ${{ !inputs.previa && !inputs.noticias && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
         env:
           ESCOLHA: reforma/tributario
           PROJETOS: ${{ vars.PROJETOS }}
