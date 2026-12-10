@@ -137,3 +137,13 @@ A publicação **não apaga** dados, usuários nem arquivos.
 - Antes de cada publicação há backup do banco; o backup diário e a recuperação a um ponto no tempo (PITR) continuam valendo.
 
 Arquivos envolvidos no repositório: `.github/workflows/publicar.yml` (o fluxo), `ferramentas/publicar_ci.sh` (monta, faz backup, publica e confere) e `ferramentas/configurar_publicacao_automatica.sh` (configuração única).
+
+---
+
+## Notícias da reforma on-line (agendamento e regularização das funções)
+
+- **Hoje:** o agendamento **Notícias da reforma** (`.github/workflows/noticias.yml`, no ramo principal) roda às 7h10, 13h10 e 19h10 (Brasília) e aciona o **Publicar KinseyTec** no ramo do sistema com a opção `noticias`: busca o Google Notícias e grava em `cotacoes/rt_noticias`, **sem publicar o sistema**. O ramo do sistema pode ser trocado pela variável `RAMO_SISTEMA`.
+- **Buscar na hora:** Actions → Notícias da reforma → Run workflow.
+- **Forma definitiva (função `rtNoticias` no Firebase):** o Proprietário do projeto roda uma vez no Cloud Shell `bash ferramentas/liberar_funcoes.sh kinseytec-reforma <GCP_SERVICE_ACCOUNT>` (3 permissões dos agentes de serviço + papéis da conta de publicação) e publica de novo. Requer plano Blaze.
+- O acesso ao Google Cloud é aceito só para a rotina **Publicar KinseyTec**; outra rotina recebe "rejected by the attribute condition".
+- Se o repositório ficar 60 dias sem atividade, o GitHub desliga o agendamento: Actions → Notícias da reforma → Enable workflow.
