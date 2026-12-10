@@ -4,6 +4,8 @@ name: Notícias da reforma
 # cotacoes/rt_noticias, de onde a faixa de notícias e o portal do sistema leem. Mesma rotina da função rtNoticias;
 # roda aqui enquanto as funções do Firebase não puderem ser publicadas no projeto (permissões do Google Cloud) e
 # continua como reserva depois. Também dá para rodar na hora: Actions > Notícias da reforma > Run workflow.
+# O agendamento só dispara no ramo principal do repositório; por isso este arquivo fica lá e baixa o código do
+# sistema do ramo de desenvolvimento (variável RAMO_SISTEMA, se definida).
 on:
   schedule:
     - cron: "10 10,16,22 * * *"
@@ -24,6 +26,8 @@ jobs:
     if: ${{ vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ vars.RAMO_SISTEMA || 'claude/laughing-ptolemy-9w0bxl' }}
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
