@@ -37,6 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     if: ${{ github.ref_name != github.event.repository.default_branch && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
+    environment: producao
     steps:
       - uses: actions/checkout@v4
       - uses: google-github-actions/auth@v2
