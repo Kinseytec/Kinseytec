@@ -148,7 +148,7 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
   const COMO = [
     ["Não é um imposto a mais", "O split payment é uma forma de pagar a CBS e o IBS que já existem na reforma. Nada é cobrado além do que a apuração já devia; muda quando e por onde o tributo é pago."],
     ["Como funciona", "A nota sai com a CBS e o IBS destacados. Quando o cliente paga por meio eletrônico (Pix, cartão, boleto, transferência), o banco ou a credenciadora separa a parte do tributo e envia direto ao governo. A empresa recebe o valor sem o tributo."],
-    ["No extrato bancário", "Venda de R$ 1.000 + R$ 265 de CBS/IBS = nota de R$ 1.265. O cliente paga R$ 1.265; no extrato entra R$ 1.000 (ou um pouco mais, quando os créditos da empresa já são descontados na retenção líquida). Os R$ 265 não passam pela conta da empresa."],
+    ["No extrato bancário", "Venda de R$ 1.000 + R$ 282 de CBS/IBS = nota de R$ 1.282. O cliente paga R$ 1.282; no extrato entra R$ 1.000 (ou um pouco mais, quando os créditos da empresa já são descontados na retenção líquida). Os R$ 282 não passam pela conta da empresa."],
     ["Apuração", "No fim do mês, a apuração assistida cruza débitos, créditos e o que já foi recolhido no split: sobra saldo a pagar pela guia ou crédito a compensar ou ressarcir. Quem pagou no split não paga de novo."],
     ["Quem está sujeito", "Todo contribuinte da CBS e do IBS que recebe por meio eletrônico de pagamento, nas vendas entre empresas e ao consumidor (com procedimento simplificado previsto para o varejo). A lei também prevê que o comprador recolha o tributo da compra. Optantes do Simples e cronograma de obrigatoriedade por meio de pagamento: em regulamentação."],
     ["O que muda para a empresa", "O caixa: hoje a empresa recebe o preço com o tributo e recolhe cerca de 40 dias depois; com o split, o tributo sai no recebimento. Quem recebe antes do recolhimento perde esse prazo e precisa de capital de giro; quem vende a prazo longo pode liberar caixa."]];
@@ -167,23 +167,23 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
     ["Cancelamento, devolução e estorno", "Quando a venda é cancelada ou devolvida, a nota de cancelamento ou de devolução ajusta o débito; o tributo já separado volta como crédito na apuração. O estorno do pagamento ao cliente segue o meio de pagamento. A conciliação deve ligar cada estorno à nota correspondente."],
     ["E as vendas ao consumidor final?", "No varejo, a lei prevê um procedimento simplificado, com percentual definido para a separação, e acerto na apuração. Os detalhes dependem do regulamento."]];
   /* empresa fictícia: agência de viagens que intermedeia pacotes, com o mês de recebimentos e a apuração */
-  const EXEMPLO = {nome:"EXEMPLO Viagens Horizonte Ltda.", aliq:.265, linhas:[
-      ["Pacote de viagem (Pix)", 10265, 1265, "NFS-e da agência só da comissão (R$ 1.000 + R$ 265); R$ 9.000 são do hotel e da companhia aérea, repassados com a nota deles", 265, 10000],
-      ["Consultoria de viagens corporativas (boleto)", 6325, 6325, "NFS-e da agência (R$ 5.000 + R$ 1.325): serviço próprio", 1325, 5000],
+  const EXEMPLO = {nome:"EXEMPLO Viagens Horizonte Ltda.", aliq:.282, linhas:[
+      ["Pacote de viagem (Pix)", 10282, 1282, "NFS-e da agência só da comissão (R$ 1.000 + R$ 282); R$ 9.000 são do hotel e da companhia aérea, repassados com a nota deles", 282, 10000],
+      ["Consultoria de viagens corporativas (boleto)", 6410, 6410, "NFS-e da agência (R$ 5.000 + R$ 1.410): serviço próprio", 1410, 5000],
       ["Mútuo recebido da controladora (TED)", 50000, 0, "Sem nota fiscal: operação financeira com contrato de mútuo", 0, 50000],
       ["Aporte do sócio (depósito)", 20000, 0, "Sem nota fiscal: aumento de capital", 0, 20000],
       ["Repasse ao hotel (saída, Pix)", -9000, 0, "A agência paga a nota do hotel: o split separa o tributo do hotel, em nome do hotel; não é tributo da agência", 0, -9000]],
-    apur:{deb:1590, cred:400, split:1590}};
+    apur:{deb:1692, cred:400, split:1692}};
   const brl = v => (+v || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"});
   function vDuvidas(){ const X = EXEMPLO, f = brl, sal = X.apur.deb - X.apur.cred - X.apur.split;
     return `<details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Dúvidas frequentes: como o banco identifica, intermediação, grupo e controle das retenções</summary>
       <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${DUVIDAS.map(([q, a]) => `<div style="border-left:3px solid var(--accent,#38B6FF);padding:2px 0 2px 10px"><b style="font-size:13px">${q}</b><p class="sub" style="margin:3px 0 0;font-size:12.5px">${a}</p></div>`).join("")}</div></details>
     <details style="margin-top:4px"><summary style="cursor:pointer;font-weight:700;font-size:13px">Exemplo: ${X.nome} (empresa fictícia de intermediação)</summary>
-      <p class="sub" style="margin:8px 0;font-size:12.5px">Agência que vende pacotes (recebe o valor cheio e repassa ao hotel e à companhia aérea, ficando com a comissão) e presta consultoria de viagens. CBS + IBS ilustrativos de 26,5%. Um mês de recebimentos:</p>
+      <p class="sub" style="margin:8px 0;font-size:12.5px">Agência que vende pacotes (recebe o valor cheio e repassa ao hotel e à companhia aérea, ficando com a comissão) e presta consultoria de viagens. CBS + IBS ilustrativos de 28,2% (CBS de 10,5% fixada pelo Senado + IBS projetado de 17,7%). Um mês de recebimentos:</p>
       <div class="tbl"><table><thead><tr><th>Movimento no banco</th><th class="dd-num">Valor pago</th><th class="dd-num">Nota da agência</th><th class="dd-num">Separado no split</th><th class="dd-num">No extrato</th></tr></thead><tbody>
         ${X.linhas.map(([n, v, nf, pq, sp, ex]) => `<tr><td><b>${n}</b><div class="sub" style="font-size:11.5px;margin-top:2px;max-width:420px">${pq}</div></td><td class="dd-num">${f(v)}</td><td class="dd-num">${nf ? f(nf) : "—"}</td><td class="dd-num">${sp ? f(sp) : "—"}</td><td class="dd-num">${f(ex)}</td></tr>`).join("")}</tbody></table></div>
-      <p class="sub" style="margin:8px 0 4px;font-size:12.5px"><b>Apuração assistida do mês:</b> débitos de CBS/IBS das notas da agência ${f(X.apur.deb)} (R$ 265 + R$ 1.325) − créditos das compras próprias (aluguel, sistemas, contabilidade) ${f(X.apur.cred)} − já pago no split ${f(X.apur.split)} = <b>${sal < 0 ? `saldo credor de ${f(-sal)}` : `${f(sal)} a pagar`}</b>, a compensar no mês seguinte ou pedir ressarcimento. Na retenção líquida, o banco já descontaria os créditos e separaria só ${f(X.apur.deb - X.apur.cred)}.</p>
-      <p class="sub" style="margin:0;font-size:12.5px"><b>O erro que custa caro:</b> se a agência emitir uma nota única de ${f(10000)} + ${f(2650)} pelo pacote inteiro, o split separa ${f(2650)} — ${f(2385)} a mais sobre dinheiro do hotel e da companhia aérea, que só voltam depois, pela apuração. A solução é documentar a comissão separada dos valores de terceiros antes de 2027.</p></details>`; }
+      <p class="sub" style="margin:8px 0 4px;font-size:12.5px"><b>Apuração assistida do mês:</b> débitos de CBS/IBS das notas da agência ${f(X.apur.deb)} (R$ 282 + R$ 1.410) − créditos das compras próprias (aluguel, sistemas, contabilidade) ${f(X.apur.cred)} − já pago no split ${f(X.apur.split)} = <b>${sal < 0 ? `saldo credor de ${f(-sal)}` : `${f(sal)} a pagar`}</b>, a compensar no mês seguinte ou pedir ressarcimento. Na retenção líquida, o banco já descontaria os créditos e separaria só ${f(X.apur.deb - X.apur.cred)}.</p>
+      <p class="sub" style="margin:0;font-size:12.5px"><b>O erro que custa caro:</b> se a agência emitir uma nota única de ${f(10000)} + ${f(2820)} pelo pacote inteiro, o split separa ${f(2820)} — ${f(2538)} a mais sobre dinheiro do hotel e da companhia aérea, que só voltam depois, pela apuração. A solução é documentar a comissão separada dos valores de terceiros antes de 2027.</p></details>`; }
 
   const SP_DOCS = [
     ["extratos", "Extratos bancários de todas as contas (OFX ou CSV), últimos 12 meses", "entradas por meio de pagamento (Pix, cartão, boleto, TED), antecipações e teste do imposto separado", true],
@@ -271,7 +271,7 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
     P.h2("Legislação"); LEIS.forEach(([n, d]) => par(`• ${n}: ${d}`, {size:9}));
     sec("Dúvidas frequentes"); DUVIDAS.forEach(([q, a]) => { P.h2(q); par(a, {size:9}); });
     P.h2(`Exemplo: ${EXEMPLO.nome} (empresa fictícia de intermediação)`); tab(P, ["Entrada no banco", "Valor pago", "Separado no split", "No extrato", "Por quê"], EXEMPLO.linhas.map(([n, v, nf, pq, sp, ex]) => [n, brl(v), sp ? brl(sp) : "-", brl(ex), pq]), [.22, .12, .12, .12, .42]);
-    par(`Apuração do mês: débitos ${brl(EXEMPLO.apur.deb)} - créditos ${brl(EXEMPLO.apur.cred)} - pago no split ${brl(EXEMPLO.apur.split)} = saldo credor de ${brl(EXEMPLO.apur.cred)}, a compensar ou ressarcir. Nota única pelo valor cheio do pacote faria o split separar R$ 2.650 em vez de R$ 265.`, {size:9});
+    par(`Apuração do mês: débitos ${brl(EXEMPLO.apur.deb)} - créditos ${brl(EXEMPLO.apur.cred)} - pago no split ${brl(EXEMPLO.apur.split)} = saldo credor de ${brl(EXEMPLO.apur.cred)}, a compensar ou ressarcir. Nota única pelo valor cheio do pacote faria o split separar R$ 2.820 em vez de R$ 282.`, {size:9});
     secaoFluxo(P, e, R, sec, par, tab);
     sec("Balanço de capital de giro projetado (2025 a 2033)");
     rr.barrasPdf(P, "Efeito do split payment no capital de giro por ano (R$ mi; positivo = caixa a mais)", G.anos.filter(a => !a.base).map(a => String(a.y)), [{n:"Efeito do split", v:G.anos.filter(a => !a.base).map(a => a.giro / 1e6), c:[231,102,36]}], v => v.toFixed(2), 110);
