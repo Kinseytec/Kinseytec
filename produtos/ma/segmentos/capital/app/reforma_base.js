@@ -390,7 +390,7 @@ window.RT_BASE = (() => {
     ["-dados", "Sem dados disponíveis para modelagem quantitativa", -1]];
   const MENSAGENS = ["A reforma não é um problema do seu contador. É uma decisão da sua diretoria.", "O calendário está na Constituição. O que ainda está em aberto é o que a sua empresa vai fazer com ele.", "2026 é o ano em que o erro é barato. Em 2027 ele passa a custar o valor cheio.", "Toda vantagem de preço construída sobre benefício estadual tem prazo de validade, e ele já começou a correr.", "A pergunta não é se muda. É quanto muda, no seu produto, no seu estado, no seu contrato.", "Consultoria que entrega texto explicativo você já recebeu. A gente entrega apuração comparada com memória de cálculo."];
   const FONTES = [["Planalto · legislação", "https://www.planalto.gov.br/"], ["Receita Federal · reforma tributária do consumo", "https://www.gov.br/receitafederal/"], ["Ministério da Fazenda · reforma tributária", "https://www.gov.br/fazenda/"], ["Portal da NF-e · notas técnicas", "https://www.nfe.fazenda.gov.br/"], ["Suframa", "https://www.gov.br/suframa/"], ["Diário Oficial da União", "https://www.in.gov.br/"]];
-  const RESP = {nome:"Pricila Cunhago", cargo:"Sócia de Tax · Responsável técnica tributária"};
+  const RESP = {nome:"Newton K. A. Oliveira, Juçara Haveroth e Viviane Procópio", cargo:"responsáveis pela reforma tributária na Kinsey"};
 
   /* segmento pela divisão do CNAE (2 dígitos) ou pelo segmento do cadastro */
   const SEG_CAD = {Agro:"agro", Alimentos:"alim", Industrial:"ind", Varejo:"var", Energia:"ener", Saúde:"saude", Construção:"constr", Tecnologia:"serv", Serviços:"serv", Educação:"edu", Logística:"log"};

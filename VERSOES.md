@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.98 — 2026-12-10 · Reforma Tributária: responsáveis da Kinsey
+- Responsáveis pela reforma tributária passam a ser Newton K. A. Oliveira, Juçara Haveroth e Viviane Procópio: assinatura das cartas e relatórios, encaminhamento técnico, resposta da Kim ("Quem é o responsável técnico?"), equipe designada e assinaturas da proposta comercial.
+
 ## v3.97 — 2026-12-10 · Reforma Tributária: cursos da Kim e exemplos com a CBS de 10,5%
 - Curso da Kim, treinamento (slides, narração e PowerPoint) e respostas da Kim atualizados: CBS de referência de 10,5% fixada pelo Senado para 2027 (TCU havia calculado 11,3%), IBS projetado de 17,7%, soma perto de 28,2% e trava de 26,5%.
 - Exemplos refeitos com 28,2%: imposto por fora (R$ 1.000 + R$ 282 = R$ 1.282), cadeia de créditos (R$ 28,20 / R$ 84,60 / R$ 141,00), reduções (19,74% e 11,28%), split payment e agência de viagens do capital de giro.
