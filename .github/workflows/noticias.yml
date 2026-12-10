@@ -4,9 +4,10 @@ name: Notícias da reforma
 # cotacoes/rt_noticias, de onde a faixa de notícias e o portal do sistema leem. Mesma rotina da função rtNoticias;
 # roda aqui enquanto as funções do Firebase não puderem ser publicadas no projeto (permissões do Google Cloud) e
 # continua como reserva depois. Também dá para rodar na hora: Actions > Notícias da reforma > Run workflow.
-# O agendamento só dispara no ramo principal do repositório, e o acesso ao Google Cloud só é aceito no ramo do
-# sistema. Por isso, no ramo principal este arquivo apenas aciona a mesma rotina no ramo do sistema
-# (variável RAMO_SISTEMA, se definida), que busca e grava as notícias.
+#
+# O agendamento só dispara no ramo principal do repositório, e o acesso ao Google Cloud é aceito só para a rotina
+# "Publicar KinseyTec". Por isso este arquivo aciona o "Publicar KinseyTec" no ramo do sistema (variável
+# RAMO_SISTEMA, se definida) com a opção "noticias": ele só busca e grava as notícias, sem publicar o sistema.
 on:
   schedule:
     - cron: "10 10,16,22 * * *"
@@ -14,46 +15,18 @@ on:
 
 permissions:
   contents: read
-  id-token: write
   actions: write
-
-concurrency:
-  group: noticias-reforma
-  cancel-in-progress: true
 
 jobs:
   acionar:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    if: ${{ github.ref_name == github.event.repository.default_branch }}
     steps:
-      - name: Acionar a rotina no ramo do sistema
+      - name: Acionar a busca de notícias no ramo do sistema
         env:
           GH_TOKEN: ${{ github.token }}
           RAMO: ${{ vars.RAMO_SISTEMA || 'claude/laughing-ptolemy-9w0bxl' }}
-        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/noticias.yml/dispatches" -f ref="$RAMO"
-
-  noticias:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    if: ${{ github.ref_name != github.event.repository.default_branch && vars.GCP_WIF_PROVIDER != '' && vars.GCP_SERVICE_ACCOUNT != '' }}
-    environment: producao
-    steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
-      - uses: actions/setup-node@v4
-        with: { node-version: "22" }
-      - name: Buscar e gravar as notícias
-        env:
-          PROJETOS: ${{ vars.PROJETOS }}
         run: |
-          pip install pillow >/dev/null 2>&1 || true
-          python3 ferramentas/construir.py reforma tributario >/dev/null
-          P=$(python3 -c "import json;print(json.load(open('produtos/reforma/segmentos/tributario/seg.json'))['projeto'])")
-          for PR in ${PROJETOS:-}; do [ "${PR%%=*}" = "reforma/tributario" ] && P="${PR#*=}"; done
-          node ferramentas/noticias_ci.js "$P" dist/reforma/tributario/firebase/functions | tee /tmp/n.txt
-          { echo "## Notícias da reforma"; tail -1 /tmp/n.txt; } >> "$GITHUB_STEP_SUMMARY"
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/publicar.yml/dispatches" \
+            -f ref="$RAMO" -f 'inputs[versao]=' -F 'inputs[previa]=false' -F 'inputs[noticias]=true'
+          echo "## Busca de notícias acionada no ramo $RAMO (Publicar KinseyTec, só notícias)" >> "$GITHUB_STEP_SUMMARY"
