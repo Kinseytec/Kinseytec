@@ -1,0 +1,32 @@
+name: Notícias da reforma
+
+# Busca as notícias da reforma tributária 3 vezes ao dia (7h10, 13h10 e 19h10, horário de Brasília) e grava em
+# cotacoes/rt_noticias, de onde a faixa de notícias e o portal do sistema leem. Mesma rotina da função rtNoticias;
+# roda aqui enquanto as funções do Firebase não puderem ser publicadas no projeto (permissões do Google Cloud) e
+# continua como reserva depois. Também dá para rodar na hora: Actions > Notícias da reforma > Run workflow.
+#
+# O agendamento só dispara no ramo principal do repositório, e o acesso ao Google Cloud é aceito só para a rotina
+# "Publicar KinseyTec". Por isso este arquivo aciona o "Publicar KinseyTec" no ramo do sistema (variável
+# RAMO_SISTEMA, se definida) com a opção "noticias": ele só busca e grava as notícias, sem publicar o sistema.
+on:
+  schedule:
+    - cron: "10 10,16,22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  acionar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Acionar a busca de notícias no ramo do sistema
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RAMO: ${{ vars.RAMO_SISTEMA || 'claude/laughing-ptolemy-9w0bxl' }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/publicar.yml/dispatches" \
+            -f ref="$RAMO" -f 'inputs[versao]=' -F 'inputs[previa]=false' -F 'inputs[noticias]=true'
+          echo "## Busca de notícias acionada no ramo $RAMO (Publicar KinseyTec, só notícias)" >> "$GITHUB_STEP_SUMMARY"
