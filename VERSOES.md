@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.56 — 2026-12-11 · Cartilha das SDRs em Relatórios
+- Relatórios: novo cartão "Cartilha das SDRs" com o botão "Baixar cartilha (PDF)". A cartilha explica, em linguagem simples, M&A (lado vendedor e comprador, etapas), valuation, due diligence financeira e jurídica, PPA, avaliação de ativos, inventário e imóveis, impairment, reforma tributária e ESG; traz perfil de cliente, decisores, roteiros de abordagem, objeções, uso do sistema na prospecção, regras de sigilo e glossário. Não depende de empresa selecionada.
+
 ## v3.55 — 2026-12-08 · Base única online e excluir empresa (zerar a conta)
 - Base inicial: novo botão "Excluir empresa (zerar conta)", só para editor ou administrador. Apaga o cadastro da empresa e tudo o que foi importado para ela: documentos e evidências (com os arquivos guardados), balancetes da due diligence, contratos, pareceres, operações, ativos e registros de prospecção ligados.
 - Antes de excluir, mostra o que será apagado, pede o nome do sócio responsável e o nome da empresa digitado; há a opção de baixar uma cópia dos registros.
