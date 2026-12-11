@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v4.12 — 2026-12-11 · Kinsey Collections: roteiros das SDRs e cartilha
+- Comercial · Roteiros SDR: 7 modelos de e-mail e 8 mensagens rápidas de WhatsApp por público (FIDC/gestora/securitizadora, empresa com carteira, empresa associada a entidade, associação como canal), cadência de 15 dias, pitch de 30 segundos, perguntas de qualificação, objeções e regras da prospecção; os administradores ajustam os textos.
+- Ficha do prospect: campo Associação / entidade (também na importação de listas) e botões "E-mail de prospecção" e "WhatsApp", com o modelo do público escolhido, os campos preenchidos (contato, empresa, segmento, associação, dados da SDR) e o contato registrado no histórico (situação passa a "Em contato").
+- Cartilha da SDR em PDF (12 páginas) com os mesmos textos do sistema.
+
 ## v4.11 — 2026-11-30 · Kinsey Collections: pacote de publicação e publicação automática
 - Guia de publicação próprio do Collections (COMO_PUBLICAR.md): preparar o projeto, publicar pelo Cloud Shell, chave do aviso de Pix, funções do servidor que vão ao ar, primeiro acesso, republicar sem apagar dados e configuração única da publicação automática.
 - Publicação automática pelo GitHub (fluxo "Publicar Kinsey Collections"): monta e testa cada versão; publica quando aprovada (Run workflow ou [publicar] na mensagem), com backup antes, conferência do site, do banco e das funções, e volta de versão pelo número.
