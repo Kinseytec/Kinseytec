@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.57 — 2026-12-14 · Conferência do valuation (valor negativo)
+- Valuation: quando o FCD moderado sai negativo ou muito baixo com EBITDA positivo, ou quando uma premissa calculada dos balancetes está fora do padrão, aparece o cartão "Conferência do valuation". Ele refaz o cálculo trocando uma premissa por vez pela referência (margem do ano-base, depreciação 3%, capital de giro 10%, sem a reforma tributária, sem o split payment), aponta a causa mais provável e diz o que conferir. Não altera o valuation.
+
 ## v3.56 — 2026-12-11 · Cartilha das SDRs em Relatórios
 - Relatórios: novo cartão "Cartilha das SDRs" com o botão "Baixar cartilha (PDF)". A cartilha explica, em linguagem simples, M&A (lado vendedor e comprador, etapas), valuation, due diligence financeira e jurídica, PPA, avaliação de ativos, inventário e imóveis, impairment, reforma tributária e ESG; traz perfil de cliente, decisores, roteiros de abordagem, objeções, uso do sistema na prospecção, regras de sigilo e glossário. Não depende de empresa selecionada.
 
