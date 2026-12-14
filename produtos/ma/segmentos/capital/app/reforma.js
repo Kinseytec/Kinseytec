@@ -18,11 +18,12 @@ if (window.KT_VAL && window.KT_DD) (() => {
   /* alíquotas de referência: estimativa oficial até a fixação pelo Senado (conferir a cada versão) */
   /* histórico das referências: ao mudar a alíquota oficial, acrescente uma linha aqui e atualize REF (empresas com a alíquota padrão antiga salva passam para a nova) */
   const REF_HIST = [{data:"2024", cbs:8.8, ibs:17.7, txt:"Estimativa do Ministério da Fazenda (soma 26,5%)"},
-    {data:"28/10/2026", cbs:11.3, ibs:null, txt:"TCU calcula a CBS de referência de 2027 em 11,3% (11,3468%), Acórdão 2933/2026; resolução do Senado prevista até 15/12/2026 (se não sair até 22/12, vale o cálculo do TCU). Em 2027 e 2028 a CBS cobrada é a referência menos 0,1 p.p. (11,2%) e o IBS é de 0,1%."}];
-  const CBS_ANTIGAS = [8.8];
+    {data:"28/10/2026", cbs:11.3, ibs:null, txt:"TCU calcula a CBS de referência de 2027 em 11,3% (11,3468%), Acórdão 2933/2026; resolução do Senado prevista até 15/12/2026 (se não sair até 22/12, vale o cálculo do TCU)."},
+    {data:"09/12/2026", cbs:10.5, ibs:null, txt:"Senado fixa a alíquota de referência da CBS de 2027 em 10,5% (PRS 76/2026, Resolução do Senado nº 61/2026, publicada em 11/12/2026), abaixo dos 11,3% calculados pelo TCU. Em 2027 e 2028 a CBS cobrada é a referência menos 0,1 p.p. (10,4%) e o IBS é de 0,1%."}];
+  const CBS_ANTIGAS = [8.8, 11.3];
   /* cenários de alíquota para o estudo, até a fixação oficial: o consultor escolhe por empresa (ou informa manualmente) */
-  const CEN = {tcu:{cbs:11.3, ibs:17.7, nome:"CBS 11,3% · cálculo do TCU para 2027 (pendente do Senado) · padrão"}, fazenda:{cbs:8.8, ibs:17.7, nome:"CBS 8,8% · estimativa do Ministério da Fazenda (2024) · estudo"}, manual:{nome:"Manual · alíquotas informadas pelo consultor"}};
-  const REF = {cbs:{v:11.3, fonte:"CBS · 11,3%: alíquota de referência de 2027 calculada pelo TCU (Acórdão 2933/2026, 11,3468%), pendente de resolução do Senado (prevista para 15/12/2026) [conferir]; até a versão 3.51 o sistema usava 8,8%"},
+  const CEN = {senado:{cbs:10.5, ibs:17.7, nome:"CBS 10,5% · fixada pelo Senado para 2027 (Resolução nº 61/2026) · padrão"}, tcu11:{cbs:11.3, ibs:17.7, nome:"CBS 11,3% · cálculo do TCU (não adotado pelo Senado) · estudo"}, fazenda:{cbs:8.8, ibs:17.7, nome:"CBS 8,8% · estimativa do Ministério da Fazenda (2024) · estudo"}, manual:{nome:"Manual · alíquotas informadas pelo consultor"}};
+  const REF = {cbs:{v:10.5, fonte:"CBS · 10,5%: alíquota de referência de 2027 fixada pelo Senado em 09/12/2026 (PRS 76/2026, Resolução nº 61/2026); o TCU havia calculado 11,3%, usado pelo sistema até a versão 3.57"},
     ibs:{v:17.7, fonte:"IBS · estimativa da alíquota de referência (Ministério da Fazenda, 2024); a referência do IBS ainda será calculada e fixada por resolução do Senado [conferir]"}};
   const ICMS_ISS = {2026:1, 2027:1, 2028:1, 2029:.9, 2030:.8, 2031:.7, 2032:.6};
   const fIcms = y => y <= 2028 ? 1 : (ICMS_ISS[y] ?? 0);
@@ -53,8 +54,8 @@ if (window.KT_VAL && window.KT_DD) (() => {
       credAliq:num(o.credAliq, sg && ["r60", "zero"].includes(sg[1]) && /^(01|02|03|10)/.test(c) ? 40 : 100),
       trat:o.trat || (sg ? sg[1] : "geral"), is:num(o.is, is && is[2] != null ? is[2] : 0), cred:num(o.cred, st.cred), b2b:num(o.b2b, st.b2b), rep:num(o.rep, 50), aprov:num(o.aprov, 90),
       ...(() => { /* sem escolha salva: CBS antiga (8,8%) ou vazia → padrão TCU; outra alíquota salva → manual */
-        const cen = CEN[o.cenAliq] ? o.cenAliq : (o.cbs == null || CBS_ANTIGAS.includes(+o.cbs) ? "tcu" : "manual");
-        return cen === "manual" ? {cen, cbs:num(o.cbs, REF.cbs.v), ibs:num(o.ibs, REF.ibs.v), cbsAntiga:false} : {cen, cbs:CEN[cen].cbs, ibs:CEN[cen].ibs, cbsAntiga:!o.cenAliq && o.cbs != null && CBS_ANTIGAS.includes(+o.cbs)}; })(), spEl:num(o.spEl, 100), spVenc:num(o.spVenc, 40), spRes:num(o.spRes, 60), simplesRegular:o.simplesRegular === true, regime:s.perfil?.regime || "", salvo:!!s.dd?.vl?.reforma};
+        const cen = o.cenAliq === "tcu" ? "senado" : CEN[o.cenAliq] ? o.cenAliq : (o.cbs == null || CBS_ANTIGAS.includes(+o.cbs) ? "senado" : "manual"); /* "tcu" era o padrão até a 3.57: passa para a alíquota fixada pelo Senado */
+        return cen === "manual" ? {cen, cbs:num(o.cbs, REF.cbs.v), ibs:num(o.ibs, REF.ibs.v), cbsAntiga:false} : {cen, cbs:CEN[cen].cbs, ibs:CEN[cen].ibs, cbsAntiga:(o.cenAliq === "tcu" || !o.cenAliq) && o.cbs != null && CBS_ANTIGAS.includes(+o.cbs)}; })(), spEl:num(o.spEl, 100), spVenc:num(o.spVenc, 40), spRes:num(o.spRes, 60), simplesRegular:o.simplesRegular === true, regime:s.perfil?.regime || "", salvo:!!s.dd?.vl?.reforma};
   }
 
   /* tributos sobre a venda e custos com crédito, do balancete da data-base (valores anuais) */

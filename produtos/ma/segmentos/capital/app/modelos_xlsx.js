@@ -183,7 +183,7 @@ if (window.KT_DD && window.KT_XLSX) (() => {
     f.add([HP(UN()), HH("Premissa"), ...d.anos.map(y => HP(`${y}E`))], "h");
     f.add(["Receita líquida (DRE projetada)", "", ...cols.map(c => F(rl(c)))], "rl");
     const Pa = RF?.Pm || {}, alA = y => RF && window.KT_REFORMA?.aliq ? KT_REFORMA.aliq(RF, y) : {cbs:0, ibs:0, icms:1};
-    f.add([T(`Alíquotas usadas no cálculo: CBS ${String(Pa.cbs ?? "").replace(".", ",")}% e IBS ${String(Pa.ibs ?? "").replace(".", ",")}% de referência (TCU: CBS de 2027 em 11,3%, Acórdão 2933/2026, pendente de resolução do Senado)`)]);
+    f.add([T(`Alíquotas usadas no cálculo: CBS ${String(Pa.cbs ?? "").replace(".", ",")}% e IBS ${String(Pa.ibs ?? "").replace(".", ",")}% de referência (CBS de 2027 fixada pelo Senado em 10,5%, Resolução nº 61/2026)`)]);
     f.add(["Alíquota CBS usada (nominal)", IP((Pa.cbs || 0) / 100), ...d.anos.map(y => IP(alA(y).cbs))], "al_cbs");
     f.add(["Alíquota IBS usada (nominal, parcela da transição)", IP((Pa.ibs || 0) / 100), ...d.anos.map(y => IP(alA(y).ibs))], "al_ibs");
     f.add(["ICMS e ISS mantidos (% da transição)", "", ...d.anos.map(y => IP(alA(y).icms))], "al_icms");
