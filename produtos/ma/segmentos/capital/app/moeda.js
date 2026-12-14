@@ -1,12 +1,12 @@
 /* ================= KINSEY CAPITAL · UNIDADE DE EXIBIÇÃO DOS VALORES =================
    O sistema guarda tudo em R$ e mostra:
-   - telas: R$ mil (padrão de todo o sistema);
-   - dossiê: R$ milhões (R$ mi), por ser um resumo;
+   - telas e dossiê: R$ milhões (R$ mi), para leitura;
+   - análises e conferências conta a conta: R$ mil;
    - relatórios (PDF e PowerPoint): R$ mil ou R$ (reais), à escolha do consultor ("Relatórios em"), guardada neste aparelho;
    - planilhas Excel: seguem a própria base (modelagem em R$ mi, workbook da Due Diligence em R$ mil).
    Os formatadores de valores (KT_DD.mi e os das análises) passam por aqui. */
 window.KT_UN = (() => {
-  let modo = "mil";
+  let modo = "mi";
   const set = m => { const a = modo; modo = m; return a; };
   /* executa fn numa unidade e volta à anterior (também quando fn devolve uma promessa) */
   const com = (m, fn) => { const a = set(m); let r; try{ r = fn(); }catch(e){ set(a); throw e; }
@@ -15,7 +15,7 @@ window.KT_UN = (() => {
   function moeda(v, d){
     if (v == null || v === "" || !isFinite(v)) return "—";
     const x = +v, neg = x < 0 ? "−" : "", a = Math.abs(x);
-    if (modo === "mi") return `${neg}R$ ${f(a / 1e6, d ?? (a >= 1e8 ? 0 : 1))} mi`;
+    if (modo === "mi") return `${neg}R$ ${f(a / 1e6, d ?? (a >= 1e8 ? 0 : a >= 1e7 ? 1 : a >= 1e5 ? 2 : a > 0 ? 3 : 0))} mi`;
     if (modo === "reais") return `${neg}R$ ${f(a, 0)}`;
     return `${neg}R$ ${f(a / 1e3, a > 0 && a < 1e4 ? 1 : 0)} mil`;
   }

@@ -68,7 +68,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     return hit || (L.length === 1 ? L[0] : "Outras receitas");
   }
   function historico(s){
-    const P = D.periodos(s).map(per => { const b = s.dd.bal[per], K = D.calc(b), A = D.soma(D.ajustes(s, per).filter(D.okVal)), lin = {};
+    const P = D.periodos(s).map(per => { const b = s.dd.bal[per], K = D.calc(b), A = D.soma(s.dd?.vl?.semAj ? [] : D.ajustes(s, per).filter(D.okVal)), lin = {}; /* semAj: valuation sem os ajustes da diligência (opção do consultor) */
       D.C(b).filter(c => c[3] === "recBruta").forEach(c => { const l = linhaConta(s, c[1]); lin[l] = (lin[l] || 0) - c[2] * K.f; });
       return {per, b, K, A, ano:+String(b.dataBase).slice(0, 4), mes:+String(b.dataBase).slice(5, 7), meses:+b.meses || 12, rl:K.recLiq, rb:K.recBruta, eb:K.ebitda + A.ebitda, ebRep:K.ebitda, lin}; });
     const anuais = Object.values(P.filter(p => p.meses === 12).reduce((o, p) => (o[p.ano] = !o[p.ano] || p.per > o[p.ano].per ? p : o[p.ano], o), {})).sort((a, b) => a.ano - b.ano);
@@ -134,7 +134,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     ["parcTrib","Parcelamentos tributários","Equivalente a dívida"],["mutuoPassivo","Mútuos com sócios e partes relacionadas (passivo)","Partes relacionadas"],["provisoes","Provisões para contingências registradas","Contingências"]];
   const TIPOS_COMP = ["Contingência provável não provisionada","Contingência possível (ponderada)","Passivo trabalhista","Passivo tributário","Earn-out ou parcela de aquisição a pagar","Dividendos e JCP declarados","Passivo de arrendamento (CPC 06)","Mútuo ou dívida com sócios","Fornecedores ou tributos vencidos","Outra dívida ou item equivalente"];
   function ponte(s, bp){
-    const G = bp.K.G, cfg = s.dd?.vl?.divida || {}, ov = cfg.ov || {}, AJ = D.ajustes(s, bp.per), procs = new Set(AJ.map(a => a.proc).filter(Boolean)), L = [];
+    const G = bp.K.G, cfg = {...(s.dd?.vl?.divida || {}), semAjFlag:!!s.dd?.vl?.semAj}, ov = cfg.ov || {}, AJ = D.ajustes(s, bp.per), procs = new Set(AJ.map(a => a.proc).filter(Boolean)), L = [];
     ITENS_DIV.forEach(([g, rot, grupo]) => { const auto = g === "caixa" ? -G.caixa : G[g]; if (!auto) return; if (g === "parcTrib" && procs.has("x_parc")) return;
       const o = ov[g] || {}; L.push({id:"b:" + g, chave:g, rot, grupo, origem:`Balancete ${bp.per}`, auto, v:o.v ?? auto, inc:o.inc ?? true, editado:o.v != null, edit:true}); });
     /* além do balancete: partes relacionadas no ativo (reduzem), fornecedores acima do prazo e contingências da diligência jurídica */
@@ -143,7 +143,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     const K0 = bp.K; if (K0.cpv > 0 && K0.pmp > 90) extra("fornAtraso", `Fornecedores acima do prazo usual (prazo médio de pagamento de ${Math.round(K0.pmp)} dias; referência 60)`, "Equivalente a dívida", Math.max(0, (G.fornecedores || 0) - K0.cpv * 60 / 365), "Balancete · prazo médio de pagamento (marque se forem atrasos)", false);
     if (window.KT_JDD){ try{ const cg = KT_JDD.contingencias(s); if (!AJ.some(a => /conting/i.test(a.titulo || "") && /prov[aá]ve/i.test(a.titulo || "") && a.v?.divida)) extra("jurProv", "Contingências prováveis não provisionadas", "Contingências", Math.max(0, (cg.provavel || 0) - (cg.provisao || 0)), "Diligência jurídica"); /* se a Due Diligence já levou como ajuste, não conta duas vezes */ extra("jurPoss", "Contingências possíveis", "Contingências", cg.possivel || 0, "Diligência jurídica (marque para incluir)", false); }catch(e){} }
     if (cfg.caixaMin){ const v = Math.min(G.caixa, bp.rl * cfg.caixaMin / 100); L.push({id:"cxmin", rot:`Caixa mínimo operacional não deduzido (${fmt(cfg.caixaMin, 1)}% da receita)`, grupo:"Caixa", origem:"Consultor", v, inc:true}); }
-    AJ.filter(a => a.v.divida).forEach(a => L.push({id:"dd:" + a.id, rot:a.titulo, grupo:"Ajuste de Due Diligence", origem:D.okVal(a) ? `OK no valuation · ${a.val.por || ""}` : D.okFin(a) ? "aguardando OK no valuation" : "aguardando OK nas Análises financeiras", v:a.v.divida, inc:D.okVal(a), fixo:true}));
+    AJ.filter(a => a.v.divida).forEach(a => L.push({id:"dd:" + a.id, rot:a.titulo, grupo:"Ajuste de Due Diligence", origem:D.okVal(a) ? `OK no valuation · ${a.val.por || ""}` : D.okFin(a) ? "aguardando OK no valuation" : "aguardando OK nas Análises financeiras", v:a.v.divida, inc:D.okVal(a) && !cfg.semAjFlag, fixo:true}));
     Object.entries(cfg.comp || {}).filter(([, c]) => c).forEach(([id, c]) => L.push({id:"c:" + id, cid:id, rot:c.titulo, grupo:"Complemento do consultor", origem:`${c.tipo}${c.pond != null && +c.pond !== 100 ? ` · ${fmt(+c.pond, 0)}% de ${mi(c.base)}` : ""}`, v:c.valor, inc:c.inc !== false, just:c.just, comp:true}));
     const soma = f => L.filter(x => x.inc && f(x)).reduce((t, x) => t + x.v, 0);
     return {L, total:soma(() => true), financ:soma(x => x.grupo === "Dívida financeira"), caixa:soma(x => x.grupo === "Caixa"), equiv:soma(x => x.grupo === "Equivalente a dívida"), partes:soma(x => x.grupo === "Partes relacionadas"), conting:soma(x => x.grupo === "Contingências"), dd:soma(x => x.grupo === "Ajuste de Due Diligence"), comp:soma(x => x.grupo === "Complemento do consultor"), reportada:bp.K.dl};
@@ -199,7 +199,8 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
   /* ---------------- CENÁRIOS (FCD) ---------------- */
   function contexto(s){
     const Bs = base(), H = historico(s), vl = s.dd?.vl || {}, L = linhasDe(s);
-    const perBase = (s.perfil?.dataBase && s.dd?.bal?.[s.perfil.dataBase.slice(0, 7)]) ? s.perfil.dataBase.slice(0, 7) : (H.anuais[H.anuais.length - 1]?.per || H.P[0]?.per);
+    const perBase0 = (s.perfil?.dataBase && s.dd?.bal?.[s.perfil.dataBase.slice(0, 7)]) ? s.perfil.dataBase.slice(0, 7) : (H.anuais[H.anuais.length - 1]?.per || H.P[0]?.per);
+    const bbT = window.KT_BBAL ? KT_BBAL.perBase(s, perBase0) : null, perBase = bbT ? bbT.para : perBase0; /* base distorcida ou resumida: vale o balancete analítico */
     const bp = H.P.find(p => p.per === perBase); if (!bp) return {Bs, H, vl, vazio:true};
     const histL = {}; const nomes = [...new Set([...L, ...Object.keys(bp.lin)])];
     nomes.forEach(l => { const ser = H.anuais.filter(p => p.lin[l] > 0).map(p => ({ano:p.ano, v:p.lin[l]})); histL[l] = cagrReal(Bs, ser); });
@@ -209,6 +210,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     const capex = (vl.capex ?? (div(K.da, K.recLiq) * 100 || 3)) / 100, ncgp = (vl.ncgp ?? (div(K.ncg, K.recLiq) * 100 || 10)) / 100;
     const pt = ponte(s, bp), dl = pt.total;
     const X = {Bs, H, vl, bp, perBase, histL, total, mgHist, mgMax, W, capex, ncgp, dl, pt, nomes, y0:bp.ano, s, ...regimeIR(s)};
+    if (window.KT_BBAL){ try{ KT_BBAL.premissas(X); if (bbT) X.bb.baseTroca = bbT; }catch(e){ console.warn("base dos balancetes", e); } } /* margem, depreciação e giro pelos últimos balancetes analíticos */
     if (window.KT_REFORMA){ try{ X.rf = KT_REFORMA.modelo(s, X); }catch(e){ console.warn("reforma tributária", e); } }
     return X;
   }

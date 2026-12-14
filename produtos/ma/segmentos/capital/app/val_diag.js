@@ -15,7 +15,7 @@
     /* 1) margem do cenário moderado = média das margens históricas */
     { const fora = anos.filter(a => a.mg != null && (a.mg < 0 || Math.abs(a.mg - mgBase) > .15)), alt = ev({X:{...X, mgHist:mgBase}});
       T.push({k:"mg", nome:"Margem EBITDA do cenário moderado", usado:pcx(X.mgHist), ref:`margem do ano-base ${pcx(mgBase)}`, alt, ruim:fora.length > 0 || X.mgHist < 0 || Math.abs(X.mgHist - mgBase) > .08,
-        det:`Média das margens anuais: ${anos.map(a => `${a.ano} ${pcx(a.mg)}`).join(" · ") || "sem exercício anual"}.`,
+        det:X.bb?.mg ? `Mediana das margens dos ${X.bb.n} último(s) balancete(s) analítico(s): ${X.bb.pers.join(", ")}.` : `Média das margens anuais: ${anos.map(a => `${a.ano} ${pcx(a.mg)}`).join(" · ") || "sem exercício anual"}.`,
         fazer:fora.length ? `Confira o exercício de ${fora.map(a => a.ano).join(", ")}: margem fora do padrão costuma ser demonstração incompleta ou em outra unidade (reais contra milhares). Reimporte ou corrija em Análises financeiras.` : ""}); }
     /* 2) depreciação / reinvestimento */
     { const alt = ev({X:{...X, capex:.03}});
