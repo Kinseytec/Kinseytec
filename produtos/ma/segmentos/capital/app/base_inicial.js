@@ -339,7 +339,8 @@ if (window.KT_DD) (() => {
   }
   EXT_TARGET.push((s, el) => { if (s.nivel !== "N3") return; const v = valCartao(s); if (!v.fcd && !v.mult) return;
     const box = document.createElement("div"); box.className = "tg-val";
-    const t = (rot, f) => `<div><span>${rot}</span><b>${f ? faixaTxt(f[0], f[1]) : "—"}</b>${f ? `<small>equity ${faixaTxt(f[0] - v.dl, f[1] - v.dl)}</small>` : `<small>${rot.startsWith("Múlt") ? "sem comparáveis do segmento" : "sem balancete"}</small>`}</div>`;
+    /* valor negativo não é resultado: fica "em conferência" até a base ser corrigida */
+    const t = (rot, f) => f && (f[0] <= 0 || f[1] <= 0) ? `<div><span>${rot}</span><b style="color:var(--warn)">em conferência</b><small>valor negativo no cálculo: confira os balancetes e as premissas no Valuation</small></div>` : `<div><span>${rot}</span><b>${f ? faixaTxt(f[0], f[1]) : "—"}</b>${f ? `<small>${f[0] - v.dl < 0 ? "equity em conferência: dívida líquida maior que o valor" : `equity ${faixaTxt(f[0] - v.dl, f[1] - v.dl)}`}</small>` : `<small>${rot.startsWith("Múlt") ? "sem comparáveis do segmento" : "sem balancete"}</small>`}</div>`;
     box.innerHTML = t("Valuation moderado · FCD", v.fcd) + t("Múltiplos · EV/EBITDA", v.mult) + (v.prelim ? `<em>preliminar: histórico incompleto</em>` : "");
     const acts = el.querySelector(".acts"); el.insertBefore(box, acts || null); });
   const cssT = document.createElement("style");
