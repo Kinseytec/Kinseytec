@@ -1,5 +1,19 @@
 # Registro de versões
 
+## v3.58 — 2026-12-14 · Balancetes analíticos como base, composição dos números, telas em R$ milhões e CBS de 10,5%
+- Base das análises: análises financeiras, valuation e diligência partem dos últimos 3 a 5 balancetes analíticos. Margem, depreciação e capital de giro do FCD passam a ser a mediana desses balancetes. Com menos de 3 balancetes analíticos, o sistema pede a inclusão dos 3 últimos.
+- Período que destoa: quando o período-base varia 4 vezes ou mais em relação aos balancetes (receita ou ativo total) ou não é balancete analítico, o valuation usa o balancete analítico mais próximo e avisa. Premissa fora da faixa possível (capital de giro ou depreciação sobre a receita) é trocada pela referência e fica sinalizada.
+- Conferência de unidade: variação grande de um período para outro gera alerta de reais contra milhares; a conversão automática de mil vezes continua.
+- Valor negativo: valor da empresa, equity ou goodwill negativo aparece como "Conferir antes de usar" no Valuation e no PPA; o cartão da Órbita mostra "em conferência" no lugar do valor negativo.
+- Versões diferentes do mesmo período (balanço ou DRE contra balancete): botão "Escolher: balancete ou balanço"; o padrão é o balancete. Valuation ou fluxo de caixa de terceiros no dossiê é só comunicado.
+- Composição dos números (Análises financeiras e Valuation): receita líquida, EBITDA, dívida líquida e capital de giro sintetizados, com "ver composição" conta a conta em R$ mil, os ajustes da diligência e o total ajustado no valuation.
+- Excluir ou incluir conta na composição: muda a classificação da conta no balancete (vale para análises, valuation e diligência), só para sócio ou diretor responsável (perfil administrador), com motivo e nome do responsável. Fica o "Registro de contas excluídas ou incluídas", com quem alterou, quando, e a opção de desfazer.
+- Valuation: opção "Com os ajustes da diligência" ou "Sem os ajustes".
+- Unidades: valores de leitura (Órbita, dossiê, quadros das Análises financeiras e do Valuation) em R$ milhões; tabelas de análise e composições em R$ mil; relatórios continuam em R$ mil ou reais, à escolha.
+- Valores de avaliação (FCD, múltiplos, valor da empresa, equity) em amarelo-ouro; os demais em branco.
+- Reforma tributária: CBS de referência de 2027 em 10,5% (Resolução do Senado nº 61/2026, de 09/12/2026), no lugar dos 11,3% calculados pelo TCU. Empresas no padrão antigo migram sozinhas; 11,3% e 8,8% ficam como cenários de estudo. Tabela do fluxo de caixa da reforma em R$ mil.
+- Atenção: valuations já calculados mudam, porque a margem passa a ser a mediana dos balancetes e a CBS caiu.
+
 ## v3.57 — 2026-12-14 · Conferência do valuation (valor negativo)
 - Valuation: quando o FCD moderado sai negativo ou muito baixo com EBITDA positivo, ou quando uma premissa calculada dos balancetes está fora do padrão, aparece o cartão "Conferência do valuation". Ele refaz o cálculo trocando uma premissa por vez pela referência (margem do ano-base, depreciação 3%, capital de giro 10%, sem a reforma tributária, sem o split payment), aponta a causa mais provável e diz o que conferir. Não altera o valuation.
 
