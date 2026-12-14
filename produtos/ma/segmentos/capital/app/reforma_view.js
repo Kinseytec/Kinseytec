@@ -80,7 +80,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
     const al = (rot, f) => `<tr style="background:rgba(242,193,78,.10)"><td><b>${rot}</b></td>${A.map(a => `<td class="dd-num" style="color:#F2C14E"><b>${a.al ? f(a.al) : "—"}</b></td>`).join("")}</tr>`;
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div><div class="eyebrow">Fluxo de caixa descontado até 2033 · perpetuidade a partir de 2033</div><h3 style="margin:2px 0 0">Fluxo de caixa com os impactos da reforma</h3></div>
       ${aliqBox(RF)}
-      <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>${KT_UN.rot()}</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
+      ${KT_UN.com("mil", () => `<div class="tbl"><table style="font-size:12.5px"><thead><tr><th>${KT_UN.rot()}</th>${A.map(a => `<th class="dd-num">${a.y}</th>`).join("")}</tr></thead><tbody>
         ${al("Alíquota CBS usada", x => x.novo ? p2(x.cbs) : "teste")}${al("Alíquota IBS usada", x => x.novo ? p2(x.ibs) : "teste")}${al("ICMS e ISS mantidos", x => Math.round(x.icms * 100) + "%")}
         ${linha("EBITDA sem a reforma", a => mi(a.ebSem))}
         ${linha("Impacto da reforma", a => a.d ? `<span style="color:${cor(a.d)}">${sinal(a.d)}</span>` : "—")}
@@ -89,7 +89,7 @@ if (window.KT_VAL && window.KT_DD && window.KT_REFORMA) (() => {
         ${linha("(−) Variação do capital de giro do split (estimativa)", a => a.dsp ? `<span style="color:${cor(-a.dsp)}">${sinal(-a.dsp)}</span>` : "—")}
         ${linha("Fluxo de caixa livre sem a reforma", a => mi(a.fclSem))}
         ${linha("Fluxo de caixa livre com a reforma", a => mi(a.fclCom), true)}
-      </tbody></table></div>
+      </tbody></table></div>`)}
       <div class="dd-kpis">${k("Enterprise value com a reforma", `${mi(RF.min)} a ${mi(RF.max)}`, "usado no valuation e no dossiê")}${k("Sem a reforma", `${mi(RF.semMin)} a ${mi(RF.semMax)}`, "mesmo FCD, tributos atuais")}${k("Impacto no valor", `<i style="font-style:normal;color:${cor(RF.imp)}">${sinal(RF.imp)}</i>`, `${pc(div(RF.imp, RF.semC))} do valor sem a reforma`)}${k("EBITDA em 2033", sinal(RF.pleno) + "/ano", "regime pleno, base da perpetuidade")}${k("Split payment · estimativa", mi(RF.spFim), `2033 · efeito no valor ${sinal(RF.impSplit)}`)}</div>
       <p class="sub" style="margin:0;font-size:12px">Split payment: o banco retém a CBS e o IBS no recebimento e os créditos das compras ficam a compensar ou a ressarcir. Estimativa pelo prazo de recebimento (${fmt(RF.M.pmr, 0)} dias), pelo vencimento atual (${fmt(RF.M.Pm.spVenc, 0)} dias), pelo prazo de ressarcimento (${fmt(RF.M.Pm.spRes, 0)} dias) e pelos recebimentos eletrônicos (${fmt(RF.M.Pm.spEl, 0)}%). </p><div class="banner" style="margin:0"><b>Base: estimativa.</b> O valuation usa esta estimativa do capital de giro do split payment. Se o cliente quiser o número efetivo, a Kinsey oferece o trabalho de cálculo efetivo do split payment: extratos bancários e meios de recebimento, prazos reais por cliente e fornecedor, sazonalidade mês a mês, créditos e ressarcimentos.</div></div>`;
   }

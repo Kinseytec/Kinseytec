@@ -224,5 +224,6 @@
   if (typeof renderView === "function"){ const _rv = renderView; renderView = function(){ const r = _rv.apply(this, arguments); setTimeout(() => ouro(document), 0); setTimeout(() => ouro(document), 400); return r; }; }
   if (typeof renderSupBody === "function"){ const _rs = renderSupBody; renderSupBody = function(){ const r = _rs.apply(this, arguments); setTimeout(() => ouro(document), 0); return r; }; }
   if (typeof EXT_TARGET !== "undefined") EXT_TARGET.push((s, el) => setTimeout(() => ouro(el), 0));
+  try{ let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => ouro(document), 150); }).observe(document.body, {childList:true, subtree:true}); }catch(e){}
   window.KT_BBAL = {ouro, reclass, desfazer, fontes, base, perBase, premissas, alertas, negativos, composicao, htmlBase, htmlComp, analitico};
 })();
