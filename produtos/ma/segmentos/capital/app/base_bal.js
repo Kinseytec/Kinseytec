@@ -95,16 +95,78 @@
     const b = s.dd?.bal?.[per]; if (!b) return []; const K = D.calc(b);
     return QUADROS.map(([k, rot, gs, dre]) => { const c = comp(b, gs, dre ? K.f : 1); return {k, rot, ...c, anual:dre && K.f !== 1, meses:+b.meses || 12}; }).filter(q => q.L.length);
   }
+  /* reclassificação de conta pela composição (excluir ou incluir): vale para análises, valuation e diligência; fica registrada e pode ser desfeita */
+  const SUG = {rec:["naoOp", "naoRec", "recFin", "outrasOp"], eb:["naoOp", "naoRec", "recFin", "despFin", "da", "ir"], dl:["outrosPC", "outrosPNC", "fornecedores", "mutuoPassivo", "parcTrib", "outrosAC", "rlp"], cg:["empCP", "empLP", "caixa", "rlp", "outrosPNC", "mutuoAtivo", "mutuoPassivo"]};
+  const NOTA = {naoOp:"fora do EBITDA", naoRec:"fica no EBITDA reportado; sai no ajustado com o OK da diligência"};
+  const gruposDe = k => QUADROS.find(q => q[0] === k)[2].map(x => x[0]);
+  async function reclass(s, per, cod, desc, para, todos, motivo){
+    s = supById(s.id) || s; const up = {}, itens = [];
+    (todos ? D.periodos(s) : [per]).forEach(pp => { const b = s.dd.bal[pp]; let mud = false;
+      const contas = D.C(b).map(c => { if (String(c[0]) === String(cod) && String(c[1] || "") === String(desc || "") && c[3] !== para){ mud = true; itens.push({per:pp, de:c[3]}); return [c[0], c[1], c[2], para]; } return c; });
+      if (mud) up[pp] = {...b, contas}; });
+    if (!itens.length) return 0;
+    await D.up(s, {dd:{bal:up, reclass:{["r" + Date.now().toString(36)]:{em:nowISO(), por:Store.me?.email || "", cod:String(cod), desc:desc || "", para, motivo:motivo || "", itens}}}});
+    return itens.length;
+  }
+  async function desfazer(s, id){
+    s = supById(s.id) || s; const r = s.dd?.reclass?.[id]; if (!r || r.desfeito) return; const up = {};
+    (r.itens || []).forEach(it => { const b = up[it.per] || s.dd.bal[it.per]; if (!b) return;
+      up[it.per] = {...b, contas:D.C(b).map(c => String(c[0]) === r.cod && String(c[1] || "") === r.desc && c[3] === r.para ? [c[0], c[1], c[2], it.de] : c)}; });
+    await D.up(s, {dd:{bal:up, reclass:{[id]:{desfeito:true, desfeitoEm:nowISO(), desfeitoPor:Store.me?.email || ""}}}});
+  }
+  const reclassDe = (s, per) => Object.entries(s.dd?.reclass || {}).filter(([, r]) => r && !r.desfeito && (r.itens || []).some(i => i.per === per)).sort((a, b) => String(b[1].em).localeCompare(String(a[1].em)));
+  const ABERTO = new Set(); let LINHAS = [];
+  /* ajustes da diligência por quadro: EBITDA e dívida */
+  function ajustesDe(s, per, k){
+    const campo = k === "eb" ? "ebitda" : k === "dl" ? "divida" : k === "cg" ? "ncg" : null; if (!campo) return null; let AJ = []; try{ AJ = D.ajustes(s, per); }catch(e){}
+    const L = AJ.filter(a => +a.v?.[campo]).map(a => ({t:a.titulo, v:+a.v[campo], ok:D.okVal(a), fin:D.okFin(a)})); if (!L.length) return null;
+    const sem = !!s.dd?.vl?.semAj; return {L, sem, tot:sem ? 0 : L.filter(a => a.ok).reduce((x, a) => x + a.v, 0)};
+  }
   function htmlComp(s, per){
-    const Q = composicao(s, per); if (!Q.length) return ""; const b = s.dd.bal[per];
+    const Q = composicao(s, per); if (!Q.length) return ""; const b = s.dd.bal[per], ed = D.ed(), RC = reclassDe(s, per); LINHAS = [];
     const num = v => `<span style="white-space:nowrap${v < 0 ? ";color:var(--bad)" : ""}">${KT_UN.com("mil", () => KT_UN.num(v))}</span>`;
+    const bx = `border:1px solid var(--line-2);background:none;color:var(--muted,#9fb3d1);border-radius:7px;font-size:10.5px;padding:1px 6px;cursor:pointer;white-space:nowrap`;
     return `<div class="card" id="bb-comp" style="display:flex;flex-direction:column;gap:8px"><div><div class="eyebrow">Composição dos números · conferência com o balancete</div>
-      <p class="sub" style="margin:2px 0 0;font-size:12px">Período ${BR(per)} · ${esc((b.arquivos || []).join(", ") || b.arquivo || (analitico(b) ? "balancete analítico" : "demonstrações"))} · ${D.C(b).length} contas. Números sintetizados; toque em \"ver composição\" para abrir as contas que formam cada um. Contas em R$ mil, como no Excel da diligência.</p></div>
-      ${Q.map(q => `<details style="border:1px solid var(--line-2);border-radius:10px;padding:8px 10px" ontoggle="this.querySelector('.bb-ver').textContent = this.open ? 'recolher ▴' : 'ver composição ▾'"><summary style="cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:13.5px">${q.rot}${q.anual ? ` <span class="sub" style="font-size:11px">(${q.meses} meses, anualizado)</span>` : ""}</b><span style="white-space:nowrap"><b>${mi(q.tot)}</b> <span class="bb-ver" style="font-size:11.5px;color:var(--glow);margin-left:6px">ver composição ▾</span></span></summary>
+      <p class="sub" style="margin:2px 0 0;font-size:12px">Período ${BR(per)} · ${esc((b.arquivos || []).join(", ") || b.arquivo || (analitico(b) ? "balancete analítico" : "demonstrações"))} · ${D.C(b).length} contas. Números sintetizados; toque em "ver composição" para abrir as contas, excluir uma conta ou incluir outra do balancete. Contas em R$ mil, como no Excel da diligência.</p></div>
+      ${Q.map(q => { const AJ = ajustesDe(s, per, q.k);
+        return `<details data-bbq="${q.k}"${ABERTO.has(q.k) ? " open" : ""} style="border:1px solid var(--line-2);border-radius:10px;padding:8px 10px"><summary style="cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:13.5px">${q.rot}${q.anual ? ` <span class="sub" style="font-size:11px">(${q.meses} meses, anualizado)</span>` : ""}</b><span style="white-space:nowrap"><b>${mi(q.tot)}</b>${AJ && AJ.tot ? ` <span class="sub" style="font-size:11px">· ajustado ${mi(q.tot + AJ.tot)}</span>` : ""} <span class="bb-ver" style="font-size:11.5px;color:var(--glow);margin-left:6px">${ABERTO.has(q.k) ? "recolher ▴" : "ver composição ▾"}</span></span></summary>
         <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${q.L.map(g => `<div><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;border-bottom:1px solid var(--line-2);padding-bottom:2px"><b>${g.sub < 0 ? "(−) " : ""}${esc(g.rot.replace(/^\(−\)\s*/, ""))}</b><b>${num(g.sub)}</b></div>
-          ${g.contas.slice(0, 40).map(c => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:1px 0 1px 8px"><span style="min-width:0;overflow-wrap:anywhere">${esc(String(c.cod))} ${esc(c.desc || "")}</span>${num(c.v)}</div>`).join("")}${g.contas.length > 40 ? `<div class="sub" style="margin:0;font-size:11px;padding-left:8px">e mais ${g.contas.length - 40} conta(s) menores</div>` : ""}</div>`).join("")}
-          <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;border-top:1.5px solid var(--line);padding-top:4px"><b>${q.rot}</b><b>${num(q.tot)}</b></div></div></details>`).join("")}
-      <p class="sub" style="margin:0;font-size:11.5px">Se uma conta estiver no grupo errado, corrija a classificação no balancete da Due Diligence: o ajuste vale para as análises, o valuation e a diligência.</p></div>`;
+          ${g.contas.slice(0, 60).map(c => { const n = LINHAS.push({k:q.k, g:g.g, cod:c.cod, desc:c.desc || "", v:c.v}) - 1; return `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:2px 0 2px 8px;align-items:baseline"><span style="min-width:0;overflow-wrap:anywhere">${esc(String(c.cod))} ${esc(c.desc || "")}</span><span style="display:flex;gap:6px;align-items:baseline;flex:0 0 auto">${num(c.v)}${ed ? `<button type="button" data-bbx="${n}" style="${bx}">excluir</button>` : ""}</span></div>`; }).join("")}${g.contas.length > 60 ? `<div class="sub" style="margin:0;font-size:11px;padding-left:8px">e mais ${g.contas.length - 60} conta(s) menores</div>` : ""}</div>`).join("")}
+          <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;border-top:1.5px solid var(--line);padding-top:4px"><b>${q.rot}${AJ ? " (balancete)" : ""}</b><b>${num(q.tot)}</b></div>
+          ${AJ ? `<div><div style="font-size:12.5px;border-bottom:1px solid var(--line-2);padding-bottom:2px"><b>Ajustes da diligência</b>${AJ.sem ? ` <span class="sub" style="font-size:11px">(valuation sem os ajustes)</span>` : ""}</div>
+            ${AJ.L.map(a => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:2px 0 2px 8px${a.ok && !AJ.sem ? "" : ";opacity:.6"}"><span style="min-width:0;overflow-wrap:anywhere">${esc(a.t)} <span class="sub" style="font-size:10.5px">${a.ok ? (AJ.sem ? "com OK, fora do valuation" : "com OK no valuation") : a.fin ? "aguardando OK no valuation" : "aguardando OK do consultor"}</span></span>${num(a.v)}</div>`).join("")}
+            <div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;border-top:1.5px solid var(--line);padding-top:4px;margin-top:4px"><b>${q.rot.replace(" (balancete)", "")} ajustado no valuation</b><b>${num(q.tot + AJ.tot)}</b></div></div>` : ""}
+          ${ed ? `<div><button type="button" class="btn sm" data-bbinc="${q.k}">+ Incluir conta do balancete</button></div>` : ""}</div></details>`; }).join("")}
+      ${RC.length ? `<details style="border:1px solid var(--line-2);border-radius:10px;padding:8px 10px"${ABERTO.has("rc") ? " open" : ""} data-bbq="rc"><summary style="cursor:pointer;font-size:12.5px"><b>Contas reclassificadas pelo consultor (${RC.length})</b></summary><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">${RC.map(([id, r]) => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;align-items:baseline"><span style="min-width:0;overflow-wrap:anywhere">${esc(r.cod)} ${esc(r.desc)}: de <b>${esc(D.GRUPOS[(r.itens.find(i => i.per === per) || r.itens[0]).de]?.[0] || "—")}</b> para <b>${esc(D.GRUPOS[r.para]?.[0] || r.para)}</b>${r.motivo ? ` · ${esc(r.motivo)}` : ""}<span class="sub" style="font-size:10.5px"> · ${esc(r.por || "")} · ${String(r.em || "").slice(0, 10).split("-").reverse().join("/")} · ${r.itens.length} período(s)</span></span>${ed ? `<button type="button" data-bbundo="${id}" style="${bx}">desfazer</button>` : ""}</div>`).join("")}</div></details>` : ""}
+      <p class="sub" style="margin:0;font-size:11.5px">Excluir ou incluir uma conta muda a classificação dela no balancete: vale para as análises, o valuation e a diligência, fica registrado com o usuário e pode ser desfeito.</p></div>`;
+  }
+  function telaExcluir(s, per, L){
+    const fora = gruposDe(L.k), ops = [...SUG[L.k], ...Object.keys(D.GRUPOS).filter(g => !fora.includes(g) && !SUG[L.k].includes(g))].filter(g => g !== L.g);
+    const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Composição · excluir conta</div><h2>${esc(String(L.cod))} ${esc(L.desc)}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+      <div class="sheet-b" style="display:flex;flex-direction:column;gap:10px"><p class="sub" style="margin:0;font-size:13px">Hoje em <b>${esc(D.GRUPOS[L.g][0])}</b>, valor de R$ ${KT_UN.com("mil", () => KT_UN.num(L.v))} mil. Escolha para onde a conta vai; ela sai desta composição.</p>
+        <div class="fld"><label for="bbx-g">Nova classificação</label><select id="bbx-g">${ops.map(g => `<option value="${g}">${esc(D.GRUPOS[g][0])}${NOTA[g] ? ` (${NOTA[g]})` : ""}</option>`).join("")}</select></div>
+        <div class="fld"><label for="bbx-m">Motivo (aparece no registro)</label><input id="bbx-m" placeholder="ex.: receita não recorrente, venda de ativo"></div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="bbx-t" checked> Aplicar a todos os períodos em que a conta aparece</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" id="bbx-ok">Excluir da composição</button><button type="button" class="btn ghost" data-x>Cancelar</button></div></div>`);
+    $("#bbx-ok").onclick = async () => { const n = await reclass(s, per, L.cod, L.desc, $("#bbx-g").value, $("#bbx-t").checked, $("#bbx-m").value.trim()); close(); toast(n ? `Conta reclassificada em ${n} período(s)` : "Nada a alterar"); renderView(); };
+  }
+  function telaIncluir(s, per, k){
+    const gs = gruposDe(k), b = s.dd.bal[per], q = QUADROS.find(x => x[0] === k), todas = D.C(b).filter(c => +c[2] && !gs.includes(c[3]));
+    const lista = f => todas.filter(c => !f || D.norm(`${c[0]} ${c[1]}`).includes(D.norm(f))).slice(0, 80).map(c => `<button type="button" data-bbi="${todas.indexOf(c)}" style="display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line-2);color:inherit;padding:7px 2px;font-size:12.5px;cursor:pointer"><span style="min-width:0;overflow-wrap:anywhere">${esc(String(c[0]))} ${esc(c[1] || "")}<span class="sub" style="display:block;margin:0;font-size:10.5px">${esc(D.GRUPOS[c[3]]?.[0] || "")}</span></span><span style="white-space:nowrap">${KT_UN.com("mil", () => KT_UN.num(Math.abs(+c[2])))}</span></button>`).join("") || `<p class="sub" style="margin:0">Nenhuma conta encontrada.</p>`;
+    const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Composição · incluir conta</div><h2>${esc(q[1])}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
+      <div class="sheet-b" style="display:flex;flex-direction:column;gap:10px"><p class="sub" style="margin:0;font-size:13px">Contas do balancete de ${BR(per)} que estão fora desta composição. Escolha o grupo e toque na conta para incluir. Valores em R$ mil.</p>
+        <div class="fld"><label for="bbi-g">Incluir em</label><select id="bbi-g">${gs.map(g => `<option value="${g}">${esc(D.GRUPOS[g][0])}</option>`).join("")}</select></div>
+        <div class="fld"><label for="bbi-f">Buscar conta (código ou nome)</label><input id="bbi-f" placeholder="ex.: 3.1 ou receita"></div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="bbi-t" checked> Aplicar a todos os períodos em que a conta aparece</label>
+        <div id="bbi-l" style="max-height:46vh;overflow:auto">${lista("")}</div></div>`);
+    const liga = () => $$("[data-bbi]", $("#bbi-l")).forEach(x => x.onclick = async () => { const c = todas[+x.dataset.bbi], n = await reclass(s, per, c[0], c[1], $("#bbi-g").value, $("#bbi-t").checked, "incluída em " + q[1]); close(); toast(n ? `Conta incluída em ${q[1]} (${n} período(s))` : "Nada a alterar"); renderView(); });
+    liga(); $("#bbi-f").oninput = e => { $("#bbi-l").innerHTML = lista(e.target.value); liga(); };
+  }
+  function ligaComp(host, s, per){
+    host.querySelectorAll("#bb-comp details[data-bbq]").forEach(d => d.addEventListener("toggle", () => { d.open ? ABERTO.add(d.dataset.bbq) : ABERTO.delete(d.dataset.bbq); const v = d.querySelector(".bb-ver"); if (v) v.textContent = d.open ? "recolher ▴" : "ver composição ▾"; }));
+    host.querySelectorAll("[data-bbx]").forEach(x => x.onclick = () => telaExcluir(s, per, LINHAS[+x.dataset.bbx]));
+    host.querySelectorAll("[data-bbinc]").forEach(x => x.onclick = () => telaIncluir(s, per, x.dataset.bbinc));
+    host.querySelectorAll("[data-bbundo]").forEach(x => x.onclick = async () => { await desfazer(s, x.dataset.bbundo); toast("Reclassificação desfeita"); renderView(); });
   }
 
   /* ---------- quadro "Base das análises" ---------- */
@@ -132,6 +194,7 @@
     const ref = host.querySelector("#vd-card") || host.querySelector(op.ref || ".dd-tabs") || host.querySelector(".dd-tabs,.dd-kpis");
     [...w.children].reverse().forEach(el => { el.style.margin = "12px 0"; if (ref) ref.after(el); else host.prepend(el); });
     host.querySelectorAll("[data-bbaj]").forEach(b => b.onclick = () => D.up(s, {dd:{vl:{semAj:b.dataset.bbaj === "1"}}}).then(() => toast(b.dataset.bbaj === "1" ? "Valuation sem os ajustes da diligência" : "Valuation com os ajustes da diligência")));
+    if (op.comp) ligaComp(host, s, op.per);
     const be = host.querySelector("[data-bbesc]"); if (be) be.onclick = () => { try{ KT_BEV.escolher(s.id); }catch(e){ toast("Abra a Due Diligence para escolher a versão"); } };
   }
   const embr = (v, op) => { const _f = EXT_VIEWS[v]; if (!_f) return; EXT_VIEWS[v] = function(){ const r = _f.apply(this, arguments);
@@ -144,5 +207,16 @@
           if (n.length){ const el = document.createElement("div"); el.id = "bb-gw"; el.className = "card"; el.style.cssText = "margin:12px 0;border:1.5px solid #FF5C5C;display:flex;flex-direction:column;gap:6px";
             el.innerHTML = `<div class="eyebrow" style="color:#FF5C5C">Conferir antes de usar</div>${n.map(x => `<div style="font-size:12.5px">${esc(x.txt)}</div>`).join("")}`;
             const ref = host.querySelector(".dd-tabs"); if (ref) ref.after(el); } } }catch(e){ console.warn("base das análises (PPA)", e); } return r; }; }
-  window.KT_BBAL = {fontes, base, perBase, premissas, alertas, negativos, composicao, htmlBase, htmlComp, analitico};
+  /* valores de avaliação em amarelo-ouro (valuation por FCD, múltiplos e outras avaliações); os demais ficam em branco */
+  const RXV = /valuation|enterprise value|equity|valor da empresa|valor do neg[oó]cio|\bEV\b|FCD|fluxo de caixa descontado|m[uú]ltiplos|faixa recomendada|valor justo|avalia[cç][aã]o/i, OURO = "var(--ouro,#F4C440)";
+  function ouro(root){
+    try{ (root || document).querySelectorAll(".dd-k").forEach(k => { const l = k.querySelector("span"), b = k.querySelector("b"); if (!l || !b) return; if (RXV.test(l.textContent) && /R\$/.test(b.textContent)) b.style.color = OURO; else if (/F4C440|--ouro/i.test(b.getAttribute("style") || "")) b.style.color = ""; });
+      (root || document).querySelectorAll("#valuation span.mono, .sheet span.mono").forEach(m => { const c = m.parentElement?.children[0]; if (c && c !== m && /enterprise value|equity value|valor da empresa/i.test(c.textContent) && /R\$/.test(m.textContent)) m.style.color = OURO; });
+      (root || document).querySelectorAll(".tg-val > div").forEach(d => { const b = d.querySelector("b"); if (b && /R\$/.test(b.textContent)) b.style.color = OURO; });
+      (root || document).querySelectorAll("#valuation tr, #pos tr, #valuation .pv-l, #valuation [data-pv]").forEach(r => { const c = r.children[0]; if (!c || !RXV.test(c.textContent)) return; [...r.children].slice(1).forEach(x => { if (/R\$/.test(x.textContent)) (x.querySelector("b") || x).style.color = OURO; }); }); }catch(e){}
+  }
+  if (typeof renderView === "function"){ const _rv = renderView; renderView = function(){ const r = _rv.apply(this, arguments); setTimeout(() => ouro(document), 0); setTimeout(() => ouro(document), 400); return r; }; }
+  if (typeof renderSupBody === "function"){ const _rs = renderSupBody; renderSupBody = function(){ const r = _rs.apply(this, arguments); setTimeout(() => ouro(document), 0); return r; }; }
+  if (typeof EXT_TARGET !== "undefined") EXT_TARGET.push((s, el) => setTimeout(() => ouro(el), 0));
+  window.KT_BBAL = {ouro, reclass, desfazer, fontes, base, perBase, premissas, alertas, negativos, composicao, htmlBase, htmlComp, analitico};
 })();
