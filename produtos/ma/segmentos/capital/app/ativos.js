@@ -239,7 +239,7 @@ if (window.KT_DD) (() => {
     const nome = fl.name || "", buf = await fl.arrayBuffer(), u8 = new Uint8Array(buf.slice(0, 8)), zip = u8[0] === 0x50 && u8[1] === 0x4B, ole = u8[0] === 0xD0 && u8[1] === 0xCF;
     if (ole || (/\.xls$/i.test(nome) && !zip)) throw new Error("arquivo no formato antigo do Excel (.xls). Abra a planilha e salve como .xlsx (Arquivo › Salvar como › Pasta de Trabalho do Excel) ou como CSV, e importe de novo");
     if (/\.pdf$/i.test(nome) || (u8[0] === 0x25 && u8[1] === 0x50)) throw new Error("o CIB precisa estar em planilha (Excel .xlsx ou CSV), não em PDF");
-    const txt = () => { const b = new Uint8Array(buf); let x = new TextDecoder("utf-8").decode(b); if (x.includes("�")) x = new TextDecoder("windows-1252").decode(b); return x; };
+    const txt = () => { const b = new Uint8Array(buf); let x = new TextDecoder("utf-8").decode(b); if (x.includes("\uFFFD")) x = new TextDecoder("windows-1252").decode(b); return x; };
     let L = [], aba = "";
     if (zip && !/\.ods$/i.test(nome) && window.KT_DDWB?.planilhas){ /* planilha com várias abas (mapa do imobilizado): usa a aba com mais bens */
       try{ const P = await KT_DDWB.planilhas(buf); for (const [a, rows] of Object.entries(P)){ try{ const x = lerCIB(rows); if (x.length > L.length){ L = x; aba = a; } }catch(e){} } }catch(e){} }
