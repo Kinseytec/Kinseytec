@@ -113,9 +113,9 @@ if (window.KT_DD) (() => {
   /* seleção automática depois de importar o CIB ou o laudo: só quando a amostra ainda não cobre o mínimo (não desfaz marcações manuais) */
   async function autoAmostra(sid){ const s = supById(sid); if (!s || !D.ed()) return 0; const C = cfg(s); if (bens(s).some(a => a.amostra) && C.amostraFonte === fonteAmostra(s).f && cobertura(s).pct >= C.cobertura / 100 - 1e-9) return 0; return selecionar80(s); }
   /* comparativo bem a bem da amostra: CIB (contábil) × laudo (técnico) */
-  function compararBens(s){
+  function compararBens(s, todos){
     const C = cfg(s), dbc = C.dataBaseCib || C.dataBase || "";
-    return bens(s).filter(a => a.amostra).map(a => { const l = a.laudo || null, vu = n(a.vidaUtil), tx = n(a.taxa), d0 = Date.parse(a.aquisicao || ""), d1 = Date.parse(dbc), anos = d0 && d1 ? (d1 - d0) / 31557600000 : 0;
+    return bens(s).filter(a => todos ? a.origem !== "sobra" : a.amostra).map(a => { const l = a.laudo || null, vu = n(a.vidaUtil), tx = n(a.taxa), d0 = Date.parse(a.aquisicao || ""), d1 = Date.parse(dbc), anos = d0 && d1 ? (d1 - d0) / 31557600000 : 0;
       const dC = vu > 0 ? n(a.custo) / vu : tx > 0 ? n(a.custo) * (tx > 1 ? tx / 100 : tx) : anos > .5 && n(a.deprAcum) > 0 ? n(a.deprAcum) / anos : null;
       const vr = l ? n(l.vidaRem) : null, res = l ? n(l.residual) : null, dL = l && vr > 0 ? Math.max(0, (n(l.vj) || n(a.vlContabil)) - (res || 0)) / vr : null;
       const remC = a.vidaRemCont != null ? n(a.vidaRemCont) : (dC > 0 ? n(a.vlContabil) / dC : null);
@@ -233,6 +233,67 @@ if (window.KT_DD) (() => {
     const chao = L.filter(a => a.inv?.em && (a.origem === "sobra" || !a.amostra));
     return {am, loc, pend:am.filter(a => !a.inv?.em), vAm:v(am), vLoc:v(loc), chao, sobras:chao.filter(a => a.origem === "sobra").length, minChao:Math.min(25, Math.max(Math.min(10, L.length), Math.ceil(am.length * .1)))};
   }
+  /* ---------------- importação do CIB (arquivo escolhido na tela ou documento que veio da Base inicial) ---------------- */
+  async function importarCIB(s, fl, origem){
+    const nome = fl.name || "", buf = await fl.arrayBuffer(), u8 = new Uint8Array(buf.slice(0, 8)), zip = u8[0] === 0x50 && u8[1] === 0x4B, ole = u8[0] === 0xD0 && u8[1] === 0xCF;
+    if (ole || (/\.xls$/i.test(nome) && !zip)) throw new Error("arquivo no formato antigo do Excel (.xls). Abra a planilha e salve como .xlsx (Arquivo › Salvar como › Pasta de Trabalho do Excel) ou como CSV, e importe de novo");
+    if (/\.pdf$/i.test(nome) || (u8[0] === 0x25 && u8[1] === 0x50)) throw new Error("o CIB precisa estar em planilha (Excel .xlsx ou CSV), não em PDF");
+    const txt = () => { const b = new Uint8Array(buf); let x = new TextDecoder("utf-8").decode(b); if (x.includes("�")) x = new TextDecoder("windows-1252").decode(b); return x; };
+    let L = [], aba = "";
+    if (zip && !/\.ods$/i.test(nome) && window.KT_DDWB?.planilhas){ /* planilha com várias abas (mapa do imobilizado): usa a aba com mais bens */
+      try{ const P = await KT_DDWB.planilhas(buf); for (const [a, rows] of Object.entries(P)){ try{ const x = lerCIB(rows); if (x.length > L.length){ L = x; aba = a; } }catch(e){} } }catch(e){} }
+    if (!L.length){ const rows = zip ? (/\.ods$/i.test(nome) && IMP.lerODS ? await IMP.lerODS(buf) : await IMP.lerXLSX(buf)) : D.csv ? D.csv(txt()) : txt().split(/\r?\n/).map(l => l.split(/[;\t]/)); L = lerCIB(rows); }
+    if (!L.length) throw new Error("a planilha foi lida, mas nenhuma linha de bem foi encontrada abaixo do cabeçalho");
+    const ja = new Map(bens(s).map(a => [String(a.codigo), a])), base = Date.now().toString(36);
+    await gravarMuitos(L.map((o, i) => { const j = ja.get(String(o.codigo)); return [j ? j.id : `at${base}${i.toString(36)}`, {...(j || {}), ...o, alvoId:s.id, origem:"cib", arquivo:nome, importadoEm:nowISO()}]; }).map(([id, o]) => { delete o.id; return [id, o]; }));
+    await D.up(s, {ativos:{cibInfo:{arquivo:nome, aba, em:nowISO(), por:Store.me?.email || "", linhas:L.length, origem:origem || ""}}});
+    return {n:L.length, qa:await autoAmostra(s.id)};
+  }
+  /* ---------------- documentos que já estão na Base inicial (dossiê): CIB, mapa do imobilizado e laudo ---------------- */
+  const nrmD = x => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const RX_CIB = /\bcib\b|controle individual|controle (de |do )?(patrimon|imobiliz|ativo)|bens patrimoniais|mapa (de |do )?(ativo )?imobilizado|imobilizado|ativo fixo|inventario (de bens|patrimonial|fisico|do imobilizado)|relacao (de|dos) bens/;
+  function tipoDocAtivo(nome, tipoDoc, tipo){
+    const x = nrmD(`${nome} ${tipoDoc || ""} ${tipo || ""}`), plan = /\.(xlsx|xlsm|ods|csv|txt)$/i.test(nome || ""), pdf = /\.pdf$/i.test(nome || "");
+    if (/laudo/.test(x) && (plan || pdf) && !/matricula|iptu/.test(x)) return "laudo";
+    if (RX_CIB.test(x) && plan) return "cib";
+    return "";
+  }
+  const chaveDoc = nome => "n" + nrmD(nome).replace(/[^a-z0-9]+/g, "_").slice(0, 80);
+  function docsBase(s){
+    const reg = cfg(s).docsBase || {}, T = S.atDocTipo || {};
+    return (S.evidences || []).filter(e => e.supplierId === s.id && (e.url || e.assetId) && e.nome).map(e => { const auto = tipoDocAtivo(e.nome, e.tipoDoc, e.tipo), tipo = T[e.id] != null ? T[e.id] : auto, r = reg[chaveDoc(e.nome)] || null; return {e, auto, tipo, r}; })
+      .filter(x => x.auto || x.r).sort((a, b) => (a.tipo === "cib" ? 0 : 1) - (b.tipo === "cib" ? 0 : 1) || String(b.e.criadoEm || "").localeCompare(String(a.e.criadoEm || "")));
+  }
+  async function trazerArquivo(s, f, tipo){
+    s = supById(s.id) || s; let n = 0, txt = "";
+    if (tipo === "cib"){ const r = await importarCIB(s, f, "base"); n = r.n; txt = `${n} bens do controle individual de bens`; }
+    else if (tipo === "laudo"){ if (!window.KT_ATVL) throw new Error("importação de laudo indisponível"); const {L, aba} = await KT_ATVL.lerArquivo(f); if (!L.length) throw new Error("nenhum bem com valor ou vida útil encontrado (laudo sem tabela de bens)");
+      const r = await KT_ATVL.aplicar(s, L, "laudo", {arquivo:f.name, aba, dataBase:cfg(s).dataBaseLaudo || "", origem:"base"}); n = r.linhas; txt = `${n} bens do laudo (${r.ligados} ligados ao CIB)`; await autoAmostra(s.id); }
+    else return null;
+    await D.up(supById(s.id) || s, {ativos:{docsBase:{[chaveDoc(f.name)]:{tipo, em:nowISO(), n, arquivo:f.name, erro:null}}}});
+    return txt;
+  }
+  /* traz os documentos pendentes do dossiê: primeiro o CIB (ou mapa do imobilizado), depois o laudo */
+  async function trazerBase(s){
+    const L = docsBase(s).filter(x => x.tipo && !(x.r && !x.r.erro)), ok = [], falhas = [];
+    for (const x of L){ try{ const blob = await ktBaixar(x.e), f = new File([blob], x.e.nome, {type:x.e.mime || blob.type}); const m = await trazerArquivo(s, f, x.tipo); if (m) ok.push(m); }
+      catch(e){ console.warn("trazerBase", x.e.nome, e); falhas.push(`${x.e.nome}: ${e.message || "não foi possível ler"}.`); await D.up(supById(s.id) || s, {ativos:{docsBase:{[chaveDoc(x.e.nome)]:{tipo:x.tipo, em:nowISO(), n:0, arquivo:x.e.nome, erro:String(e.message || "não foi possível ler").slice(0, 200)}}}}).catch(() => {}); } }
+    return {ok, falhas, msg:ok.length ? `Da Base inicial: ${ok.join(" · ")}` : falhas.length ? "Nenhum documento pôde ser lido: veja o aviso na tela" : "Nada novo para trazer"};
+  }
+  /* chamado pela importação de documentos da Base inicial: o CIB, o mapa do imobilizado e o laudo em planilha já entram em Avaliação de ativos */
+  async function daBase(s, f, tipoDoc){
+    if (!D.ed() || !f) return null; const tipo = tipoDocAtivo(f.name, tipoDoc, ""); if (!tipo || (tipo === "laudo" && /\.pdf$/i.test(f.name))) return null;
+    try{ const m = await trazerArquivo(s, f, tipo); return m ? `Avaliação de ativos: ${m}` : null; }catch(e){ return null; }
+  }
+  function htmlDocsBase(s){
+    const L = docsBase(s); if (!L.length) return ""; const pend = L.filter(x => x.tipo && !(x.r && !x.r.erro)), pode = D.ed(), rot = {cib:"CIB ou mapa do imobilizado", laudo:"Laudo patrimonial"};
+    return `<div style="border:1px solid ${pend.length ? "var(--glow)" : "var(--line-2)"};border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px"><b style="font-size:14px">Documentos que já estão na Base inicial</b>
+      <p class="sub" style="margin:0;font-size:12px">O sistema procurou no dossiê deste target o controle individual de bens, o mapa do imobilizado e o laudo. Não é preciso enviar de novo: traga direto para cá.</p>
+      ${L.slice(0, 12).map(x => `<div style="border-top:1px solid var(--line-2);padding-top:6px;font-size:12.5px"><div style="overflow-wrap:anywhere"><b>${esc(x.e.nome)}</b></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:3px">${pode && !(x.r && !x.r.erro) ? `<select data-dbt="${x.e.id}" aria-label="Tipo do documento" style="height:30px;font-size:12px;padding:0 6px"><option value="cib" ${x.tipo === "cib" ? "selected" : ""}>${rot.cib}</option><option value="laudo" ${x.tipo === "laudo" ? "selected" : ""}>${rot.laudo}</option><option value="" ${!x.tipo ? "selected" : ""}>Não usar</option></select>` : `<span class="pill" style="font-size:10.5px">${rot[x.r?.tipo || x.tipo] || "Não usar"}</span>`}
+        ${x.r && !x.r.erro ? `<span style="color:var(--ok)">trazido da Base inicial em ${dBR(x.r.em)} · ${x.r.n} bens</span>` : x.r?.erro ? `<span style="color:var(--warn)">não lido: ${esc(x.r.erro)}</span>` : `<span class="sub" style="font-size:12px">ainda não trazido · no dossiê desde ${dBR(x.e.criadoEm)}</span>`}</div></div>`).join("")}
+      ${pode && pend.length ? `<div><button type="button" class="btn sm primary" id="at-trazer">Trazer da Base inicial (${pend.length})</button></div>` : pode ? "" : `<div class="sub" style="font-size:12px">Perfil de leitura: peça a um editor para trazer os documentos.</div>`}</div>`;
+  }
   /* demonstrativo resumo por grupo (R$ mil): balancete × CIB × valor justo da amostra × mais ou menos-valia líquida de impostos */
   function demonstrativo(s){
     const C = cfg(s), db = String((fonteAmostra(s).f === "laudo" && C.dataBaseLaudo) || C.dataBaseCib || C.dataBase || ""), P = (() => { try{ return D.periodos(s).slice().sort(); }catch(e){ return []; } })();
@@ -260,12 +321,12 @@ if (window.KT_DD) (() => {
   }
   /* relatório de confrontos (Excel ou PDF): pergunta a unidade (R$ mil ou reais) a cada emissão */
   function dadosConf(s, un){
-    const C = cfg(s), u = un === "reais" ? 1 : 1000, v = x => x == null ? null : un === "reais" ? Math.round(x * 100) / 100 : Math.round(x / 100) / 10, X = demonstrativo(s), CB = compararBens(s), FA = fonteAmostra(s), cob = cobertura(s);
+    const C = cfg(s), u = un === "reais" ? 1 : 1000, v = x => x == null ? null : un === "reais" ? Math.round(x * 100) / 100 : Math.round(x / 100) / 10, X = demonstrativo(s), CB = compararBens(s, true), FA = fonteAmostra(s), cob = cobertura(s);
     let R = []; try{ R = window.KT_ATVL ? KT_ATVL.comparar(s).R : []; }catch(e){}
     const per = X.per ? String(X.per).replace(/^(\d{4})-(\d{2}).*/, "$2/$1") : "sem balancete";
     return {C, u, v, X, CB, FA, cob, R, per, rot:un === "reais" ? "R$ (reais)" : "R$ mil", nome:s.mandato?.codinome || s.nome || "",
       sub:`Valores em ${un === "reais" ? "reais (R$)" : "R$ mil"} · balancete de ${per} · CIB em ${dBR(C.dataBaseCib || C.dataBase)} · laudo em ${dBR(C.dataBaseLaudo)} · emitido em ${new Date().toLocaleDateString("pt-BR")}`,
-      amostra:`Amostra: ${CB.length} bens, ${pc(cob.pct, 1)} do valor, pela base ${FA.f === "laudo" ? "laudo patrimonial" : "CIB"} (${FA.porque}).`};
+      amostra:`Amostra: ${CB.filter(x => x.a.amostra).length} de ${CB.length} bens, ${pc(cob.pct, 1)} do valor, pela base ${FA.f === "laudo" ? "laudo patrimonial" : "CIB"} (${FA.porque}).`};
   }
   const arqConf = (Q, ext) => `Kinsey_confronto_ativos_${String(Q.nome).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "_").slice(0, 30)}.${ext}`;
   async function confXlsx(s, un){
@@ -275,9 +336,10 @@ if (window.KT_DD) (() => {
       {nome:"Resumo por grupo", larguras:[40, 16, 16, 16, 8, 10, 18, 16, 18, 16, 18], linhas:[...cab("Confronto balancete × CIB × valor justo × mais ou menos-valia"),
         [H("Grupo"), H("Balancete"), H("CIB"), H("CIB − balancete"), H("Bens"), H("Na amostra"), H("Contábil da amostra avaliada"), H("Valor justo"), H("Mais ou menos-valia"), H(`Tributos diferidos (${Math.round(X.al * 100)}%)`), H("Líquida de impostos")],
         ...X.R.map(o => lin(o, x => x)), lin(X.T, B), [], [Q.amostra], [`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}.`], ["Valor justo e mais ou menos-valia apenas dos bens da amostra já avaliados, sem extrapolar para o restante."]]},
-      {nome:"CIB x laudo", larguras:[14, 40, 22, 16, 16, 16, 12, 12, 16, 16, 16, 14, 22], linhas:[...cab("Comparativo CIB × laudo, bem a bem da amostra"),
-        [H("Código"), H("Descrição"), H("Grupo"), H("Contábil (CIB)"), H("Valor do laudo"), H("Mais ou menos-valia"), H("Vida rem. contábil (anos)"), H("Vida rem. laudo (anos)"), H("Depreciação anual contábil"), H("Depreciação anual pelo laudo"), H("Valor residual (laudo)"), H("Estado (laudo)"), H("Observação")],
-        ...CB.map(x => [x.a.codigo, x.a.descricao, grupoRef(x.a.grupo).nome, v(x.cont), z(v(x.vj)), z(v(x.mv)), x.remC == null ? "" : +x.remC.toFixed(1), z(x.vr), z(v(x.dC)), z(v(x.dL)), z(v(x.res)), String(x.estado || ""), x.semCib ? "Sem cadastro no CIB" : x.l ? "" : "Sem laudo"])]},
+      {nome:"Confronto analítico", larguras:[14, 40, 22, 20, 12, 16, 16, 16, 10, 16, 16, 12, 12, 16, 16, 16, 14, 24], linhas:[...cab(`Confronto analítico CIB × laudo, bem a bem (${CB.length} bens)`),
+        [H("Código"), H("Descrição"), H("Grupo"), H("Local"), H("Aquisição"), H("Custo"), H("Depreciação acumulada"), H("Contábil (CIB)"), H("Na amostra"), H("Valor do laudo"), H("Mais ou menos-valia"), H("Vida rem. contábil (anos)"), H("Vida rem. laudo (anos)"), H("Depreciação anual contábil"), H("Depreciação anual pelo laudo"), H("Valor residual (laudo)"), H("Estado (laudo)"), H("Observação")],
+        ...CB.map(x => [x.a.codigo, x.a.descricao, grupoRef(x.a.grupo).nome, x.a.local || "", dBR(x.a.aquisicao) === "—" ? "" : dBR(x.a.aquisicao), v(n(x.a.custo) || 0), v(n(x.a.deprAcum) || 0), v(x.cont), x.a.amostra ? "Sim" : "", z(v(x.vj)), z(v(x.mv)), x.remC == null ? "" : +x.remC.toFixed(1), z(x.vr), z(v(x.dC)), z(v(x.dL)), z(v(x.res)), String(x.estado || ""), x.semCib ? "Sem cadastro no CIB" : x.l ? "" : "Sem laudo"]),
+        (() => { const sm = f => CB.reduce((a, x) => a + (f(x) || 0), 0); return [B("Total"), B(""), B(""), B(""), B(""), B(v(sm(x => n(x.a.custo)))), B(v(sm(x => n(x.a.deprAcum)))), B(v(sm(x => x.cont))), B(CB.filter(x => x.a.amostra).length), B(v(sm(x => x.vj))), B(v(sm(x => x.mv))), B(""), B(""), B(v(sm(x => x.dC))), B(v(sm(x => x.dL))), B(v(sm(x => x.res))), B(""), B("")]; })()]},
       {nome:"Distorções", larguras:[10, 18, 16, 40, 90], linhas:[...cab("Distorções entre laudo, CIB e contabilidade"), [H("Nível"), H("Tema"), H("Código"), H("Bem"), H("Distorção")],
         ...Q.R.map(x => [x.nivel === "alto" ? "Alto" : "Médio", x.tema || "", x.cod || "", x.desc || "", x.txt || ""]), ...(Q.R.length ? [] : [["Nenhuma distorção apontada."]]), [], ["Os valores citados no texto das distorções estão em R$ milhões, como na tela."]]}];
     await rptSave(KT_XLSX.gerar(abas), arqConf(Q, "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -289,9 +351,10 @@ if (window.KT_DD) (() => {
     P.para(`${Q.amostra} Valor justo e mais ou menos-valia apenas dos bens da amostra já avaliados; tributos diferidos de ${Math.round(X.al * 100)}% (IRPJ e CSLL). Colunas: Diferença é o CIB menos o balancete; Amostra é o contábil dos bens da amostra já avaliados; Mais-valia negativa é menos-valia; Líquida é a mais-valia depois dos tributos diferidos.`, {size:8.5});
     P.table([{t:"Grupo", w:.2}, {t:"Balancete", w:.11}, {t:"CIB", w:.11}, {t:"Diferença", w:.11}, {t:"Amostra", w:.11}, {t:"Valor justo", w:.12}, {t:"Mais-valia", w:.12}, {t:"Líquida", w:.12}], [...X.R, X.T].map(o => [o.g, m(o.bal), m(o.cib), m(o.dif), m(o.am), m(o.vj), m(o.mv), m(o.liq)]));
     P.para(`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}.`, {size:8.5});
-    R.sec(P, 2, `CIB × laudo, bem a bem da amostra, em ${un === "reais" ? "reais" : "R$ mil"} (vida em anos)`);
-    if (CB.length) P.table([{t:"Bem", w:.26}, {t:"Contábil", w:.1}, {t:"Laudo", w:.1}, {t:"Mais-valia", w:.11}, {t:"Vida CIB", w:.09}, {t:"Vida laudo", w:.09}, {t:"Depr. CIB", w:.09}, {t:"Depr. laudo", w:.08}, {t:"Residual", w:.08}], CB.slice(0, 400).map(x => [`${x.a.codigo} · ${x.a.descricao}${x.semCib ? " (sem cadastro no CIB)" : x.l ? "" : " (sem laudo)"}`, m(x.cont), m(x.vj), m(x.mv), an(x.remC), an(x.vr), m(x.dC), m(x.dL), m(x.res)]));
-    else P.para("Amostra ainda não selecionada.", {size:9});
+    R.sec(P, 2, `Confronto analítico CIB × laudo, bem a bem, em ${un === "reais" ? "reais" : "R$ mil"}`);
+    P.para(`Todos os ${CB.length} bens do controle individual e do laudo, do maior para o menor valor; "(A)" marca os bens da amostra.${CB.length > 1500 ? " Este PDF traz os 1.500 maiores; a relação completa está no Excel." : ""}`, {size:8.5});
+    if (CB.length) P.table([{t:"Bem", w:.26}, {t:"Contábil", w:.1}, {t:"Laudo", w:.1}, {t:"Mais-valia", w:.11}, {t:"Vida CIB", w:.09}, {t:"Vida laudo", w:.09}, {t:"Depr. CIB", w:.09}, {t:"Depr. laudo", w:.08}, {t:"Residual", w:.08}], CB.slice(0, 1500).map(x => [`${x.a.amostra ? "(A) " : ""}${x.a.codigo} · ${x.a.descricao}${x.semCib ? " (sem cadastro no CIB)" : x.l ? "" : " (sem laudo)"}`, m(x.cont), m(x.vj), m(x.mv), an(x.remC), an(x.vr), m(x.dC), m(x.dL), m(x.res)]));
+    else P.para("Controle individual de bens ainda não importado.", {size:9});
     if (CB.length) P.para("Vida é a vida útil remanescente em anos; Depr. é a depreciação por ano; Residual é o valor residual de venda do laudo.", {size:8});
     R.sec(P, 3, "Distorções entre laudo, CIB e contabilidade");
     if (Q.R.length){ P.table([{t:"Nível", w:.08}, {t:"Bem ou tema", w:.3}, {t:"Distorção", w:.62}], Q.R.slice(0, 300).map(x => [x.nivel === "alto" ? "Alto" : "Médio", [x.cod, x.desc].filter(Boolean).join(" · ") || x.tema || "", x.txt || ""])); P.para("Os valores citados no texto das distorções estão em R$ milhões, como na tela.", {size:8}); }
@@ -321,15 +384,16 @@ if (window.KT_DD) (() => {
     return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><div><h3 style="margin:0">Bases do trabalho: CIB, laudo e amostra</h3><p class="sub" style="margin:2px 0 0">Siga os passos: importe o controle individual de bens e o laudo com as datas-base, veja o confronto das duas bases, a depreciação pela vida útil econômica do laudo e selecione a amostra de ${C.cobertura}% do valor para o inventário e as inspeções físicas.</p></div></div>
       ${pode ? "" : `<div class="banner" style="font-size:12.5px;border-color:var(--warn)">Seu usuário está com perfil de leitura (colaborador): as importações são feitas por editor ou administrador. Peça a um sócio para alterar o seu perfil em Usuários.</div>`}
       <div class="banner" id="at-err" ${erro ? "" : "hidden"} style="font-size:12.5px;border-color:#FF5C5C">${esc(erro)}</div>
+      ${htmlDocsBase(s)}
       ${passo(1, "Controle individual de bens (CIB)", !!(cibL.length && dbCib), `<p class="sub" style="margin:0;font-size:12px">Planilha do cliente com código ou plaqueta, descrição, grupo, local, data de aquisição, custo, depreciação acumulada, valor contábil e vida útil.</p>
         <div class="form"><div class="fld"><label for="at-db">Data-base do CIB</label><input id="at-db" type="date" value="${esc(dbCib)}" ${ed}></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm primary"${no}>Importar CIB (Excel ou CSV)<input type="file" id="at-cib" accept="${ACC}" hidden ${ed}></label>${cibL.length && pode ? `<button type="button" class="btn sm ghost" id="at-limpa">Apagar a base deste target</button>` : ""}</div>
-        ${cibL.length ? st(`Importado: <b>${cibL.length.toLocaleString("pt-BR")} bens</b>${ci?.arquivo ? ` · ${esc(ci.arquivo)}` : ""}${ci?.em ? ` · em ${dBR(ci.em)}` : ""}${dbCib ? "" : ` · <b style="color:var(--warn)">informe a data-base</b>`}. A lista está no fim desta tela.`, true) : st("Ainda não importado. Depois de escolher o arquivo, o resultado aparece aqui.")}`)}
+        ${cibL.length ? st(`Importado: <b>${cibL.length.toLocaleString("pt-BR")} bens</b>${ci?.arquivo ? ` · ${esc(ci.arquivo)}` : ""}${ci?.em ? ` · em ${dBR(ci.em)}` : ""}${ci?.origem === "base" ? ` · <b>importação vinda da Base inicial (cadastro inicial)</b>` : ""}${dbCib ? "" : ` · <b style="color:var(--warn)">informe a data-base</b>`}. A lista está no fim desta tela.`, true) : st("Ainda não importado. Depois de escolher o arquivo, o resultado aparece aqui.")}`)}
       ${passo(2, "Laudo de avaliação dos ativos", !!(comLaudo.length && dbL), `<p class="sub" style="margin:0;font-size:12px">Laudo com valor de mercado ou de reposição, vida útil econômica total e remanescente, estado e valor residual. Cada bem é ligado ao CIB pelo código ou pela descrição.</p>
         <div class="form"><div class="fld"><label for="at-dbl">Data-base do laudo</label><input id="at-dbl" type="date" value="${esc(dbL)}" ${ed}></div></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm primary"${no}>Importar laudo (Excel, CSV ou PDF)<input type="file" id="at-laudo" accept=".xlsx,.xlsm,.csv,.txt,.pdf" hidden ${ed}></label></div>
-        ${comLaudo.length ? st(`Importado: <b>${comLaudo.length.toLocaleString("pt-BR")} bens com laudo</b>${lau ? ` · ${esc(lau.arquivo)} · ${lau.ligados} ligados ao CIB${lau.semPar ? `, ${lau.semPar} sem par` : ""} · em ${dBR(lau.em)}` : ""}.`, true) : st(window.KT_ATVL ? "Ainda não importado. Informe a data-base do laudo e escolha o arquivo." : "Importação de laudo indisponível nesta versão.")}`)}
-      ${passo(3, "Confronto das duas bases e da contabilidade", !!(X && comLaudo.length && !altos), !cibL.length ? st("Importe o CIB para começar.") : `<div class="dd-kpis">${k("Bens no CIB", cibL.length.toLocaleString("pt-BR"), dbCib ? "data-base " + dBR(dbCib) : "sem data-base")}${k("Bens com laudo", comLaudo.length.toLocaleString("pt-BR"), dbL ? "data-base " + dBR(dbL) : "sem laudo")}${k("Distorções", `<span style="color:${altos ? "var(--bad)" : X && X.R.length ? "var(--warn)" : "var(--ok)"}">${X ? X.R.length : "—"}</span>`, `${altos} alta(s)`)}${bal ? k("CIB × balancete", mi(bal.imob + bal.dep - cont), "diferença no imobilizado líquido") : k("CIB × balancete", "—", "importe o balancete na Due Diligence")}</div>
+        ${comLaudo.length ? st(`Importado: <b>${comLaudo.length.toLocaleString("pt-BR")} bens com laudo</b>${lau ? ` · ${esc(lau.arquivo)} · ${lau.ligados} ligados ao CIB${lau.semPar ? `, ${lau.semPar} sem par` : ""} · em ${dBR(lau.em)}${lau.origem === "base" ? ` · <b>importação vinda da Base inicial (cadastro inicial)</b>` : ""}` : ""}.${dbL ? "" : ` <b style="color:var(--warn)">Informe a data-base do laudo.</b>`}`, true) : st(window.KT_ATVL ? "Ainda não importado. Informe a data-base do laudo e escolha o arquivo." : "Importação de laudo indisponível nesta versão.")}`)}
+      ${passo(3, "Confronto das duas bases e da contabilidade", !!(X && comLaudo.length && !altos), !cibL.length ? st("Importe o CIB para começar.") : `<div class="dd-kpis">${k("Bens no CIB", cibL.length.toLocaleString("pt-BR"), dbCib ? "data-base " + dBR(dbCib) : "sem data-base")}${k("Bens com laudo", comLaudo.length.toLocaleString("pt-BR"), dbL ? "data-base " + dBR(dbL) : comLaudo.length ? "informe a data-base" : "sem laudo")}${k("Distorções", `<span style="color:${altos ? "var(--bad)" : X && X.R.length ? "var(--warn)" : "var(--ok)"}">${X ? X.R.length : "—"}</span>`, `${altos} alta(s)`)}${bal ? k("CIB × balancete", mi(bal.imob + bal.dep - cont), "diferença no imobilizado líquido") : k("CIB × balancete", "—", "importe o balancete na Due Diligence")}</div>
         ${X && X.R.length ? `<details><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Ver as distorções (${X.R.length}) ▾</summary><div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">${X.R.slice(0, 12).map(x => `<div style="font-size:12px"><span class="pill ${x.nivel === "alto" ? "r-alto" : "r-medio"}" style="font-size:10px">${x.nivel === "alto" ? "Alto" : "Médio"}</span> <b>${esc([x.cod, x.desc].filter(Boolean).join(" · ") || x.tema)}</b>: ${esc(x.txt)}</div>`).join("")}${X.R.length > 12 ? `<div class="sub" style="margin:0;font-size:11.5px">e mais ${X.R.length - 12}; a lista completa está na aba Laudo e workbooks.</div>` : ""}</div></details>` : st(comLaudo.length ? "Nenhuma distorção entre o laudo, o CIB e o balancete." : "Importe o laudo para confrontar vida útil, taxa de depreciação e valores.", !!comLaudo.length)}
         ${CB.some(x => x.l) ? `<details${S.atCmp ? " open" : ""} id="at-cmp"><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Comparar CIB × laudo, bem a bem da amostra (${CB.length}) ▾</summary><p class="sub" style="margin:6px 0 0;font-size:11.5px">Valores em R$ mil; vida em anos. O laudo é a referência técnica para vida útil remanescente, valor residual e depreciação.</p>${CB.slice(0, 150).map(x => { const m = v => v == null ? "—" : (Math.round(v / 100) / 10).toLocaleString("pt-BR", {maximumFractionDigits:1}), an = v => v == null ? "—" : (Math.round(v * 10) / 10).toLocaleString("pt-BR"), dv = x.remC != null && x.vr != null && Math.abs(x.remC - x.vr) >= 2;
           return `<div style="border-top:1px solid var(--line-2);padding:7px 0 3px"><div style="font-size:12.5px"><b>${esc(x.a.descricao)}</b> <span class="sub mono" style="font-size:10.5px">${esc(x.a.codigo)}</span>${x.semCib ? ` <span class="pill r-alto" style="font-size:10px">sem cadastro no CIB</span>` : x.l ? "" : ` <span class="pill r-medio" style="font-size:10px">sem laudo</span>`}</div>
@@ -500,18 +564,12 @@ if (window.KT_DD) (() => {
       catch(e){ console.error(e); S.atErr = `Laudo (${f.name}): ${e.message || "não foi possível ler"}.`; S.atErrSup = s.id; err(S.atErr); }
       finally{ try{ lau.value = ""; }catch(e){} } };
     const cib = $("#at-cib", host); if (cib) cib.onchange = async () => { const fl = cib.files[0]; if (!fl) return; const nome = fl.name || "", eb = $("#at-err", host); if (eb) eb.hidden = true; S.atErr = "";
-      try{ toast("Lendo " + nome + "…"); const buf = await fl.arrayBuffer(), u8 = new Uint8Array(buf.slice(0, 8)), zip = u8[0] === 0x50 && u8[1] === 0x4B, ole = u8[0] === 0xD0 && u8[1] === 0xCF;
-        if (ole || (/\.xls$/i.test(nome) && !zip)) throw new Error("arquivo no formato antigo do Excel (.xls). Abra a planilha e salve como .xlsx (Arquivo › Salvar como › Pasta de Trabalho do Excel) ou como CSV, e importe de novo");
-        if (/\.pdf$/i.test(nome) || (u8[0] === 0x25 && u8[1] === 0x50)) throw new Error("o CIB precisa estar em planilha (Excel .xlsx ou CSV), não em PDF");
-        const txt = () => { const b = new Uint8Array(buf); let s = new TextDecoder("utf-8").decode(b); if (s.includes("\uFFFD")) s = new TextDecoder("windows-1252").decode(b); return s; };
-        const rows = zip ? (/\.ods$/i.test(nome) && IMP.lerODS ? await IMP.lerODS(buf) : await IMP.lerXLSX(buf)) : D.csv ? D.csv(txt()) : txt().split(/\r?\n/).map(l => l.split(/[;\t]/));
-        const L = lerCIB(rows); if (!L.length) throw new Error("a planilha foi lida, mas nenhuma linha de bem foi encontrada abaixo do cabeçalho");
-        const ja = new Map(bens(s).map(a => [String(a.codigo), a])), base = Date.now().toString(36);
-        await gravarMuitos(L.map((o, i) => { const j = ja.get(String(o.codigo)); return [j ? j.id : `at${base}${i.toString(36)}`, {...(j || {}), ...o, alvoId:s.id, origem:"cib", arquivo:nome, importadoEm:nowISO()}]; }).map(([id, o]) => { delete o.id; return [id, o]; }));
-        await D.up(s, {ativos:{cibInfo:{arquivo:nome, em:nowISO(), por:Store.me?.email || "", linhas:L.length}}});
-        const qa = await autoAmostra(s.id); toast(`${L.length} bens importados do CIB${qa ? ` · amostra de ${cfg(s).cobertura}% selecionada: ${qa} bens` : ""}`); }
+      try{ toast("Lendo " + nome + "…"); const r = await importarCIB(s, fl, ""); toast(`${r.n} bens importados do CIB${r.qa ? ` · amostra de ${cfg(s).cobertura}% selecionada: ${r.qa} bens` : ""}`); }
       catch(e){ console.error(e); const m = /permission|insufficient/i.test(e.message || e.code || "") ? "sem permissão para gravar os bens nesta base. Saia e entre de novo; se continuar, peça a um sócio para conferir o seu usuário" : (e.message || "não foi possível ler"); S.atErr = `CIB (${nome}): ${m}.`; S.atErrSup = s.id; err(S.atErr); }
       finally{ try{ cib.value = ""; }catch(e){} } }; /* permite escolher o mesmo arquivo de novo */
+    const tb = $("#at-trazer", host); if (tb) tb.onclick = async () => { tb.disabled = true; tb.textContent = "Trazendo…"; S.atErr = "";
+      try{ const r = await trazerBase(s); toast(r.msg); if (r.falhas.length){ S.atErr = r.falhas.join(" "); S.atErrSup = s.id; } }catch(e){ console.error(e); S.atErr = "Base inicial: " + (e.message || "não foi possível trazer os documentos") + "."; S.atErrSup = s.id; } renderView(); };
+    $$("[data-dbt]", host).forEach(x => x.onchange = () => { (S.atDocTipo ||= {})[x.dataset.dbt] = x.value; renderView(); });
     const lp = $("#at-limpa", host); if (lp) lp.onclick = async () => { if (!confirm(`Apagar os ${bens(s).length} bens deste target?`)) return; await apagarMuitos(bens(s).map(a => a.id)); toast("Base apagada"); };
     const db = $("#at-db", host); if (db) db.onchange = () => D.up(s, {ativos:{dataBase:db.value, dataBaseCib:db.value}});
     const cf = $("#at-cf", host); if (cf) cf.onsubmit = async e => { e.preventDefault(); const v = id => $("#" + id, host).value.trim();
@@ -529,5 +587,5 @@ if (window.KT_DD) (() => {
     const iv = $("#iv-novo", host); if (iv) iv.onclick = () => registrar(s, "");
     const vr = $("#at-vr", host); if (vr) vr.onsubmit = async e => { e.preventDefault(); const o = {}; $$("[data-vrp]", host).forEach(i => { const g = i.dataset.vrp; o[g] = {pct:n(i.value) || 0, desp:n($(`[data-vrd="${CSS.escape(g)}"]`, host).value) || 0}; }); await D.up(s, {ativos:{vr:o}}); toast("Valores residuais salvos"); };
   };
-  window.KT_ATV = {dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
+  window.KT_ATV = {importarCIB, docsBase, trazerBase, daBase, tipoDocAtivo, dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
 })();

@@ -198,6 +198,7 @@ if (window.KT_DD) (() => {
     if (r.tipo === "nda" && window.KT_NDA?.registrar){ try{ const C = await KT_NDA.registrar(supById(s.id) || s, r.f, r.texto ? r.texto.split(/\n+/).map(x => x.trim()).filter(Boolean) : null, {semEvid:true}); feito.push("Jurídico: NDA registrado" + (C ? (C.conforme ? " (conforme o padrão)" : ` (${C.dif.length} cláusula(s) diferente(s) do padrão)`) : "")); }catch(e){} }
     if (r.tipo === "mandato" && window.KT_AUTO?.registrarMandato){ try{ await KT_AUTO.registrarMandato(supById(s.id) || s, r.f, false); feito.push("Jurídico: mandato registrado"); }catch(e){} }
     if ((r.tipo === "spa" || r.tipo === "mou") && window.KT_OPDOC && r.texto){ try{ await KT_OPDOC.registrar(supById(s.id) || s, r.tipo.toUpperCase(), "investidor", r.texto.split(/\n+/).map(x => x.trim()).filter(Boolean), r.f.name); feito.push("Jurídico: análise pró-vendedor (SPA e MOU)"); }catch(e){} }
+    if (window.KT_ATV?.daBase && !r.contas && !r.contasDRE){ try{ const m = await KT_ATV.daBase(supById(s.id) || s, r.f, r.tipo); if (m) feito.push(m); }catch(e){} }
     /* arquivo no dossiê (na releitura de um documento que já está lá, não duplica) */
     const rep = !o.semArquivo && window.ktDocDuplicado ? await ktDocDuplicado(s.id, r.f) : null;
     if (rep?.dup){ feito.push("documento já estava no dossiê: não foi guardado de novo"); o = {...o, semArquivo:true}; }

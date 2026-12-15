@@ -62,8 +62,8 @@ if (window.KT_DD && window.KT_ATV) (() => {
       if (a){ lig++; const {id, ...o} = a; up.push([id, {...o, [tipo === "laudo" ? "laudo" : "wb"]:dado}]); }
       else if (tipo === "laudo"){ semPar.push(x); up.push([`atl${Date.now().toString(36)}${i.toString(36)}`, {alvoId:s.id, origem:"laudo", codigo:x.cod || `LAUDO-${i + 1}`, descricao:x.desc || "Bem do laudo sem cadastro no CIB", grupo:"", custo:0, deprAcum:0, vlContabil:0, laudo:dado}]); } });
     await A.gravarMuitos(up);
-    const reg = {arquivo:info.arquivo, aba:info.aba || "", dataBase:info.dataBase || "", em:nowISO(), por:Store.me?.email || "", linhas:L.length, ligados:lig, semPar:semPar.length};
-    await D.up(s, {ativos:{[tipo === "laudo" ? "laudos" : "workbooks"]:{["x" + Date.now().toString(36)]:reg}, ...(tipo === "laudo" ? {dataBaseLaudo:info.dataBase} : {})}});
+    const reg = {arquivo:info.arquivo, aba:info.aba || "", dataBase:info.dataBase || "", em:nowISO(), por:Store.me?.email || "", linhas:L.length, ligados:lig, semPar:semPar.length, origem:info.origem || ""};
+    await D.up(s, {ativos:{[tipo === "laudo" ? "laudos" : "workbooks"]:{["x" + Date.now().toString(36)]:reg}, ...(tipo === "laudo" && info.dataBase ? {dataBaseLaudo:info.dataBase} : {})}});
     return reg;
   }
 
