@@ -1,5 +1,16 @@
 # Registro de versões
 
+## v3.59 — 2026-12-15 · Avaliação de ativos: CIB, laudo, confronto, amostra de 80% e inventário físico
+- Avaliação de ativos, aba Base de bens: tela em passos (CIB com data-base, laudo com data-base, confronto das duas bases, depreciação pela vida útil econômica do laudo e amostra do auditor). Cada importação mostra o que entrou (arquivo, número de bens e data); erro de leitura fica fixo na tela; perfil de leitura vê o aviso de que não pode importar.
+- Importação do CIB: aceita .xlsx, .xlsm, .ods, .csv e .txt; planilha com várias abas (mapa do imobilizado) usa a aba com mais bens; .xls antigo e PDF recebem mensagem clara.
+- Documentos da Base inicial: o sistema procura no dossiê do target o controle individual de bens, o mapa do imobilizado e o laudo e traz direto para a Avaliação de ativos ("Trazer da Base inicial"), com a marca "importação vinda da Base inicial". Planilhas com esses nomes enviadas pela importação de documentos já entram na Avaliação de ativos.
+- Amostra de 80% automática: depois de cada importação, o sistema seleciona os bens de maior valor até a cobertura mínima, pela base (CIB ou laudo patrimonial) de data-base mais próxima do balancete; dá para escolher a base à mão.
+- Confronto CIB × laudo bem a bem: valor contábil × laudo, vida útil remanescente, depreciação por ano, valor residual e mais ou menos-valia; a Nova depreciação usa a vida do laudo quando não há inspeção.
+- Demonstrativo resumo por grupo, em R$ mil: balancete, CIB, valor justo da amostra, mais ou menos-valia, tributos diferidos de 34% e valor líquido de impostos.
+- Relatório de confrontos em Excel e PDF, analítico (todos os bens) com o resumo; ao emitir, o sistema pergunta se os valores saem em R$ mil ou em reais.
+- Inventário físico: folha de contagem em PDF para imprimir, lista dos bens da amostra ainda não inspecionados com o botão "Registrar", contadores (amostra inspecionada, do físico para o sistema, registros sem as duas fotos) e leitura do código pela foto da plaqueta nos aparelhos que permitem.
+- Pesquisa de mercado: estudo automático preliminar (custo de aquisição corrigido pelo IPCA do Banco Central até a data-base, com o estado e a vida remanescente do inventário) e botões de pesquisa do bem em sites de mercado; as 3 cotações por bem continuam sendo lançadas pela equipe.
+
 ## v3.58 — 2026-12-14 · Balancetes analíticos como base, composição dos números, telas em R$ milhões e CBS de 10,5%
 - Base das análises: análises financeiras, valuation e diligência partem dos últimos 3 a 5 balancetes analíticos. Margem, depreciação e capital de giro do FCD passam a ser a mediana desses balancetes. Com menos de 3 balancetes analíticos, o sistema pede a inclusão dos 3 últimos.
 - Período que destoa: quando o período-base varia 4 vezes ou mais em relação aos balancetes (receita ou ativo total) ou não é balancete analítico, o valuation usa o balancete analítico mais próximo e avisa. Premissa fora da faixa possível (capital de giro ou depreciação sobre a receita) é trocada pela referência e fica sinalizada.
