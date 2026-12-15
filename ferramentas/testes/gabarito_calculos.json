@@ -1,0 +1,15 @@
+{
+ "ex-t-ipe": {
+  "periodoBase": "2025-12",
+  "receitaLiquida": 179000000,
+  "ebitda": 20600000,
+  "dividaLiquida": 33900000,
+  "wacc": 0.14011,
+  "evFcdModerado": 170054211,
+  "evFcdOtimista": 223958836,
+  "faixaMin": 126057651,
+  "faixaMax": 153552506,
+  "equity": 136154211,
+  "semReforma": 155116007
+ }
+}
