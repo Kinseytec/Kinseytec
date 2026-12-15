@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.60 — 2026-12-15 · Valuation explicado em linguagem simples
+- Valuation: novo quadro "Valuation explicado" no topo da tela, para quem não é técnico. Mostra quanto vale a empresa e quanto fica para os sócios depois das dívidas (em faixa), como o sistema chegou ao número em 4 passos, o grau de confiança (alta, média ou baixa) com os motivos e o que importar para melhorar, e um glossário.
+- Quando o cálculo dá valor negativo, o quadro mostra "em conferência" e avisa para não apresentar o número; quando faltam documentos, mostra o passo a passo do que importar.
+- Quadro "E se as premissas mudarem?": valor da empresa com a taxa de desconto e a margem um pouco acima e abaixo.
+- Inventário físico: local (GPS) e hora gravados em cada registro, quando o aparelho autoriza a localização.
+- Teste de regressão dos cálculos (ferramentas/testes): confere o valuation da empresa de exemplo antes de cada publicação. Nenhum cálculo mudou nesta versão.
+
 ## v3.59 — 2026-12-15 · Avaliação de ativos: CIB, laudo, confronto, amostra de 80% e inventário físico
 - Avaliação de ativos, aba Base de bens: tela em passos (CIB com data-base, laudo com data-base, confronto das duas bases, depreciação pela vida útil econômica do laudo e amostra do auditor). Cada importação mostra o que entrou (arquivo, número de bens e data); erro de leitura fica fixo na tela; perfil de leitura vê o aviso de que não pode importar.
 - Importação do CIB: aceita .xlsx, .xlsm, .ods, .csv e .txt; planilha com várias abas (mapa do imobilizado) usa a aba com mais bens; .xls antigo e PDF recebem mensagem clara.
