@@ -235,7 +235,7 @@ if (window.KT_DD) (() => {
   }
   /* demonstrativo resumo por grupo (R$ mil): balancete × CIB × valor justo da amostra × mais ou menos-valia líquida de impostos */
   function demonstrativo(s){
-    const C = cfg(s), db = String(C.dataBaseCib || C.dataBase || ""), P = (() => { try{ return D.periodos(s).slice().sort(); }catch(e){ return []; } })();
+    const C = cfg(s), db = String((fonteAmostra(s).f === "laudo" && C.dataBaseLaudo) || C.dataBaseCib || C.dataBase || ""), P = (() => { try{ return D.periodos(s).slice().sort(); }catch(e){ return []; } })();
     const per = P.filter(x => !db || String(x).slice(0, 7) <= db.slice(0, 7)).pop() || P[P.length - 1] || null, G = {}, g = nome => G[nome] ||= {g:nome, bal:null, cib:0, nCib:0, am:0, nAm:0, vj:0, mv:0, pend:0, cot3:0};
     if (per){ try{ D.C(s.dd.bal[per]).forEach(c => { if (c[3] !== "imobilizado" && c[3] !== "deprec") return; const nm = grupoRef(c[1]).nome, o = g(GRUPOS.some(r => r[1] === nm) ? nm : c[3] === "deprec" ? "Depreciação acumulada sem grupo no balancete" : "Outros"); o.bal = (o.bal || 0) + (c[3] === "deprec" ? -Math.abs(n(c[2]) || 0) : (n(c[2]) || 0)); }); }catch(e){} }
     bens(s).filter(a => a.origem !== "sobra" && a.origem !== "laudo").forEach(a => { const nm = grupoRef(a.grupo).nome, o = g(GRUPOS.some(r => r[1] === nm) ? nm : "Outros"); o.cib += n(a.vlContabil) || 0; o.nCib++;
@@ -255,7 +255,55 @@ if (window.KT_DD) (() => {
     return `<div style="border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px"><b style="font-size:14px">Demonstrativo resumo: balancete × CIB × valor justo × mais ou menos-valia</b>
       <p class="sub" style="margin:0;font-size:12px">Valores em R$ mil. Contábil do balancete${per ? ` de ${per}` : " (importe o balancete na Due Diligence)"}, líquido de depreciação. Valor justo e mais ou menos-valia dos bens da amostra já avaliados, sem extrapolar para o restante.</p>
       ${X.R.map(o => bloco(o)).join("")}${bloco(X.T, 1)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button type="button" class="btn sm" data-cfr="xlsx">Relatório de confrontos (Excel)</button><button type="button" class="btn sm" data-cfr="pdf">Relatório de confrontos (PDF)</button></div><p class="sub" style="margin:0;font-size:11.5px">Ao emitir, o sistema pergunta se os valores saem em R$ mil ou em reais.</p>
       ${X.T.nAm ? `<div style="font-size:12.5px;color:${X.T.cot3 < X.T.nAm || X.T.pend ? "var(--warn)" : "var(--ok)"}">Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? ` · ${X.T.pend} ainda sem valor justo` : ""}. As cotações são lançadas em "Avaliar", na aba Valor justo · PPA.</div>` : `<div style="font-size:12.5px;color:var(--warn)">Selecione a amostra e lance as cotações (mínimo 3 por bem) na aba Valor justo · PPA.</div>`}</div>`;
+  }
+  /* relatório de confrontos (Excel ou PDF): pergunta a unidade (R$ mil ou reais) a cada emissão */
+  function dadosConf(s, un){
+    const C = cfg(s), u = un === "reais" ? 1 : 1000, v = x => x == null ? null : un === "reais" ? Math.round(x * 100) / 100 : Math.round(x / 100) / 10, X = demonstrativo(s), CB = compararBens(s), FA = fonteAmostra(s), cob = cobertura(s);
+    let R = []; try{ R = window.KT_ATVL ? KT_ATVL.comparar(s).R : []; }catch(e){}
+    const per = X.per ? String(X.per).replace(/^(\d{4})-(\d{2}).*/, "$2/$1") : "sem balancete";
+    return {C, u, v, X, CB, FA, cob, R, per, rot:un === "reais" ? "R$ (reais)" : "R$ mil", nome:s.mandato?.codinome || s.nome || "",
+      sub:`Valores em ${un === "reais" ? "reais (R$)" : "R$ mil"} · balancete de ${per} · CIB em ${dBR(C.dataBaseCib || C.dataBase)} · laudo em ${dBR(C.dataBaseLaudo)} · emitido em ${new Date().toLocaleDateString("pt-BR")}`,
+      amostra:`Amostra: ${CB.length} bens, ${pc(cob.pct, 1)} do valor, pela base ${FA.f === "laudo" ? "laudo patrimonial" : "CIB"} (${FA.porque}).`};
+  }
+  const arqConf = (Q, ext) => `Kinsey_confronto_ativos_${String(Q.nome).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w]+/g, "_").slice(0, 30)}.${ext}`;
+  async function confXlsx(s, un){
+    const Q = dadosConf(s, un), {v, X, CB} = Q, H = x => ({v:x, s:"h"}), T = x => ({v:x, s:"t"}), B = x => ({v:x, s:"b"}), z = x => x == null ? "" : x;
+    const cab = t2 => [[T(`${t2} · ${Q.nome}`)], [Q.sub], []], lin = (o, f) => [f(o.g), f(z(v(o.bal))), f(v(o.cib)), f(z(v(o.dif))), f(o.nCib), f(o.nAm), f(v(o.am)), f(v(o.vj)), f(v(o.mv)), f(v(-o.ir)), f(v(o.liq))];
+    const abas = [
+      {nome:"Resumo por grupo", larguras:[40, 16, 16, 16, 8, 10, 18, 16, 18, 16, 18], linhas:[...cab("Confronto balancete × CIB × valor justo × mais ou menos-valia"),
+        [H("Grupo"), H("Balancete"), H("CIB"), H("CIB − balancete"), H("Bens"), H("Na amostra"), H("Contábil da amostra avaliada"), H("Valor justo"), H("Mais ou menos-valia"), H(`Tributos diferidos (${Math.round(X.al * 100)}%)`), H("Líquida de impostos")],
+        ...X.R.map(o => lin(o, x => x)), lin(X.T, B), [], [Q.amostra], [`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}.`], ["Valor justo e mais ou menos-valia apenas dos bens da amostra já avaliados, sem extrapolar para o restante."]]},
+      {nome:"CIB x laudo", larguras:[14, 40, 22, 16, 16, 16, 12, 12, 16, 16, 16, 14, 22], linhas:[...cab("Comparativo CIB × laudo, bem a bem da amostra"),
+        [H("Código"), H("Descrição"), H("Grupo"), H("Contábil (CIB)"), H("Valor do laudo"), H("Mais ou menos-valia"), H("Vida rem. contábil (anos)"), H("Vida rem. laudo (anos)"), H("Depreciação anual contábil"), H("Depreciação anual pelo laudo"), H("Valor residual (laudo)"), H("Estado (laudo)"), H("Observação")],
+        ...CB.map(x => [x.a.codigo, x.a.descricao, grupoRef(x.a.grupo).nome, v(x.cont), z(v(x.vj)), z(v(x.mv)), x.remC == null ? "" : +x.remC.toFixed(1), z(x.vr), z(v(x.dC)), z(v(x.dL)), z(v(x.res)), String(x.estado || ""), x.semCib ? "Sem cadastro no CIB" : x.l ? "" : "Sem laudo"])]},
+      {nome:"Distorções", larguras:[10, 18, 16, 40, 90], linhas:[...cab("Distorções entre laudo, CIB e contabilidade"), [H("Nível"), H("Tema"), H("Código"), H("Bem"), H("Distorção")],
+        ...Q.R.map(x => [x.nivel === "alto" ? "Alto" : "Médio", x.tema || "", x.cod || "", x.desc || "", x.txt || ""]), ...(Q.R.length ? [] : [["Nenhuma distorção apontada."]]), [], ["Os valores citados no texto das distorções estão em R$ milhões, como na tela."]]}];
+    await rptSave(KT_XLSX.gerar(abas), arqConf(Q, "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  }
+  async function confPdf(s, un){
+    const Q = dadosConf(s, un), {v, X, CB} = Q, R = window.KT_REL, P = KTPdf(), f = x => x == null ? "—" : Number(x).toLocaleString("pt-BR", {maximumFractionDigits:un === "reais" ? 0 : 1}), m = x => f(v(x)), an = x => x == null ? "—" : (Math.round(x * 10) / 10).toLocaleString("pt-BR");
+    R.capa(P, "Avaliação de ativos · relatório de confrontos", Q.nome, [["Unidade", Q.rot], ["Balancete", Q.per], ["Data-base do CIB", dBR(Q.C.dataBaseCib || Q.C.dataBase)], ["Data-base do laudo", dBR(Q.C.dataBaseLaudo)], ["Emitido em", new Date().toLocaleDateString("pt-BR")]]);
+    P.semTermos = true; R.sec(P, 1, `Resumo por grupo, em ${un === "reais" ? "reais" : "R$ mil"}`);
+    P.para(`${Q.amostra} Valor justo e mais ou menos-valia apenas dos bens da amostra já avaliados; tributos diferidos de ${Math.round(X.al * 100)}% (IRPJ e CSLL). Colunas: Diferença é o CIB menos o balancete; Amostra é o contábil dos bens da amostra já avaliados; Mais-valia negativa é menos-valia; Líquida é a mais-valia depois dos tributos diferidos.`, {size:8.5});
+    P.table([{t:"Grupo", w:.2}, {t:"Balancete", w:.11}, {t:"CIB", w:.11}, {t:"Diferença", w:.11}, {t:"Amostra", w:.11}, {t:"Valor justo", w:.12}, {t:"Mais-valia", w:.12}, {t:"Líquida", w:.12}], [...X.R, X.T].map(o => [o.g, m(o.bal), m(o.cib), m(o.dif), m(o.am), m(o.vj), m(o.mv), m(o.liq)]));
+    P.para(`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}.`, {size:8.5});
+    R.sec(P, 2, `CIB × laudo, bem a bem da amostra, em ${un === "reais" ? "reais" : "R$ mil"} (vida em anos)`);
+    if (CB.length) P.table([{t:"Bem", w:.26}, {t:"Contábil", w:.1}, {t:"Laudo", w:.1}, {t:"Mais-valia", w:.11}, {t:"Vida CIB", w:.09}, {t:"Vida laudo", w:.09}, {t:"Depr. CIB", w:.09}, {t:"Depr. laudo", w:.08}, {t:"Residual", w:.08}], CB.slice(0, 400).map(x => [`${x.a.codigo} · ${x.a.descricao}${x.semCib ? " (sem cadastro no CIB)" : x.l ? "" : " (sem laudo)"}`, m(x.cont), m(x.vj), m(x.mv), an(x.remC), an(x.vr), m(x.dC), m(x.dL), m(x.res)]));
+    else P.para("Amostra ainda não selecionada.", {size:9});
+    if (CB.length) P.para("Vida é a vida útil remanescente em anos; Depr. é a depreciação por ano; Residual é o valor residual de venda do laudo.", {size:8});
+    R.sec(P, 3, "Distorções entre laudo, CIB e contabilidade");
+    if (Q.R.length){ P.table([{t:"Nível", w:.08}, {t:"Bem ou tema", w:.3}, {t:"Distorção", w:.62}], Q.R.slice(0, 300).map(x => [x.nivel === "alto" ? "Alto" : "Médio", [x.cod, x.desc].filter(Boolean).join(" · ") || x.tema || "", x.txt || ""])); P.para("Os valores citados no texto das distorções estão em R$ milhões, como na tela.", {size:8}); }
+    else P.para("Nenhuma distorção apontada.", {size:9});
+    P.semTermos = false; P.para("Confronto automático das bases importadas: não substitui a inspeção física nem o laudo de avaliação. Confidencial.", {size:8});
+    await rptSave(P.out("Relatório de confrontos", "Kinsey Capital · Avaliação de ativos · confronto · confidencial"), arqConf(Q, "pdf"), "application/pdf");
+  }
+  function emitirConf(s, tipo){
+    const close = sheet(`<h3 style="margin:0 0 6px">Relatório de confrontos (${tipo === "pdf" ? "PDF" : "Excel"})</h3><p class="sub" style="margin:0 0 10px">Em qual unidade você quer os valores do relatório?</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn primary" data-cfu="mil">Em R$ mil</button><button type="button" class="btn" data-cfu="reais">Em reais (R$)</button></div>`);
+    $$("[data-cfu]").forEach(b => b.onclick = async () => { const un = b.dataset.cfu; $$("[data-cfu]").forEach(x => x.disabled = true); b.textContent = "Gerando…";
+      try{ await (tipo === "pdf" ? confPdf : confXlsx)(supById(s.id) || s, un); toast(`Relatório emitido em ${un === "reais" ? "reais" : "R$ mil"}`); }catch(e){ console.error(e); toast("Não foi possível gerar o relatório."); } close(); });
   }
   function vBase(s){
     const L = bens(s), C = cfg(s), I = inventario(s), ed = D.ed() ? "" : "disabled", pode = D.ed();
@@ -428,6 +476,7 @@ if (window.KT_DD) (() => {
     const ext = (window.KT_ATV_ABAS || []).find(x => x[0] === S.atTab);
     const corpo = !s ? `<div class="empty">Cadastre o target (ou o cliente do trabalho avulso) na Base inicial.</div>` : ext ? ext[2].html(s) : S.atTab === "vj" ? vVJ(s) : S.atTab === "inv" ? vInv(s) : S.atTab === "depr" ? vDepr(s) : vBase(s);
     host.innerHTML = h + tabs + `<div class="dd-split" style="margin-top:14px">${sd.html}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${corpo}</div></div>`;
+    $$("[data-cfr]", host).forEach(b => b.onclick = () => s && emitirConf(s, b.dataset.cfr));
     sd.bind(host); $$("[data-at]", host).forEach(b => b.onclick = () => { S.atTab = b.dataset.at; renderView(); }); if (!s) return;
     if (ext){ ext[2].bind?.(host, s); return; }
     const err = m => { const e = $("#at-err", host); if (e){ e.textContent = m; e.hidden = false; } else toast(m); };
@@ -480,5 +529,5 @@ if (window.KT_DD) (() => {
     const iv = $("#iv-novo", host); if (iv) iv.onclick = () => registrar(s, "");
     const vr = $("#at-vr", host); if (vr) vr.onsubmit = async e => { e.preventDefault(); const o = {}; $$("[data-vrp]", host).forEach(i => { const g = i.dataset.vrp; o[g] = {pct:n(i.value) || 0, desp:n($(`[data-vrd="${CSS.escape(g)}"]`, host).value) || 0}; }); await D.up(s, {ativos:{vr:o}}); toast("Valores residuais salvos"); };
   };
-  window.KT_ATV = {fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
+  window.KT_ATV = {dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
 })();
