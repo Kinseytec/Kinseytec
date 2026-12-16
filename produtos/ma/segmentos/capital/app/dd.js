@@ -99,6 +99,37 @@ if (typeof MA_MODELOS !== "undefined") (() => {
     const n = parseFloat(s); if (!isFinite(n)) return null;
     return {v: neg ? -n : n, dc};
   }
+  /* contas sintéticas (somam as de baixo): pelo tipo S/A, pelo código hierárquico e pela soma dos valores, nível a nível.
+     L = [{rot, v:[um valor por período], cod, tipo, ind, sub, tot}] na ordem do documento. Devolve quem é sintética, até onde vai cada uma
+     e a conferência: soma das analíticas de baixo × valor escrito na sintética */
+  function sinteticas(L){
+    const n = L.length, sb = L.map(l => !!l.sub), fim = L.map((_, i) => i), como = L.map(l => l.sub ? "nome" : ""), P = Math.max(0, ...L.map(l => l.v.length));
+    const RED = /^\(\s*[-−]\s*\)|deduc|devoluc|abatiment|cancelad|deprecia|amortiza|exaust|perdas? estimad|pdd\b|impostos? (s\/|s\.|sobre|incidentes)|\bicms\b|\bpis\b|\bcofins\b|\biss\b|\bissqn\b|\bipi\b/;
+    const red = L.map(l => RED.test(norm(l.rot)));
+    L.forEach((l, i) => { if (/^(s|sint|t$|tit)/i.test(String(l.tipo || "").trim())){ sb[i] = true; como[i] = "tipo"; } });
+    const cods = L.map(l => String(l.cod || "").trim()); let porCod = 0;
+    if (cods.filter(Boolean).length >= n * .5) L.forEach((l, i) => { const c = cods[i]; if (!c) return; let ult = i;
+      for (let k = i + 1; k < n; k++){ const d = cods[k]; if (!d){ continue; } if (d !== c && d.length > c.length && d.startsWith(c) && (/[.\-]/.test(c) ? /[.\-]/.test(d[c.length]) : true)) ult = k; else break; }
+      if (ult > i){ sb[i] = true; fim[i] = ult; como[i] = "codigo"; porCod++; } });
+    const cent = L.some(l => l.v.some(x => x && Math.abs(x - Math.round(x)) > .004));
+    const tol = x => cent ? Math.max(.05, Math.abs(x) * 2e-6) : Math.max(1, Math.abs(x) * .0005);
+    const caps = t => /[A-Za-zÀ-ú]{3}/.test(t) && t === t.toUpperCase();
+    const evid = (a, b) => (caps(a.rot) && !caps(b.rot)) || (a.ind != null && b.ind != null && b.ind > a.ind) || norm(a.rot) === norm(b.rot);
+    if (!porCod) for (let i = n - 2; i >= 0; i--){ const l = L[i]; if (!l.v.some(Boolean) || l.tot) continue;
+      const s = new Array(P).fill(0), s2 = new Array(P).fill(0);
+      for (let k = i + 1, c = 0; k < n && c < 400; c++){ if (L[k].tot) break;
+        for (let j = 0; j < P; j++){ const x = L[k].v[j] || 0; s[j] += x; s2[j] += red[k] && !red[i] ? -Math.abs(x) : x; }
+        const kf = fim[k], ok = a => l.v.every((x, j) => Math.abs((x || 0) - a[j]) <= tol(x || 0));
+        if ((ok(s) && (c >= 1 || sb[k] || evid(l, L[k]))) || (c >= 1 && ok(s2))){ sb[i] = true; fim[i] = kf; como[i] = como[i] || "soma"; break; }
+        k = kf + 1; } }
+    /* conferência: analíticas de baixo × valor da sintética */
+    const conf = {sint:sb.filter(Boolean).length, ok:0, dif:[]};
+    L.forEach((l, i) => { if (!sb[i] || fim[i] === i) return; const a = new Array(P).fill(0), b = new Array(P).fill(0);
+      for (let k = i + 1; k <= fim[i]; k++){ if (sb[k]) continue; for (let j = 0; j < P; j++){ const x = L[k].v[j] || 0; a[j] += x; b[j] += red[k] && !red[i] ? -Math.abs(x) : x; } }
+      const t = x => Math.max(tol(x) * 4, Math.abs(x) * .001), okA = l.v.every((x, j) => Math.abs((x || 0) - a[j]) <= t(x || 0)), okB = l.v.every((x, j) => Math.abs((x || 0) - b[j]) <= t(x || 0)), okC = l.v.every((x, j) => Math.abs(Math.abs(x || 0) - Math.abs(a[j])) <= t(x || 0));
+      if (okA || okB || okC) conf.ok++; else { const j = l.v.reduce((m, x, q) => Math.abs((x || 0) - a[q]) > Math.abs((l.v[m] || 0) - a[m]) ? q : m, 0); conf.dif.push({rot:l.rot, per:j, sint:l.v[j] || 0, soma:a[j]}); } });
+    return {sub:sb, fim, como, conf};
+  }
   function lerTabela(rows){
     rows = rows.map(r => (r || []).map(c => String(c ?? "").trim())).filter(r => r.some(Boolean));
     const isCod = c => /^\d[\d.\-\/]*$/.test(c) && c.replace(/\D/g, "").length >= 1;
@@ -115,6 +146,10 @@ if (typeof MA_MODELOS !== "undefined") (() => {
         if (/^credito|creditos/.test(h)) ci.cred = i;
         if (/^d\/?c$|^natureza$|^dc$/.test(h)) ci.dc = i; });
       if (ci.saldo < 0){ const ss = H.map((h, i) => /saldo/.test(h) && i !== ci.ini ? i : -1).filter(i => i > -1); if (ss.length) ci.saldo = ss[ss.length - 1]; }
+      { const cand = H.map((h, i) => /^(conta|codigo|cod\.?|classifica|reduzid|estrutur|mascara)/.test(h) && !/descri|nome/.test(h) ? i : -1).filter(i => i > -1), am = rows.slice(hi + 1, hi + 200);
+        const hier = i => am.filter(r => /^\d+([.\-]\d+)+$/.test(r[i] || "")).length, m = cand.slice().sort((a, b) => hier(b) - hier(a))[0];
+        if (m != null && hier(m) > hier(ci.cod) && hier(m) >= 3) ci.cod = m;
+        H.forEach((h, i) => { if (ci.tipo == null && /^(tipo|s\/?a|a\/?s|grau|nivel)$/.test(h) && am.filter(r => /^(s|a|t|sint[eé]tica|anal[ií]tica)$/i.test(r[i] || "")).length >= am.length * .6) ci.tipo = i; }); }
       if (ci.cod < 0) ci.cod = rows[hi + 1]?.findIndex(isCod) ?? 0;
     } else {
       const amostra = rows.slice(0, 30).filter(r => r.some(isCod));
@@ -131,12 +166,15 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       if (n && !n.dc && ci.dc > -1 && /^[DC]$/i.test(r[ci.dc] || "")) n.dc = r[ci.dc].toUpperCase();
       if (n && !n.dc && ci.saldo > -1 && /^[DC]$/i.test(r[ci.saldo + 1] || "")) n.dc = r[ci.saldo + 1].toUpperCase();
       if (!n && ci.deb > -1 && ci.cred > -1){ const a = numero(r[ci.ini])?.v || 0, d = numero(r[ci.deb])?.v || 0, c = numero(r[ci.cred])?.v || 0; n = {v: a + d - c, dc: "S"}; }
-      if (!n) return; if (escala !== 1) n = {...n, v:n.v * escala}; out.push({cod, desc, n});
+      if (!n) return; if (escala !== 1) n = {...n, v:n.v * escala}; out.push({cod, desc, n, tipo:ci.tipo != null ? r[ci.tipo] || "" : ""});
     });
     if (!out.length) throw new Error("Não encontrei contas com código e saldo. Confira se a planilha tem as colunas conta, descrição e saldo final.");
     /* só contas analíticas (sem as sintéticas, que somam as de baixo) */
     const cods = out.map(o => o.cod);
-    const folhas = out.filter(o => !cods.some(c => c !== o.cod && c.length > o.cod.length && c.startsWith(o.cod) && (/[.\-]/.test(o.cod) ? /[.\-]/.test(c[o.cod.length]) : true)));
+    let folhas = out.filter(o => !cods.some(c => c !== o.cod && c.length > o.cod.length && c.startsWith(o.cod) && (/[.\-]/.test(o.cod) ? /[.\-]/.test(c[o.cod.length]) : true)));
+    /* sem hierarquia no código (código reduzido, sequencial): sintéticas pelo tipo S/A ou pela soma das contas de baixo */
+    if (folhas.length === out.length && out.length >= 8){ const sg = o => o.n.dc === "C" ? -Math.abs(o.n.v) : o.n.dc === "D" ? Math.abs(o.n.v) : o.n.v;
+      const S = sinteticas(out.map(o => ({rot:o.desc, v:[sg(o)], tipo:o.tipo}))); folhas = out.filter((o, i) => !S.sub[i]); }
     const temSinal = folhas.some(o => o.n.v < 0) || folhas.some(o => o.n.dc);
     return folhas.map(o => {
       const g = classifica(o.cod, o.desc); let v = o.n.v;
@@ -695,5 +733,5 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       if (Object.keys(p).length) Store.update("suppliers", id, p); });
     window.SEED.filter(([c, id]) => c === "suppliers" && /^kc-/.test(id) && !Store.local?.suppliers?.[id]).forEach(([, id, o]) => Store.set("suppliers", id, o));
     window.SEED.filter(([c, id]) => c === "config" && ["comparaveis","transacoes"].includes(id)).forEach(([, id, o]) => { if (!Store.local?.config?.[id]) Store.set("config", id, o); }); }, 1500);
-  window.KT_DD = {lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
+  window.KT_DD = {sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
 })();

@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.61 — 2026-12-16 · Balancetes: contas sintéticas fora da soma e conferência com as analíticas
+- Leitura de balancetes e demonstrações: contas sintéticas em vários níveis (sintética dentro de sintética) não entram mais na soma. O sistema reconhece a sintética pela coluna de tipo (S/A), pela classificação hierárquica (prefere a classificação ao código reduzido) e, quando o arquivo não traz nenhuma das duas, pela soma das contas de baixo, nível a nível.
+- Conferência analíticas × sintéticas: em cada sintética o sistema soma as analíticas abaixo dela e compara com o valor escrito no arquivo. O resultado da leitura mostra quantas conferiram; as que não batem viram alerta de leitura. A receita bruta calculada também passa a ser conferida com a receita bruta escrita na planilha.
+- Documentos já importados: são relidos automaticamente na próxima análise da empresa, para corrigir os períodos gravados com soma em dobro.
+- Roteiro de documentos: lista do que importar e o que cada documento libera, na análise automática e no Valuation explicado.
+- Avaliação de ativos: correção na importação do CIB em arquivos de texto com acentuação fora do padrão.
+
 ## v3.60 — 2026-12-15 · Valuation explicado em linguagem simples
 - Valuation: novo quadro "Valuation explicado" no topo da tela, para quem não é técnico. Mostra quanto vale a empresa e quanto fica para os sócios depois das dívidas (em faixa), como o sistema chegou ao número em 4 passos, o grau de confiança (alta, média ou baixa) com os motivos e o que importar para melhorar, e um glossário.
 - Quando o cálculo dá valor negativo, o quadro mostra "em conferência" e avisa para não apresentar o número; quando faltam documentos, mostra o passo a passo do que importar.
