@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.99 — 2026-12-16 · Reforma Tributária: Resolução do Senado nº 61/2026 publicada
+- A Resolução do Senado Federal nº 61, de 10/12/2026, publicada no DOU de 11/12/2026, confirma a CBS de referência de 10,5% para 2027 (o TCU havia calculado 11,3%). As simulações não mudam: o sistema já usava 10,5%.
+- Base normativa: a resolução passa a "conferido", com número, data e link da publicação; inclui o redutor de 39,7% da CBS nas compras públicas em 2027. Cronologia com a publicação de 11/12/2026.
+- Situação das alíquotas (tela e PDF) cita a resolução; resposta da Kim "Qual será a alíquota?" atualizada.
+- Novo aviso em destaque (amarelo) na faixa e no portal de Notícias.
+
 ## v3.98 — 2026-12-10 · Reforma Tributária: responsáveis da Kinsey
 - Responsáveis pela reforma tributária passam a ser Newton K. A. Oliveira, Juçara Haveroth e Viviane Procópio: assinatura das cartas e relatórios, encaminhamento técnico, resposta da Kim ("Quem é o responsável técnico?"), equipe designada e assinaturas da proposta comercial.
 
