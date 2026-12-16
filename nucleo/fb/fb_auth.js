@@ -7,7 +7,8 @@ const KT_AUTH = (() => {
   if (!hasFb) return null;
   const auth = firebase.auth(), db = firebase.firestore();
   /* conexão com o banco: detecção automática; em redes que bloqueiam o canal padrão (proxy, antivírus), usa long polling */
-  let forceLP = false; try{ forceLP = localStorage.getItem("kt-lp") === "1"; }catch(e){}
+  /* o modo alternativo vale por 12 horas: depois o aparelho volta à detecção automática (mais rápida em rede normal, como 4G/5G) */
+  let forceLP = false; try{ forceLP = Date.now() - (+localStorage.getItem("kt-lp") || 0) < 12 * 3600e3; }catch(e){}
   try{ db.settings(forceLP ? {ignoreUndefinedProperties:true, experimentalForceLongPolling:true}
                            : {ignoreUndefinedProperties:true, experimentalAutoDetectLongPolling:true, experimentalLongPollingOptions:{timeoutSeconds:25}}); }catch(e){}
   const TIMEOUT = "kt-timeout";
@@ -112,7 +113,7 @@ const KT_AUTH = (() => {
     }
     try{ const r = await fetchRole(u); roleCache.set(u.uid, r); return r; }
     catch(e){
-      if (e.message === TIMEOUT && !forceLP){ try{ localStorage.setItem("kt-lp", "1"); }catch(x){} location.reload(); return new Promise(() => {}); }
+      if (e.message === TIMEOUT && !forceLP){ try{ localStorage.setItem("kt-lp", String(Date.now())); }catch(x){} location.reload(); return new Promise(() => {}); }
       return {role:null, email, offline:true};
     }
   }

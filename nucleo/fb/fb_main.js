@@ -104,13 +104,16 @@ const KT_FB = !KT_AUTH ? null : {
     };
     setMode("live");
     /* se os dados não chegarem (rede bloqueando o canal padrão), tenta o modo alternativo de conexão uma vez e avisa */
-    { const origListen = Store.listen.bind(Store); let got = false;
-      Store.listen = (col, cb) => origListen(col, a => { got = true; cb(a); });
-      setTimeout(() => { if (got) return; let lp = false; try{ lp = localStorage.getItem("kt-lp") === "1"; }catch(e){}
-        if (!lp){ try{ localStorage.setItem("kt-lp", "1"); }catch(e){} location.reload(); return; }
-        const m = document.createElement("div"); m.className = "banner"; m.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:60;max-width:560px";
-        m.innerHTML = "Os dados ainda não carregaram. Verifique a internet ou peça à equipe de TI para liberar <b>firestore.googleapis.com</b> na rede. <button type='button' class='btn sm' onclick='location.reload()'>Tentar de novo</button>";
-        document.body.appendChild(m); }, 12000); }
+    { const origListen = Store.listen.bind(Store); let got = false, aviso = null;
+      const some = () => { if (aviso){ aviso.remove(); aviso = null; } };
+      Store.listen = (col, cb) => origListen(col, a => { got = true; some(); cb(a); });
+      const mostra = html => { some(); if (got) return; aviso = document.createElement("div"); aviso.className = "banner"; aviso.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:60;max-width:560px;width:calc(100% - 32px)";
+        aviso.innerHTML = html; document.body.appendChild(aviso); };
+      /* base grande em rede lenta demora: primeiro só avisa que está carregando (o aviso some sozinho quando os dados chegam) */
+      setTimeout(() => { if (!got) mostra("Carregando os dados da base… em rede lenta pode levar até um minuto."); }, 12000);
+      setTimeout(() => { if (got) return; let lp = false; try{ lp = Date.now() - (+localStorage.getItem("kt-lp") || 0) < 12 * 3600e3; }catch(e){}
+        if (!lp && navigator.onLine !== false){ try{ localStorage.setItem("kt-lp", String(Date.now())); }catch(e){} location.reload(); return; }
+        mostra(navigator.onLine === false ? "Sem internet neste aparelho. Os dados carregam sozinhos quando a conexão voltar." : "Os dados ainda não carregaram. Verifique a internet ou peça à equipe de TI para liberar <b>firestore.googleapis.com</b> na rede. <button type='button' class='btn sm' onclick='location.reload()'>Tentar de novo</button>"); }, 40000); }
     const chip = $("#modechip"); if (chip){ chip.textContent = r.email; chip.title = KT_ROLES[r.role] || r.role; }
     const bar = document.querySelector(".topbar .sp");
     if (bar){
