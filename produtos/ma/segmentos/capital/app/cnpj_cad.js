@@ -118,6 +118,7 @@ if (window.KT_DD) (() => {
       if (Object.keys(bal).length || Object.keys(dem).length) o.dd = {...(o.dd || {}), ...(Object.keys(bal).length ? {bal} : {}), ...(Object.keys(dem).length ? {demos:dem} : {})};
       if (dg(k.doc).length === 14) o.doc = k.doc; if (k.nivel) o.nivel = k.nivel;
       o.mapa = {...(o.mapa || {}), aliases:[...new Set([...(o.mapa?.aliases || []), x.nome].filter(n => n && n !== o.nome))]};
+      if (dg(x.doc).length === 14 && dg(x.doc) !== dg(o.doc)) o.outrosCnpj = [...new Set([...(o.outrosCnpj || []), x.doc])];
       reg.juntou.push({nome:x.nome || "", id:d, nivel:x.nivel || "", cnpj:x.doc || ""}); }
     o.unificadoEm = nowISO(); livre++;
     try{ await Store.set("suppliers", keep, o);
@@ -166,7 +167,28 @@ if (window.KT_DD) (() => {
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Base inicial</div><h2>Unificar duplicados</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
       <div class="sheet-b" style="display:flex;flex-direction:column;gap:10px">${G.length ? `<p class="sub" style="margin:0">Mesma empresa cadastrada mais de uma vez (mesmo CNPJ, ou um registro com CNPJ e outro importado só com o nome). Ao unificar, fica o primeiro; dados, investidores, documentos importados, balancetes e ligações dos outros passam para ele, e a unificação fica registrada. Quando os dois têm balancete da mesma data, vale o do registro que fica.</p>
         ${G.map((g, i) => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-dup="${i}" checked style="margin-top:4px"><div style="font-size:13px">${g.map((x, j) => `<div>${j ? "↳ " : `${g.motivo === "cnpj" ? '<span class="pill r-pend" style="font-size:10px;padding:1px 7px">mesmo CNPJ</span> ' : ""}<b>Fica:</b> `}${esc(x.nome)} <span class="sub" style="font-size:11.5px">${x.nivel} · ${semCnpj(x) ? "sem CNPJ" : esc(x.doc)} · ${nDocs(x.id)} documento(s) · ${nBal(x)} balancete(s)</span></div>`).join("")}</div></label>`).join("")}
-        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn primary" id="dup-ok">Unificar selecionados</button></div>` : `<div class="empty">Nenhum duplicado encontrado.</div>`}</div>`);
+        <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn primary" id="dup-ok">Unificar selecionados</button></div>` : `<div class="empty">Nenhum duplicado encontrado automaticamente.</div>`}
+        <details class="card" id="dup-man" ${G.length ? "" : "open"}><summary style="cursor:pointer;font-weight:600">Unificar duas empresas que eu escolher</summary>
+          <p class="sub" style="margin:8px 0">Para a mesma empresa cadastrada duas vezes que o sistema não juntou sozinho (nomes diferentes ou CNPJ de matriz e filial). Fica o cadastro mais completo; os documentos, balancetes e dados do outro passam para ele e o cadastro repetido é excluído.</p>
+          <div class="fld full"><label>Procurar pelo nome ou CNPJ</label><input id="dup-q" placeholder="Ex.: nome da empresa" autocomplete="off"></div>
+          <div id="dup-res" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
+          <div id="dup-msg" class="sub" style="margin-top:8px"></div>
+          <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="btn primary" id="dup-mok" disabled>Unificar as duas marcadas</button></div></details></div>`);
+    { const q = $("#dup-q"), box = $("#dup-res"), msg = $("#dup-msg"), bt = $("#dup-mok"), marc = new Set();
+      const peso = x => nBal(x) * 1e7 + nDocs(x.id) * 1e5 + JSON.stringify(x).length;
+      const pinta = () => { const t = nrm(q.value).trim(), d = dg(q.value);
+        const L = t.length < 2 ? [] : S.suppliers.filter(x => marc.has(x.id) || nomesDe(x).some(n => nrm(n).includes(t)) || (d.length >= 4 && dg(x.doc).includes(d))).slice(0, 20);
+        box.innerHTML = L.map(x => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:8px 10px"><input type="checkbox" data-dm="${x.id}" ${marc.has(x.id) ? "checked" : ""} style="margin-top:4px"><div style="font-size:13px"><b>${esc(x.nome || "")}</b><div class="sub" style="font-size:11.5px">${x.nivel || ""} · ${semCnpj(x) ? "sem CNPJ" : esc(x.doc)} · ${nDocs(x.id)} documento(s) · ${nBal(x)} balancete(s)</div></div></label>`).join("") || (t.length >= 2 ? `<div class="sub">Nenhuma empresa encontrada.</div>` : "");
+        $$("[data-dm]", box).forEach(c => c.onchange = () => { if (c.checked) marc.add(c.dataset.dm); else marc.delete(c.dataset.dm); estado(); }); };
+      const par = () => [...marc].map(supById).filter(Boolean).sort((a, b) => peso(b) - peso(a));
+      const estado = () => { const P = par(); bt.disabled = P.length !== 2;
+        if (P.length !== 2){ msg.textContent = P.length > 2 ? "Marque só duas empresas por vez." : P.length === 1 ? "Marque a segunda empresa." : ""; return; }
+        const dif = dg(P[0].doc).length === 14 && dg(P[1].doc).length === 14 && dg(P[0].doc) !== dg(P[1].doc);
+        msg.innerHTML = `<b>Fica:</b> ${esc(P[0].nome)} (mais completo). <b>Sai:</b> ${esc(P[1].nome)}, depois de passar ${nDocs(P[1].id)} documento(s) e ${nBal(P[1])} balancete(s).${dif ? ` <span style="color:#FFB74D">Atenção: os CNPJs são diferentes (${esc(P[0].doc)} e ${esc(P[1].doc)}). Confirme que é a mesma empresa; o CNPJ do cadastro que sai fica anotado.</span>` : ""}`; };
+      if (q){ q.oninput = pinta;
+        bt.onclick = async () => { const P = par(); if (P.length !== 2) return; bt.disabled = true; bt.textContent = "Unificando…";
+          try{ const r = await unir(P[0].id, [P[1].id]); close(); toast(`Unificado em ${P[0].nome}: ${r.documentos} documento(s) e ${r.balancetes} balancete(s) passaram para o cadastro que fica`); renderAll(); }
+          catch(e){ console.warn(e); bt.disabled = false; bt.textContent = "Unificar as duas marcadas"; msg.textContent = "Não foi possível unificar agora. Nada foi apagado: tente de novo."; } }; } }
     const ok = $("#dup-ok"); if (ok) ok.onclick = async () => { ok.disabled = true; ok.textContent = "Unificando…"; let n = 0, falhou = 0;
       for (const c of $$("[data-dup]")) if (c.checked){ const g = G[+c.dataset.dup]; try{ await unir(g[0].id, g.slice(1).map(x => x.id)); n++; }catch(e){ console.warn(e); falhou++; } }
       close(); toast(`${n} empresa(s) unificada(s)${falhou ? ` · ${falhou} não unificada(s): nada foi apagado, tente de novo` : ""}`); renderAll(); };

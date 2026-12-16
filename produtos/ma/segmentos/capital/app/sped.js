@@ -40,9 +40,15 @@
     per.sort((a, b) => a.fim.localeCompare(b.fim)).forEach(p => {
       const fecha = !!res[p.fim], ult = fechamentos.filter(d => d < p.fim).pop(); const iniAcum = ult ? new Date(new Date(ult + "T12:00").getTime() + 864e5).toISOString().slice(0, 10) : (ini && ini.slice(0, 4) === p.fim.slice(0, 4) ? ini : `${p.fim.slice(0, 4)}-01-01`);
       const contas = [];
-      Object.entries(P).forEach(([cod, a]) => { if (a.ind !== "A" || !["01", "02", "03", "04"].includes(a.nat)) return;
-        const v = a.nat === "04" ? (fecha ? (res[p.fim][cod] ?? p.s[cod] ?? 0) : (p.s[cod] ?? 0)) : (p.s[cod] ?? 0); if (!v) return;
-        const L = linhaConta(D, cod, a.cta, anc(cod), a.nat, v); if (L) contas.push(L); });
+      /* só analíticas de verdade: conta que é "mãe" de outra com saldo no período sai da soma, mesmo marcada como analítica no arquivo;
+         sem hierarquia no plano, as sintéticas saem pela soma das contas de baixo (conferência analíticas × sintéticas) */
+      const val = (cod, a) => a.nat === "04" ? (fecha ? (res[p.fim][cod] ?? p.s[cod] ?? 0) : (p.s[cod] ?? 0)) : (p.s[cod] ?? 0);
+      const cand = Object.entries(P).filter(([cod, a]) => a.ind === "A" && ["01", "02", "03", "04"].includes(a.nat) && val(cod, a));
+      const comSaldo = new Set(cand.map(([cod]) => cod)), maes = new Set(); cand.forEach(([cod]) => { let c = P[cod].sup, i = 0; while (c && P[c] && i++ < 12){ maes.add(c); c = P[c].sup; } });
+      let fora = new Set(cand.filter(([cod]) => maes.has(cod)).map(([cod]) => cod));
+      if (!fora.size && D.sinteticas && cand.length >= 8){ try{ const S0 = D.sinteticas(cand.map(([cod, a]) => ({rot:a.cta, v:[val(cod, a)]}))); fora = new Set(cand.filter((_, i) => S0.sub[i]).map(([cod]) => cod)); }catch(e){} }
+      cand.forEach(([cod, a]) => { if (fora.has(cod)) return;
+        const L = linhaConta(D, cod, a.cta, anc(cod), a.nat, val(cod, a)); if (L) contas.push(L); });
       if (fecha){ const dre = contas.filter(c => /^3/.test(c[0])); const r0 = -dre.reduce((x, c) => x + c[2], 0); if (dre.length && Math.abs(r0) > .01) contas.push(["2.98", "(−) Resultado do período já incluído no patrimônio líquido (encerramento)", r2(r0), "pl"]); }
       if (contas.length) multi.push({periodo:{ini:iniAcum, fim:p.fim}, contas, fecha}); });
     const razao = lanc.length && window.KT_BEV ? {fim:(fim || multi[multi.length - 1]?.periodo.fim || "").slice(0, 7), fonte:`ECD · ${lanc.length} lançamentos de resultado`, analise:KT_BEV.gastosNaoUsuais(lanc)} : null;

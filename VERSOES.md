@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.62 — 2026-12-16 · SPED (ECD) sem contas sintéticas na soma e unificação manual de empresas
+- Leitura do SPED Contábil (ECD): conta que é "mãe" de outra com saldo no período sai da soma, mesmo quando o arquivo a marca como analítica. Quando o plano de contas do arquivo não traz a hierarquia, as sintéticas saem pela soma das contas de baixo. Corrige a receita e as deduções somadas em dobro ou em triplo.
+- Documentos já importados: o SPED guardado é relido automaticamente na próxima análise da empresa.
+- Unificar duplicados (Base inicial): botão sempre visível para quem pode editar e nova opção "Unificar duas empresas que eu escolher", para a mesma empresa cadastrada duas vezes com nomes ou CNPJs diferentes (matriz e filial). Fica o cadastro mais completo; documentos, balancetes e dados do outro passam para ele, o CNPJ do cadastro que sai fica anotado e o repetido é excluído.
+
 ## v3.61 — 2026-12-16 · Balancetes: contas sintéticas fora da soma e conferência com as analíticas
 - Leitura de balancetes e demonstrações: contas sintéticas em vários níveis (sintética dentro de sintética) não entram mais na soma. O sistema reconhece a sintética pela coluna de tipo (S/A), pela classificação hierárquica (prefere a classificação ao código reduzido) e, quando o arquivo não traz nenhuma das duas, pela soma das contas de baixo, nível a nível.
 - Conferência analíticas × sintéticas: em cada sintética o sistema soma as analíticas abaixo dela e compara com o valor escrito no arquivo. O resultado da leitura mostra quantas conferiram; as que não batem viram alerta de leitura. A receita bruta calculada também passa a ser conferida com a receita bruta escrita na planilha.

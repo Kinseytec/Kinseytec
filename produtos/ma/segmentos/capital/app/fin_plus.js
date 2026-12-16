@@ -15,7 +15,7 @@ if (window.KT_DD && window.KT_DOCS) (() => {
   const novos = s => { const lid = s.dd?.lidosV2 || {}; return candidatos(s).filter(e => !lid[e.id]); };
   async function reprocessar(s, avisar, todos){
     s = supById(s.id) || s; /* sem balancetes na Due Diligence ou lidos com o leitor antigo (antes da leitura de todas as abas): relê todos */
-    const velho = (+s.dd?.leitor || 0) < 361; /* 361: contas sintéticas em níveis saem da soma: relê os documentos guardados */
+    const velho = (+s.dd?.leitor || 0) < 362; /* 361: contas sintéticas em níveis saem da soma: relê os documentos guardados */
     if ((+s.dd?.leitor || 0) < 331 && window.KT_BEV){ /* períodos gravados pela leitura anterior das planilhas (datas tiradas de valores, ex.: 2031) saem antes da releitura */
       const ruins = Object.entries(s.dd?.bal || {}).filter(([p, b]) => { const y = +String(p).slice(0, 4); return !(y >= 1995 && y <= KT_BEV.ANO_MAX) || (b?.arquivos || []).some(a => / · aba /.test(a)); }).map(([p]) => p);
       await Store.update("suppliers", s.id, {dd:{leitor:331, ...(ruins.length ? {bal:Object.fromEntries(ruins.map(p => [p, null])), demos:Object.fromEntries(ruins.map(p => [p, null]))} : {})}}).catch(e => console.warn(e)); s = supById(s.id) || s; } /* limpeza uma vez só */
@@ -27,7 +27,7 @@ if (window.KT_DD && window.KT_DOCS) (() => {
     const ordem = {balancete:0, balanco:1, dre:2}; R.sort((a, b) => (a.multi?.length ? -1 : 0) - (b.multi?.length ? -1 : 0) || (ordem[a.tipo] ?? 3) - (ordem[b.tipo] ?? 3) || String(a.periodo?.fim || "").localeCompare(String(b.periodo?.fim || "")));
     let n = 0; for (const r of R){ try{ await KT_DOCS.aplicar(supById(s.id) || s, r, {semArquivo:true}); n++; }catch(err){ console.warn(err); } }
     const nf = Object.values(falhas).filter(Boolean).length;
-    await Store.update("suppliers", s.id, {dd:{reproc:{em:nowISO(), lidos:L.length - nf, aplicados:n, falhas:nf}, lidosV2:abertos, lerFalha:falhas, leitor:361}}).catch(() => {});
+    await Store.update("suppliers", s.id, {dd:{reproc:{em:nowISO(), lidos:L.length - nf, aplicados:n, falhas:nf}, lidosV2:abertos, lerFalha:falhas, leitor:362}}).catch(() => {});
     if (nf && avisar) toast(`${nf} documento(s) não abriram: ${Object.values(falhas).filter(Boolean)[0].motivo}`);
     if (n && S.ddSel === s.id) S.ddPer = ""; /* abre no período mais recente */
     if (avisar) toast(n ? `${n} documento(s) financeiro(s) do dossiê levados à Due Diligence` : "Nenhum balanço, DRE ou balancete legível entre os documentos do dossiê");
