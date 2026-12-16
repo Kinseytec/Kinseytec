@@ -77,12 +77,22 @@ if (window.KT_DD) (() => {
   function completa(a, b){ /* a recebe de b o que a não tem */
     const o = Array.isArray(a) ? [...a] : {...a};
     for (const k of Object.keys(b || {})){ if (k === "id") continue; const x = o[k], y = b[k];
-      if (vazio(x)) o[k] = y; else if (Array.isArray(x) && Array.isArray(y)) o[k] = [...new Set([...x, ...y])];
+      if (vazio(x)) o[k] = y; else if (Array.isArray(x) && Array.isArray(y)){ const v = new Set(); o[k] = [...x, ...y].filter(z => { const c = z && typeof z === "object" ? JSON.stringify(z) : z; if (v.has(c)) return false; v.add(c); return true; }); }
       else if (x && y && typeof x === "object" && typeof y === "object" && !Array.isArray(x)) o[k] = completa(x, y); }
     return o;
   }
+  const lst = x => Array.isArray(x) ? x : x && typeof x === "object" ? Object.values(x) : [];
+  const nDocs = id => lst(S.evidences).filter(e => e.supplierId === id).length;
+  const nBal = s => Object.keys(s.dd?.bal || {}).filter(p => s.dd.bal[p]).length;
+  /* mesmo CNPJ em mais de um registro: fica o que tem mais conteúdo (balancetes, documentos, dados) */
+  function gruposCnpj(){
+    const M = {}; S.suppliers.forEach(s => { const d = dg(s.doc); if (d.length === 14) (M[d] = M[d] || []).push(s); });
+    const peso = x => nBal(x) * 1e7 + nDocs(x) * 1e5 + JSON.stringify(x).length;
+    return Object.values(M).filter(g => g.length > 1).map(g => { g = g.slice().sort((a, b) => peso(b) - peso(a)); g.motivo = "cnpj"; return g; });
+  }
   function grupos(){
-    const L = S.suppliers.filter(s => s.nome), G = [], usado = new Set();
+    const GC = gruposCnpj();
+    const L = S.suppliers.filter(s => s.nome && !GC.some(g => g.slice(1).some(x => x.id === s.id))), G = [...GC], usado = new Set(GC.flat().map(x => x.id));
     for (const s of L){ if (usado.has(s.id)) continue;
       const g = [s, ...L.filter(t => t.id !== s.id && !usado.has(t.id) && t.nivel === s.nivel && (semCnpj(s) || semCnpj(t)) && parecidos(s, t))];
       if (g.length < 2) continue; const docs = new Set(g.map(x => dg(x.doc)).filter(d => d.length === 14)); if (docs.size > 1) continue;
@@ -90,28 +100,76 @@ if (window.KT_DD) (() => {
       g.sort((a, b) => peso(b) - peso(a)); G.push(g); }
     return G;
   }
-  async function unir(keep, drops){
-    const k = supById(keep); if (!k) return; let o = {...k}; delete o.id;
-    for (const d of drops){ const x = supById(d); if (!x) continue; const y = {...x}; delete y.id; o = completa(o, y);
-      o.mapa = {...(o.mapa || {}), aliases:[...new Set([...(o.mapa?.aliases || []), x.nome].filter(n => n && n !== o.nome))]}; }
-    o.unificadoEm = nowISO(); await Store.set("suppliers", keep, o);
-    for (const d of drops){
-      for (const t of S.suppliers){ if (t.id === keep || drops.includes(t.id)) continue; const p = {};
-        if ((t.investidores || []).includes(d)) p.investidores = [...new Set(t.investidores.map(z => z === d ? keep : z))];
-        if (t.parentId === d) p.parentId = keep;
-        if (Object.keys(p).length) await Store.update("suppliers", t.id, p); }
-      for (const c of ["evidences", "contracts", "pareceres", "operacoes", "ativos", "prospects"]) for (const e of (Array.isArray(S[c]) ? S[c] : Object.values(S[c] || {}))) if (e && e.id && e.supplierId === d) await Store.update(c, e.id, {supplierId:keep});
-      if (S.ddSel === d) S.ddSel = keep; await Store.del("suppliers", d); }
+  let livre = 0; const alias = {};
+  async function gravarLog(reg){
+    try{ const cid = (window.KT_FB && KT_FB.cid) || "";
+      if (Store.db && cid){ const ref = Store.db.collection("config").doc("unificacoes__" + cid), a = await ref.get(); await ref.set({clienteId:cid, itens:[reg, ...((a.exists && a.data().itens) || [])].slice(0, 300)}); }
+      else await Store.set("config", "unificacoes", {itens:[reg, ...(S.config?.unificacoes?.itens || [])].slice(0, 300)}); }catch(e){ console.warn("registro da unificação", e); }
   }
+  /* junta os registros em "keep": nada é apagado antes de estar gravado no registro que fica */
+  async function unir(keep, drops){
+    const k = supById(keep); if (!k) return; let o = {...k}; delete o.id; const reg = {em:nowISO(), por:Store.me?.email || Store.me?.id || "", ficou:k.nome || "", ficouId:keep, cnpj:k.doc || "", juntou:[], documentos:0, balancetes:0, conflitos:[]};
+    for (const d of drops){ const x = supById(d); if (!x) continue; const y = {...x}; delete y.id;
+      /* balancetes e demonstrações: período inteiro de um ou de outro (nunca mistura as contas de duas leituras) */
+      const balK = o.dd?.bal || {}, balX = y.dd?.bal || {}, demK = o.dd?.demos || {}, demX = y.dd?.demos || {};
+      Object.keys(balX).forEach(p => { if (!balX[p]) return; if (balK[p]) reg.conflitos.push(p); else reg.balancetes++; });
+      const semBal = v => { const c = {...v}; if (c.dd){ c.dd = {...c.dd}; delete c.dd.bal; delete c.dd.demos; } return c; };
+      o = completa(semBal(o), semBal(y)); const bal = {...balX, ...balK}, dem = {...demX, ...demK};
+      if (Object.keys(bal).length || Object.keys(dem).length) o.dd = {...(o.dd || {}), ...(Object.keys(bal).length ? {bal} : {}), ...(Object.keys(dem).length ? {demos:dem} : {})};
+      if (dg(k.doc).length === 14) o.doc = k.doc; if (k.nivel) o.nivel = k.nivel;
+      o.mapa = {...(o.mapa || {}), aliases:[...new Set([...(o.mapa?.aliases || []), x.nome].filter(n => n && n !== o.nome))]};
+      reg.juntou.push({nome:x.nome || "", id:d, nivel:x.nivel || "", cnpj:x.doc || ""}); }
+    o.unificadoEm = nowISO(); livre++;
+    try{ await Store.set("suppliers", keep, o);
+      for (const d of drops){ if (!supById(d)) continue;
+        for (const t of S.suppliers){ if (t.id === keep || drops.includes(t.id)) continue; const p = {};
+          if ((t.investidores || []).includes(d)) p.investidores = [...new Set(t.investidores.map(z => z === d ? keep : z))];
+          if (t.parentId === d) p.parentId = keep;
+          if (Object.keys(p).length) await Store.update("suppliers", t.id, p); }
+        for (const c of ["evidences", "contracts", "pareceres", "operacoes", "ativos", "prospects"]) for (const e of lst(S[c])){ if (!e || !e.id) continue; const p = {};
+          if (e.supplierId === d) p.supplierId = keep; if (e.alvoId === d) p.alvoId = keep; if (e.orbitaId === d) p.orbitaId = keep;
+          if (e.promovido?.supId === d) p.promovido = {...e.promovido, supId:keep};
+          if (Object.keys(p).length){ await Store.update(c, e.id, p); if (c === "evidences") reg.documentos++; } }
+        if (S.ddSel === d) S.ddSel = keep; if (S.openSup === d) S.openSup = keep; alias[d] = keep; await Store.del("suppliers", d); }
+    } finally { livre--; }
+    await gravarLog(reg); return reg;
+  }
+  /* ---------------- trava: o mesmo CNPJ não entra em dois registros ---------------- */
+  const outroCom = (doc, id) => { const d = dg(doc); return d.length === 14 ? S.suppliers.find(x => x.id !== id && dg(x.doc) === d) : null; };
+  const troca = o => { if (!o || typeof o !== "object") return o; let p = o;
+    ["supplierId", "alvoId", "orbitaId"].forEach(k => { if (alias[o[k]]) p = {...p, [k]:alias[o[k]]}; }); return p; };
+  { const set0 = Store.set.bind(Store), upd0 = Store.update.bind(Store);
+    Store.set = function(col, id, obj){
+      if (col !== "suppliers") return set0(col, id, troca(obj));
+      id = alias[id] || id; if (livre || !obj || typeof obj !== "object") return set0(col, id, obj);
+      const ex = outroCom(obj.doc, id); if (!ex) return set0(col, id, obj);
+      if (!S.suppliers.some(x => x.id === id)){ /* registro novo com CNPJ que já existe: os dados entram no cadastro existente */
+        alias[id] = ex.id; const base = {...ex}; delete base.id; const novo = {...obj}; delete novo.id;
+        toast(`CNPJ já cadastrado: os dados foram somados a ${ex.nome || "cadastro existente"} (sem criar outro registro)`);
+        livre++; return Promise.resolve(Store.set("suppliers", ex.id, completa(base, novo))).finally(() => livre--); }
+      toast(`O CNPJ ${obj.doc} já pertence a ${ex.nome || "outro cadastro"}: não foi gravado aqui. Use Base inicial > Unificar duplicados.`);
+      return set0(col, id, {...obj, doc:supById(id)?.doc || ""}); };
+    Store.update = function(col, id, patch){
+      if (col !== "suppliers") return upd0(col, id, troca(patch));
+      id = alias[id] || id;
+      if (!livre && patch && typeof patch === "object" && patch.doc != null){ const ex = outroCom(patch.doc, id);
+        if (ex){ toast(`O CNPJ ${patch.doc} já pertence a ${ex.nome || "outro cadastro"}: não foi gravado aqui. Use Base inicial > Unificar duplicados.`); patch = {...patch}; delete patch.doc; if (!Object.keys(patch).length) return Promise.resolve(); } }
+      return upd0(col, id, patch); }; }
+  /* aviso na abertura para quem pode editar: há CNPJ em mais de um registro */
+  { let n = 0, visto = false; const t = setInterval(() => { if (++n > 40 || visto){ clearInterval(t); return; }
+      if (!S.suppliers?.length || Store.me?.canEdit === false || Store.me?.canWrite === false) return; const G = gruposCnpj(); if (n < 3) return; visto = true; if (!G.length) return;
+      const m = document.createElement("div"); m.className = "banner"; m.id = "kt-dup-cnpj"; m.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:60;max-width:560px;width:calc(100% - 32px);display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px";
+      m.innerHTML = `<span><b>${G.length}</b> CNPJ(s) cadastrado(s) em mais de um registro. Unifique para a empresa ter um cadastro só, com todos os documentos.</span><span style="display:flex;gap:6px"><button type="button" class="btn sm primary" data-a>Unificar</button><button type="button" class="btn sm ghost" data-f>Depois</button></span>`;
+      document.body.appendChild(m); m.querySelector("[data-a]").onclick = () => { m.remove(); telaDuplicados(); }; m.querySelector("[data-f]").onclick = () => m.remove(); }, 3000); }
   function telaDuplicados(){
     const G = grupos();
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Base inicial</div><h2>Unificar duplicados</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
-      <div class="sheet-b" style="display:flex;flex-direction:column;gap:10px">${G.length ? `<p class="sub" style="margin:0">Mesma empresa cadastrada mais de uma vez (normalmente um registro com CNPJ e outro importado só com o nome). Ao unificar, fica o primeiro (com CNPJ); dados, investidores, documentos e ligações dos outros passam para ele.</p>
-        ${G.map((g, i) => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-dup="${i}" checked style="margin-top:4px"><div style="font-size:13px">${g.map((x, j) => `<div>${j ? "↳ " : "<b>Fica:</b> "}${esc(x.nome)} <span class="sub" style="font-size:11.5px">${x.nivel} · ${semCnpj(x) ? "sem CNPJ" : esc(x.doc)}</span></div>`).join("")}</div></label>`).join("")}
+      <div class="sheet-b" style="display:flex;flex-direction:column;gap:10px">${G.length ? `<p class="sub" style="margin:0">Mesma empresa cadastrada mais de uma vez (mesmo CNPJ, ou um registro com CNPJ e outro importado só com o nome). Ao unificar, fica o primeiro; dados, investidores, documentos importados, balancetes e ligações dos outros passam para ele, e a unificação fica registrada. Quando os dois têm balancete da mesma data, vale o do registro que fica.</p>
+        ${G.map((g, i) => `<label class="card" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-dup="${i}" checked style="margin-top:4px"><div style="font-size:13px">${g.map((x, j) => `<div>${j ? "↳ " : `${g.motivo === "cnpj" ? '<span class="pill r-pend" style="font-size:10px;padding:1px 7px">mesmo CNPJ</span> ' : ""}<b>Fica:</b> `}${esc(x.nome)} <span class="sub" style="font-size:11.5px">${x.nivel} · ${semCnpj(x) ? "sem CNPJ" : esc(x.doc)} · ${nDocs(x.id)} documento(s) · ${nBal(x)} balancete(s)</span></div>`).join("")}</div></label>`).join("")}
         <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-x>Cancelar</button><button type="button" class="btn primary" id="dup-ok">Unificar selecionados</button></div>` : `<div class="empty">Nenhum duplicado encontrado.</div>`}</div>`);
-    const ok = $("#dup-ok"); if (ok) ok.onclick = async () => { ok.disabled = true; ok.textContent = "Unificando…"; let n = 0;
-      for (const c of $$("[data-dup]")) if (c.checked){ const g = G[+c.dataset.dup]; await unir(g[0].id, g.slice(1).map(x => x.id)); n++; }
-      close(); toast(`${n} empresa(s) unificada(s)`); renderAll(); };
+    const ok = $("#dup-ok"); if (ok) ok.onclick = async () => { ok.disabled = true; ok.textContent = "Unificando…"; let n = 0, falhou = 0;
+      for (const c of $$("[data-dup]")) if (c.checked){ const g = G[+c.dataset.dup]; try{ await unir(g[0].id, g.slice(1).map(x => x.id)); n++; }catch(e){ console.warn(e); falhou++; } }
+      close(); toast(`${n} empresa(s) unificada(s)${falhou ? ` · ${falhou} não unificada(s): nada foi apagado, tente de novo` : ""}`); renderAll(); };
   }
   /* ficha cadastral: cartão CNPJ ou Receita + contrato social (sócios, administração, capital, registro) */
   function ficha(s){
@@ -121,5 +179,5 @@ if (window.KT_DD) (() => {
       ["Atividade principal (CNAE)", `${r.cnae || ""} ${r.cnaeDesc || ""}`.trim()], ["Atividades secundárias", (r.cnaesSec || []).join(", ")], ["Situação cadastral", r.situacao || ""], ["Data de abertura", r.abertura ? r.abertura.split("-").reverse().join("/") : ""], ["Porte", r.porte || ""],
       ["Sócios", soc], ["Administração", X.administracao || (P.REPRESENTANTE && !/^\[/.test(P.REPRESENTANTE) ? P.REPRESENTANTE : "")], ["Capital social", X.capital ? `R$ ${X.capital}` : ""], ["Registro na Junta", X.registro?.numero ? `${X.registro.orgao || ""} ${X.registro.numero}`.trim() : ""],
       ["Fonte do cadastro", [r.fonte || (r.em ? "Receita Federal" : ""), s.jdd?.soc?.arquivo ? `contrato social (${s.jdd.soc.arquivo})` : ""].filter(Boolean).join(" + ")]].filter(([, v]) => v); }
-  window.KT_CNPJ = {ficha, mesmoNome, parecidos, existente, segCnae, tipoNegocio, lerCartao, doCartao, consultarTudo, grupos, unir, telaDuplicados, semCnpj, brasileira, completa};
+  window.KT_CNPJ = {ficha, mesmoNome, parecidos, existente, segCnae, tipoNegocio, lerCartao, doCartao, consultarTudo, grupos, gruposCnpj, unir, telaDuplicados, semCnpj, brasileira, completa};
 })();
