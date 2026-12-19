@@ -1,6 +1,7 @@
 # Registro de versões
 
 ## v4.03 — 2026-12-19 · Reforma Tributária: Recuperação no menu (em teste)
+- Recuperação: visão sintética por tributo (PIS e Cofins, ICMS, IPI, IRPJ, CSLL, IRRF e retenções, INSS, ISS, CBS/IBS) com o valor e o uso na CBS; cada tributo abre os créditos e cada crédito abre a origem e a composição: contas do balancete (circulante ou não circulante, com o exercício anterior), registros 1100/1500 da EFD Contribuições por período e código de crédito (alíquota básica, exportação, presumidos…), evolução mensal do E110 e do E520, cada PER/DCOMP, base e cálculo dos créditos estimados e presumidos. Excel com a planilha "Composição" e dossiê com o resumo por tributo e a origem dos valores.
 - Novo item "Recuperação" (recuperação de créditos) no menu, logo depois do Diagnóstico: carteira de créditos de todas as empresas (créditos identificados, quanto abate a CBS, PER/DCOMP e compensações não homologadas, documentos essenciais pendentes) e, ao abrir uma empresa, a análise completa da aba Recuperação (importação, créditos, PER/DCOMP, estoques, presumidos e documentos obrigatórios).
 
 ## v4.02 — 2026-12-19 · Reforma Tributária: recuperação de créditos (em teste)

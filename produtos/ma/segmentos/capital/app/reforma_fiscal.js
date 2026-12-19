@@ -127,7 +127,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
       else if (r === "0200") item[f[2]] = {ncm:f[8], d:f[3], tp:f[7]};
       else if (!contrib && r === "H005"){ A.apur.estH = {dt:String(f[2] || "").replace(/^(\d{2})(\d{2})(\d{4})$/, "$3-$2-$1"), tot:ns(f[3]), por:{}}; }
       else if (!contrib && r === "H010" && A.apur.estH && f[7] !== "2"){ const tp = (item[f[2]] || {}).tp || "99"; add(A.apur.estH.por, tp, ns(f[6])); }
-      else if (!contrib && r === "E520"){ A.apur.ipiSaldo = ns(f[7]); }
+      else if (!contrib && r === "E520"){ A.apur.ipiSaldo = ns(f[7]); if (/^\d{4}-\d{2}$/.test(mes)){ A.apur.ipiMes = A.apur.ipiMes || {}; A.apur.ipiMes[mes] = ns(f[7]); } }
       else if (contrib && (r === "M100" || r === "M500") && f[2]){ A.apur.credCod = A.apur.credCod || {}; add(A.apur.credCod, String(f[2]).slice(-2), ns(f[8])); }
       else if (!contrib && r === "C100"){ const ch = dg(f[9]); doc = ja && ch && ja.has(ch) ? null : {ent:f[2] === "0", part:part[f[4]] || {}, sit:f[6]}; if (doc) nDocs++; }
       else if (!contrib && r === "C170" && doc && doc.ent){ const it = item[f[3]] || {}, v = ns(f[7]) - ns(f[8]), cfop = f[11], tipo = tipoCompra(cfop), ic = ns(f[15]), cst = f[10] || "", simples = cst.length === 3 && /^[1-9]0[0-9]$/.test(cst);
@@ -137,15 +137,15 @@ if (window.RT_BASE && window.KT_DD) (() => {
         if (nat === "venda" || nat === "exportacao"){ const V = A.vend, ic = ns(f[7]), ipi = ns(f[11]); V.rb += v - ipi; V.icms += ic; V.st += ns(f[9]); V.ipi += ipi; if (nat === "exportacao") V.exp += v; else ncmAdd(A, "CFOP " + cfop, "Saídas pelo resumo do SPED (C190)", {v:v - ipi, base:v - ipi - ic, icms:ic, ipi, pc:0}); A.apur.spedVend = 1; }
         else if (nat === "transferencia"){ A.vend.transf++; A.vend.transfV += v; } }
       else if (!contrib && r === "D190"){ /* CT-e de entrada (frete contratado) */ const v = ns(f[5]), cfop = f[3]; if (+cfop < 5000) compAdd(A, "frete", {v, base:v - ns(f[7]), icms:ns(f[7]), ipi:0, pc:0}); }
-      else if (!contrib && r === "E110"){ add(A.apur, "icmsDeb", ns(f[2])); add(A.apur, "icmsCred", ns(f[6])); add(A.apur, "icmsRec", ns(f[13])); A.apur.icmsSaldo = ns(f[14]); A.apur.temE110 = 1; }
+      else if (!contrib && r === "E110"){ add(A.apur, "icmsDeb", ns(f[2])); add(A.apur, "icmsCred", ns(f[6])); add(A.apur, "icmsRec", ns(f[13])); A.apur.icmsSaldo = ns(f[14]); A.apur.temE110 = 1; if (/^\d{4}-\d{2}$/.test(mes)){ A.apur.icmsMes = A.apur.icmsMes || {}; A.apur.icmsMes[mes] = ns(f[14]); } }
       else if (!contrib && r === "E111"){ const c = f[2] || "", tp = c.charAt(3); if (c.charAt(2) === "0" && (tp === "2" || tp === "4")){ add(A.apur, "benef", ns(f[4])); chk(A, "benef", ns(f[4]), `${c} ${f[3] || ""}`); } }
       else if (!contrib && r === "G110") add(A.apur, "ciap", ns(f[9]));
       else if (contrib && r === "M200"){ add(A.apur, "pisRec", ns(f[13])); add(A.apur, "pisCred", ns(f[3])); A.apur.temM = 1; }
       else if (contrib && r === "M600"){ add(A.apur, "cofRec", ns(f[13])); add(A.apur, "cofCred", ns(f[3])); }
-      else if (contrib && r === "1100") A.apur.pisSaldo = (A.apur.pisSaldoTmp = (A.apur.pisSaldoTmp || 0) + ns(f[18]));
-      else if (contrib && r === "1500") A.apur.cofSaldo = (A.apur.cofSaldoTmp = (A.apur.cofSaldoTmp || 0) + ns(f[18]));
+      else if (contrib && r === "1100"){ A.apur.pisSaldo = (A.apur.pisSaldoTmp = (A.apur.pisSaldoTmp || 0) + ns(f[18])); if (ns(f[18]) > 0) (A.apur.sldTmp = A.apur.sldTmp || []).push({t:"PIS", per:f[2], cod:f[5], v:ns(f[18]), ref:mes}); }
+      else if (contrib && r === "1500"){ A.apur.cofSaldo = (A.apur.cofSaldoTmp = (A.apur.cofSaldoTmp || 0) + ns(f[18])); if (ns(f[18]) > 0) (A.apur.sldTmp = A.apur.sldTmp || []).push({t:"Cofins", per:f[2], cod:f[5], v:ns(f[18]), ref:mes}); }
       else if (contrib && r === "C170"){ const cfop = f[11], tipo = tipoCompra(cfop), cst = +f[25]; if (+cfop < 5000 && ["insumo", "energia", "frete"].includes(tipo) && cst >= 70 && cst <= 75) chk(A, "semCredPc", ns(f[7]), `CFOP ${cfop} · CST ${f[25]} · ${(item[f[3]] || {}).d || f[3]}`); } }
-    delete A.apur.pisSaldoTmp; delete A.apur.cofSaldoTmp; A.docs += nDocs;
+    if (A.apur.sldTmp){ A.apur.sldPc = A.apur.sldTmp.slice(0, 80); delete A.apur.sldTmp; } delete A.apur.pisSaldoTmp; delete A.apur.cofSaldoTmp; A.docs += nDocs;
     return {tipo, periodo:mes, cnpj, uf:ufEmp}; }
 
   /* ---------- importação ---------- */
