@@ -6,6 +6,7 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
   window.KT_SO_REFORMA = true;
   const SUB = [
     ["orbita", "Órbita", '<circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><path d="M12 4c2.5 2.2 3.8 5 3.8 8s-1.3 5.8-3.8 8c-2.5-2.2-3.8-5-3.8-8s1.3-5.8 3.8-8z"/>'],
+    ["recuperacao", "Recuperação", '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/><path d="M12 8v8M9.5 10h3.8a1.7 1.7 0 0 1 0 3.4h-2.6a1.7 1.7 0 0 0 0 3.4H14"/>'],
     ["cadastro", "Cadastro", '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M17 8v6M14 11h6"/>'],
     ["empresas", "Empresas", '<path d="M4 20V8l6-4v16"/><path d="M10 20V10l10 3v7"/><path d="M3 20h18"/>'],
     ["documentos", "Documentos", '<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13l2 2 4-4"/>'],
@@ -25,8 +26,8 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma) (() => {
     ["leis", "Leis", '<path d="M6 3h9l3 3v15H6z"/><path d="M9 10h6M9 14h6M9 18h4"/>'],
     ["curso", "Curso", '<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M10 9l5 2.5-5 2.5z"/>']];
   /* nome completo (dica ao passar o mouse e leitor de tela) e cor de cada grupo do menu */
-  const NOME = {precos:"Preços e repasse", valuation:"Valuation (consulta)", orbita:"Órbita", documentos:"Documentos", cadastro:"Cadastro", empresas:"Empresas", diagnostico:"Diagnóstico", splitbase:"Split payment", estudo:"Estudo geral", segmentos:"Segmentos", painel:"Prospecção", comercial:"Comercial", leis:"Legislação", controles:"Controles", noticias:"Notícias", transfer:"Preços de transferência", propostas:"Propostas", curso:"Curso e vídeo", relatorios:"Relatórios"};
-  const COR = k => k === "orbita" ? "#38B6FF" : ["cadastro", "empresas", "documentos"].includes(k) ? "#38B6FF" : ["diagnostico", "splitbase", "precos", "transfer", "estudo", "segmentos"].includes(k) ? "#2DD4BF" : ["relatorios", "propostas", "valuation", "controles"].includes(k) ? "#F5B14C" : ["painel", "comercial", "noticias"].includes(k) ? "#B69CFF" : "#9FB6DA";
+  const NOME = {precos:"Preços e repasse", valuation:"Valuation (consulta)", orbita:"Órbita", recuperacao:"Recuperação de créditos", documentos:"Documentos", cadastro:"Cadastro", empresas:"Empresas", diagnostico:"Diagnóstico", splitbase:"Split payment", estudo:"Estudo geral", segmentos:"Segmentos", painel:"Prospecção", comercial:"Comercial", leis:"Legislação", controles:"Controles", noticias:"Notícias", transfer:"Preços de transferência", propostas:"Propostas", curso:"Curso e vídeo", relatorios:"Relatórios"};
+  const COR = k => k === "orbita" ? "#38B6FF" : k === "recuperacao" ? "#2FBF71" : ["cadastro", "empresas", "documentos"].includes(k) ? "#38B6FF" : ["diagnostico", "splitbase", "precos", "transfer", "estudo", "segmentos"].includes(k) ? "#2DD4BF" : ["relatorios", "propostas", "valuation", "controles"].includes(k) ? "#F5B14C" : ["painel", "comercial", "noticias"].includes(k) ? "#B69CFF" : "#9FB6DA";
   const GRUPO = {"orbita": "KinseyTec", "cadastro": "Cadastro", "documentos": "Documentos importados", "diagnostico": "Diagnósticos", "propostas": "Trabalhos gerais", "painel": "Comercial e notícias", "leis": "Base e aprendizado"}; /* títulos dos grupos no menu lateral */
   const st = document.createElement("style");
   st.textContent = `nav.tabs button:not([data-go^="rt-"]){display:none!important} #pricebar,#kim-tour,.vw-top,.vw-fim{display:none!important}

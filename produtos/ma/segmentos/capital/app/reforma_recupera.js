@@ -265,7 +265,28 @@ if (window.KT_RT && window.RT_BASE) (() => {
     if (A.PD.length) tab(P, ["PER/DCOMP", "Crédito", "Valor", "Situação"], A.PD.slice(0, 30).map(d => [d.num || d.doc, TIPO[d.tipo]?.n || d.tc, miP(d.vCred || d.vPed || 0), d.sit]), [.34, .3, .16, .2]);
     const pd = A.docs.filter(d => d.st === "pend"); if (pd.length) par(`Documentos pendentes: ${pd.map(d => d.n).join("; ")}.`, {size:8.5}); }
 
+  /* ---------- item próprio no menu da reforma, logo abaixo da Órbita: carteira de créditos e análise por empresa ---------- */
+  const emps = () => window.KT_RTC ? KT_RTC.empresas() : [];
+  const cnpjDe = y => String(y.e?.doc || y.e?.cnpj || y.e?.rf?.cnpj || "");
+  function carteira(){ return emps().map(y => { try{ const A = analisar(y); return {y, A, pendE:A.docs.filter(d => d.st === "pend" && d.rel === "essencial").length}; }catch(er){ console.warn(er); return null; } }).filter(Boolean)
+      .sort((a, b) => b.A.tot - a.A.tot); }
+  function vMenu(){ const L = carteira(), x = L.find(c => c.y.id === S.rtRecId)?.y || L.find(c => c.A.tot > 0)?.y || L[0]?.y || null, ed = Store.me?.canEdit === false ? "disabled" : "";
+    const tot = L.reduce((a, c) => a + c.A.tot, 0), cbs = L.reduce((a, c) => a + c.A.cbsV, 0), comC = L.filter(c => c.A.tot > 0).length, naoH = L.reduce((a, c) => a + c.A.naoH.length, 0);
+    const kp2 = (l, v, sb, cor) => `<div class="dd-k"><span>${l}</span><b${cor ? ` style="color:${cor}"` : ""}>${v}</b>${sb ? `<small>${sb}</small>` : ""}</div>`;
+    return `<div class="card" style="display:flex;flex-direction:column;gap:12px"><div><div class="eyebrow">Recuperação de créditos · todas as empresas</div><h3 style="margin:2px 0 0">Carteira de créditos a recuperar</h3>
+        <p class="sub" style="margin:4px 0 0;font-size:12.5px">Com os documentos de cada empresa (SPED, ECD ou balancete, PER/DCOMP e inventário), o sistema identifica os créditos, se abatem a CBS a partir de 2027 e o que fazer com cada um.</p></div>
+      <div class="dd-kpis">${kp2("Créditos identificados", tot > 0 ? miP(tot) : "R$ 0", `${comC} de ${L.length} empresa(s) com crédito`)}${kp2("Podem abater a CBS", cbs > 0 ? miP(cbs) : "R$ 0", "saldos de PIS/Cofins e presumidos", "var(--ok,#2fbf71)")}${kp2("Compensações não homologadas", String(naoH), naoH ? "prazo de 30 dias da ciência" : "nenhuma", naoH ? "var(--bad,#E5484D)" : "")}</div>
+      ${L.length ? `<div class="tbl"><table><thead><tr><th>Empresa</th><th>Regime</th><th class="dd-num">Créditos</th><th class="dd-num">Abatem a CBS</th><th class="dd-num">PER/DCOMP</th><th>Documentos essenciais</th><th></th></tr></thead><tbody>${L.map(c => `<tr style="${x && c.y.id === x.id ? "background:color-mix(in srgb,#2fbf71 10%,transparent)" : ""}"><td style="font-size:12.5px"><b>${esc(c.y.e.nome || "")}</b>${cnpjDe(c.y) ? `<div class="sub" style="margin:0;font-size:11px">${esc(cnpjDe(c.y))}</div>` : ""}</td><td style="font-size:12px">${esc(c.A.reg || "—")}</td><td class="dd-num">${c.A.tot > 0 ? miP(c.A.tot) : "—"}</td><td class="dd-num">${c.A.cbsV > 0 ? miP(c.A.cbsV) : "—"}</td><td class="dd-num">${c.A.PD.length || "—"}${c.A.naoH.length ? ` <span style="color:#E5484D;font-weight:700">(${c.A.naoH.length} não homol.)</span>` : ""}</td><td style="font-size:12px;font-weight:700;color:${c.pendE ? "#E5484D" : "#2fbf71"}">${c.pendE ? `${c.pendE} pendente(s)` : "completos"}</td><td><button type="button" class="btn sm" data-recm="${esc(c.y.id)}">Abrir</button></td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">Cadastre uma empresa para analisar os créditos.</div>`}</div>
+      ${x ? `<div id="recm-emp" style="margin-top:14px">${vFicha(x, ed)}</div>` : ""}`; }
+  function bindMenu(h){ const L = emps(), x = L.find(y => y.id === S.rtRecId) || (carteira().find(c => c.A.tot > 0) || {}).y || L[0];
+    $$("[data-recm]", h).forEach(b => b.onclick = () => { S.rtRecId = b.dataset.recm; renderView(); setTimeout(() => { const t = document.querySelector("#recm-emp"); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); });
+    const d = $("#recm-emp", h); if (x && d) bindFicha(d, x, patch => (window.KT_RTC?.salvarEmp ? KT_RTC.salvarEmp(x, patch) : Promise.resolve()).then(() => renderView())); }
+  if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma){ const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
+    if (!$("[data-rt-tab=recuperacao]", tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = "recuperacao"; b.textContent = "Recuperação"; b.setAttribute("aria-pressed", String(tab === "recuperacao")); b.onclick = () => { S.rtTab = "recuperacao"; renderView(); };
+      const o = $("[data-rt-tab=orbita]", tb); o ? o.after(b) : tb.prepend(b); }
+    if (tab === "recuperacao"){ const c = tb.nextElementSibling; if (c){ c.innerHTML = vMenu(); bindMenu(c); } } }; }
+
   { const _b = R_.bandeiras; R_.bandeiras = function(e, R){ const F = _b.apply(this, arguments); return [...F, ...flags({e, R})]; }; }
   window.KT_RTFICHA_EXTRA = {...(window.KT_RTFICHA_EXTRA || {}), recup:{n:"Recuperação", view:vFicha, bind:bindFicha}};
-  window.KT_RTREC = {TIPO, EST, DOCS, contas, lerPerdcomp, juntarPerd, planilha, analisar, paraProposta, tarefas, flags, secaoPdf, vFicha, xlsx, tipoConta, tipoEst};
+  window.KT_RTREC = {vMenu, carteira, TIPO, EST, DOCS, contas, lerPerdcomp, juntarPerd, planilha, analisar, paraProposta, tarefas, flags, secaoPdf, vFicha, xlsx, tipoConta, tipoEst};
 })();
