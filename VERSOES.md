@@ -1,5 +1,14 @@
 # Registro de versões
 
+## v4.01 — 2026-12-19 · Reforma Tributária: virada de 2027 (em teste)
+- Nova aba "Virada 2027" na ficha da empresa:
+  1. Imposto Seletivo por produto (MP 1.399/2026): alíquotas de 2027 por categoria (editáveis), para quem fabrica ou importa (recolhe) e para quem compra (custo sem crédito), com o valor de 2027 (efeitos a partir de 02/02/2027).
+  2. Calendário de pagamentos de janeiro a outubro de 2027 (Ato Conjunto RFB/CGIBS 15/2026): estimativa e saldo da CBS e do IBS, com feriados nacionais e valores estimados pela simulação.
+  3. Notas fiscais e ERP: lista de verificação (NT 2026.011, NT 008, cadastros, créditos nas compras, apuração assistida, vencimentos, split, Seletivo, saldo de PIS/Cofins), com situação e envio ao plano de ação.
+  4. Decisões de interpretação (Ato Conjunto RFB/CGIBS 9/2026): registro com fundamento, responsável e documentos, com exportação em Excel.
+- Os itens entram nos pontos de atenção, no plano de ação e no dossiê em PDF.
+- Split payment: escolha do início (adesão em 2027, obrigatório só em 2028 ou adesão parcial em 2027), com quadro comparando o capital de giro de 2027 e 2028; a escolha vale para o relatório em PDF e o Excel do split.
+
 ## v4.00 — 2026-12-19 · Reforma Tributária: atualização de dezembro (em teste)
 - Base normativa: Imposto Seletivo pela MP 1.399/2026 (alíquotas de 2027, efeitos a partir de 02/02/2027; PL 6.155/2026 no Senado), Ato Conjunto RFB/CGIBS 9/2026 (programa de conformidade de 2027), Ato Conjunto RFB/CGIBS 15/2026 (prazo transitório de pagamento de janeiro a outubro de 2027), NT 2026.011 da NF-e e NT 008 da NFS-e (novos eventos e leiautes) e a cartilha da Receita sobre a CBS.
 - Split payment: opcional entre empresas em 2027; obrigatoriedade entre empresas anunciada para 2028, ainda sem ato oficial (cronologia, Kim e curso).
