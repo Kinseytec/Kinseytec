@@ -98,6 +98,7 @@ if (window.KT_RT && window.KT_RTF) (() => {
     if (R_.deParaPdf) R_.deParaPdf(P, e, R, t => P.h2(t), tab, par);
     if (window.KT_RTDEC) try{ KT_RTDEC.secaoPdf(P, {...x, R}, sec, tab, par); }catch(er){ console.warn(er); }
     if (window.KT_RTVIR) try{ KT_RTVIR.secaoPdf(P, {...x, R}, sec, tab, par); }catch(er){ console.warn(er); }
+    if (window.KT_RTREC) try{ KT_RTREC.secaoPdf(P, {...x, R}, sec, tab, par); }catch(er){ console.warn(er); }
     if (window.KT_RTMAIS){ try{ const C = KT_RTMAIS.cenarios(x.R ? x : {...x, R}); P.h2("Três cenários (pessimista, base e otimista)");
       tab(P, ["Indicador", ...C.map(c => c.n)], [["Repasse efetivo ao preço", ...C.map(c => pcs(c.r.rep, 0))], ["Crescimento da receita", ...C.map(c => `${String(c.o.cresc).replace(".", ",")}%`)], ["Carga sobre consumo em 2033", ...C.map(c => pcs(c.r.carga, 1))], ["Efeito no EBITDA de 2033", ...C.map(c => miP(c.r.de))], ["Impacto no valor da empresa", ...C.map(c => miP(c.r.imp))]], [.34, .22, .22, .22]); }catch(er){ console.warn(er); } }
     if (window.KT_RTPB){ const rz = KT_RTPB.resumo(e, R); P.h2(`Nível de impacto: ${rz.rot}`); par(rz.txt, {size:9.5}); }

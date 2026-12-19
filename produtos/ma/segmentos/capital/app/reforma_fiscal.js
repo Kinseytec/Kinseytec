@@ -97,6 +97,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
         } else if (nat === "transferencia"){ A.vend.transf++; A.vend.transfV += v; } else if (nat === "devolucao") A.vend.dev += v; }
       else { const cfE = cE.slice(0, 8) !== raiz && /^[567]/.test(cfop) ? String(+cfop[0] - 4) + cfop.slice(1) : cfop; /* XML do fornecedor traz o CFOP de saída dele: vira o de entrada (5→1, 6→2, 7→3) */
         const tipo = tipoCompra(cfE), simples = crt === "1" || crt === "4" || /^[1-9]0[0-9]$/.test(cst) && cst.length === 3; add(A.cfop, cfop, v);
+        if (((!cE && dg(t1(emit, "CPF"))) || (raiz && cE.slice(0, 8) === raiz && tp === "0" && dg(t1(dest, "CPF")))) && COMPRA.includes(tipo)) A.apur.compraPF = (A.apur.compraPF || 0) + v;
         compAdd(A, tipo, {v, base, icms:vICMS, ipi, pc:pis + cof, simples, ncm, ufForn:ufE}); if (COMPRA.includes(tipo)) fornAdd(A, cE, t1(emit, "xNome"), ufE, v, simples); add(A.cfop, cfE, 0);
         if (tipo === "uso" && vICMS > 0) chk(A, "usoIcms", vICMS, `${desc} · ICMS ${r2(vICMS)}`);
         if (tipo === "ativo" && vICMS > 0) A.apur.ativoIcmsXml = (A.apur.ativoIcmsXml || 0) + vICMS; } });
@@ -123,7 +124,11 @@ if (window.RT_BASE && window.KT_DD) (() => {
     const part = {}, item = {}; let doc = null, nDocs = 0;
     for (const ln of L){ const f = ln.split("|"), r = f[1]; if (!r) continue;
       if (r === "0150") part[f[2]] = {cnpj:dg(f[5]), nome:f[3], uf:""};
-      else if (r === "0200") item[f[2]] = {ncm:f[8], d:f[3]};
+      else if (r === "0200") item[f[2]] = {ncm:f[8], d:f[3], tp:f[7]};
+      else if (!contrib && r === "H005"){ A.apur.estH = {dt:String(f[2] || "").replace(/^(\d{2})(\d{2})(\d{4})$/, "$3-$2-$1"), tot:ns(f[3]), por:{}}; }
+      else if (!contrib && r === "H010" && A.apur.estH && f[7] !== "2"){ const tp = (item[f[2]] || {}).tp || "99"; add(A.apur.estH.por, tp, ns(f[6])); }
+      else if (!contrib && r === "E520"){ A.apur.ipiSaldo = ns(f[7]); }
+      else if (contrib && (r === "M100" || r === "M500") && f[2]){ A.apur.credCod = A.apur.credCod || {}; add(A.apur.credCod, String(f[2]).slice(-2), ns(f[8])); }
       else if (!contrib && r === "C100"){ const ch = dg(f[9]); doc = ja && ch && ja.has(ch) ? null : {ent:f[2] === "0", part:part[f[4]] || {}, sit:f[6]}; if (doc) nDocs++; }
       else if (!contrib && r === "C170" && doc && doc.ent){ const it = item[f[3]] || {}, v = ns(f[7]) - ns(f[8]), cfop = f[11], tipo = tipoCompra(cfop), ic = ns(f[15]), cst = f[10] || "", simples = cst.length === 3 && /^[1-9]0[0-9]$/.test(cst);
         compAdd(A, tipo, {v, base:Math.max(0, v - ic - ns(f[30]) - ns(f[36])), icms:ic, ipi:ns(f[24]), pc:ns(f[30]) + ns(f[36]), simples, ncm:it.ncm}); if (COMPRA.includes(tipo)) fornAdd(A, doc.part.cnpj, doc.part.nome, doc.part.uf, v, simples);

@@ -1,5 +1,16 @@
 # Registro de versões
 
+## v4.02 — 2026-12-19 · Reforma Tributária: recuperação de créditos (em teste)
+- Aba "Recuperação" na ficha da empresa (substitui a antiga "Recuperação de créditos"): com os documentos importados, o sistema procura os créditos e diz o que fazer com cada um, inclusive se pode abater a CBS (Sim, Só CBS, Verificar, Não, IBS após 2032), como usar, prazo e base legal.
+  1. Saldos no balancete e na ECD: contas de impostos a recuperar ou a compensar do circulante e do não circulante (PIS, Cofins, ICMS, ICMS-ST, CIAP, IPI, IRPJ, CSLL, IRRF e retenções, INSS, ISS, CBS/IBS), com a evolução sobre o exercício anterior, cruzados com os saldos das EFD (1100/1500, E110, E520) e as premissas.
+  2. PER/DCOMP: leitura de recibos, extratos e despachos (PDF ou texto) e de planilhas de controle; tipo de crédito, valor, débitos compensados e situação; pedidos em análise, compensações não homologadas e saldos do balancete sem pedido.
+  3. Estoques por tipo (inventário em planilha, bloco H da EFD ou contas do balancete) e crédito presumido de CBS sobre o estoque de 1º/01/2027 (9,25%, art. 381 da LC 214/2025), com as hipóteses (regime cumulativo, monofásicos e ST, atividade mista) e exclusões (alíquota zero, uso e consumo).
+  4. Alíquotas presumidas: agroindústria (60%, 50% ou 35% de 9,25%) a partir das compras de pessoa física nos XML, estoque de abertura (3,65%) e crédito presumido de CBS/IBS de 2027; códigos de crédito já usados na EFD (M100/M500).
+  5. Documentos obrigatórios para calcular os créditos (12 itens), reconhecidos automaticamente, com situação editável e envio das pendências ao plano de ação.
+- Importação direto na aba; Excel com créditos, PER/DCOMP, estoques e documentos; itens nos pontos de atenção, no plano de ação, no dossiê em PDF e na proposta por êxito.
+- Lista de documentos-base: PER/DCOMP com 5 anos e novo item "Inventário de estoques".
+- Virada 2027: correção na identificação de empresas de bens e de serviços pelo segmento.
+
 ## v4.01 — 2026-12-19 · Reforma Tributária: virada de 2027 (em teste)
 - Nova aba "Virada 2027" na ficha da empresa:
   1. Imposto Seletivo por produto (MP 1.399/2026): alíquotas de 2027 por categoria (editáveis), para quem fabrica ou importa (recolhe) e para quem compra (custo sem crédito), com o valor de 2027 (efeitos a partir de 02/02/2027).

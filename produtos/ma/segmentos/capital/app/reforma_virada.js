@@ -58,7 +58,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
     {id:"puc", tema:"Saldo de PIS e Cofins na CBS", faz:"Levantar o saldo credor de 31/12/2026 por trimestre e transmitir o Pedido de Utilização de Créditos (IN RFB 2.355/2026) para abater a CBS.", prazo:"2027-01-31", ap:c => c.real ? "sim" : "nao"}];
   const ST = {pend:["Pendente", "#E5484D"], and:["Em andamento", "#F5B14C"], ok:["Feito", "#2FBF71"]};
   function ctx(x){ const e = x.e, R = x.R || R_.simular(e), p = R.p || {}, S = seletivo(e);
-    return {e, R, p, bens:p.tipo === "icms" || /ind|com|var|dist|agro|min|auto|bebid|alim|farm/i.test(p.seg || ""), serv:p.tipo === "iss" || /serv|saude|educ|tec|prof|fin|constr|imob/i.test(p.seg || ""),
+    return {e, R, p, bens:p.tipo === "icms" || /ind|com|var|dist|agro|min|auto|bebid|alim|farm/i.test(p.seg?.id || p.seg || ""), serv:p.tipo === "iss" || /serv|saude|educ|tec|prof|fin|constr|imob/i.test(p.seg?.id || p.seg || ""),
       real:p.reg === "Lucro real", isRec:S.L.some(l => !l.compra && l.is > 0), isCus:S.L.some(l => l.compra), S}; }
   function itens(x){ const c = ctx(x), st = vir(x.e).chk || {}; return {c, L:CHK.map(m => ({...m, a:m.ap(c), st:st[m.id] || "pend"}))}; }
 
