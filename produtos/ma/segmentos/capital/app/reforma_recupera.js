@@ -265,7 +265,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
     if (A.PD.length) tab(P, ["PER/DCOMP", "Crédito", "Valor", "Situação"], A.PD.slice(0, 30).map(d => [d.num || d.doc, TIPO[d.tipo]?.n || d.tc, miP(d.vCred || d.vPed || 0), d.sit]), [.34, .3, .16, .2]);
     const pd = A.docs.filter(d => d.st === "pend"); if (pd.length) par(`Documentos pendentes: ${pd.map(d => d.n).join("; ")}.`, {size:8.5}); }
 
-  /* ---------- item próprio no menu da reforma, logo abaixo da Órbita: carteira de créditos e análise por empresa ---------- */
+  /* ---------- item próprio no menu da reforma, logo depois do Diagnóstico: carteira de créditos e análise por empresa ---------- */
   const emps = () => window.KT_RTC ? KT_RTC.empresas() : [];
   const cnpjDe = y => String(y.e?.doc || y.e?.cnpj || y.e?.rf?.cnpj || "");
   function carteira(){ return emps().map(y => { try{ const A = analisar(y); return {y, A, pendE:A.docs.filter(d => d.st === "pend" && d.rel === "essencial").length}; }catch(er){ console.warn(er); return null; } }).filter(Boolean)
@@ -283,7 +283,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
     const d = $("#recm-emp", h); if (x && d) bindFicha(d, x, patch => (window.KT_RTC?.salvarEmp ? KT_RTC.salvarEmp(x, patch) : Promise.resolve()).then(() => renderView())); }
   if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma){ const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
     if (!$("[data-rt-tab=recuperacao]", tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = "recuperacao"; b.textContent = "Rec.Cred."; b.setAttribute("aria-pressed", String(tab === "recuperacao")); b.onclick = () => { S.rtTab = "recuperacao"; renderView(); };
-      const o = $("[data-rt-tab=orbita]", tb); o ? o.after(b) : tb.prepend(b); }
+      const o = $("[data-rt-tab=diagnostico]", tb); o ? o.after(b) : tb.appendChild(b); }
     if (tab === "recuperacao"){ const c = tb.nextElementSibling; if (c){ c.innerHTML = vMenu(); bindMenu(c); } } }; }
 
   { const _b = R_.bandeiras; R_.bandeiras = function(e, R){ const F = _b.apply(this, arguments); return [...F, ...flags({e, R})]; }; }

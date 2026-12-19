@@ -1,7 +1,7 @@
 # Registro de versões
 
 ## v4.03 — 2026-12-19 · Reforma Tributária: Recuperação no menu (em teste)
-- Novo item "Rec.Cred." (recuperação de créditos) no menu, logo abaixo da Órbita: carteira de créditos de todas as empresas (créditos identificados, quanto abate a CBS, PER/DCOMP e compensações não homologadas, documentos essenciais pendentes) e, ao abrir uma empresa, a análise completa da aba Recuperação (importação, créditos, PER/DCOMP, estoques, presumidos e documentos obrigatórios).
+- Novo item "Rec.Cred." (recuperação de créditos) no menu, logo depois do Diagnóstico: carteira de créditos de todas as empresas (créditos identificados, quanto abate a CBS, PER/DCOMP e compensações não homologadas, documentos essenciais pendentes) e, ao abrir uma empresa, a análise completa da aba Recuperação (importação, créditos, PER/DCOMP, estoques, presumidos e documentos obrigatórios).
 
 ## v4.02 — 2026-12-19 · Reforma Tributária: recuperação de créditos (em teste)
 - Aba "Recuperação" na ficha da empresa (substitui a antiga "Recuperação de créditos"): com os documentos importados, o sistema procura os créditos e diz o que fazer com cada um, inclusive se pode abater a CBS (Sim, Só CBS, Verificar, Não, IBS após 2032), como usar, prazo e base legal.
