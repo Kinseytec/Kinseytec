@@ -282,7 +282,7 @@ if (window.KT_RT && window.RT_BASE) (() => {
     $$("[data-recm]", h).forEach(b => b.onclick = () => { S.rtRecId = b.dataset.recm; renderView(); setTimeout(() => { const t = document.querySelector("#recm-emp"); if (t) t.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); });
     const d = $("#recm-emp", h); if (x && d) bindFicha(d, x, patch => (window.KT_RTC?.salvarEmp ? KT_RTC.salvarEmp(x, patch) : Promise.resolve()).then(() => renderView())); }
   if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.reforma){ const _v = EXT_VIEWS.reforma; EXT_VIEWS.reforma = function(){ const tab = S.rtTab; _v.apply(this, arguments); const h = $("#rtab"); if (!h) return; const tb = $(".dd-tabs", h); if (!tb) return;
-    if (!$("[data-rt-tab=recuperacao]", tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = "recuperacao"; b.textContent = "Rec.Cred."; b.setAttribute("aria-pressed", String(tab === "recuperacao")); b.onclick = () => { S.rtTab = "recuperacao"; renderView(); };
+    if (!$("[data-rt-tab=recuperacao]", tb)){ const b = document.createElement("button"); b.type = "button"; b.className = "fbtn"; b.dataset.rtTab = "recuperacao"; b.textContent = "Recuperação"; b.setAttribute("aria-pressed", String(tab === "recuperacao")); b.onclick = () => { S.rtTab = "recuperacao"; renderView(); };
       const o = $("[data-rt-tab=diagnostico]", tb); o ? o.after(b) : tb.appendChild(b); }
     if (tab === "recuperacao"){ const c = tb.nextElementSibling; if (c){ c.innerHTML = vMenu(); bindMenu(c); } } }; }
 
