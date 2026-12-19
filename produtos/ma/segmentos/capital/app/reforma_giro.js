@@ -317,8 +317,8 @@ if (window.KT_RTSP && window.RT_BASE && window.KT_RT) (() => {
       ["Dias até a devolução dos créditos (cenário cheio)", In(P.dev), "aba Split payment"]];                       /* 19 */
     const r = k => `'${PR}'!$B$${k}`;
     /* Fluxos: tributo destacado, créditos e líquido por ano (do cálculo da reforma) */
-    const fl = [[T("Imposto separado no pagamento, ano a ano (R$ por ano)")], [], [Hd("Ano"), Hd("CBS/IBS destacado"), Hd("Créditos"), Hd("Líquido"), Hd("Alcançado pelo split (0 em 2026)"), Hd("Efeito do split no capital de giro"), Hd("Custo financeiro")]];
-    Sp.anos.forEach((a, i) => { const k = 4 + i; fl.push([a.y, In(a.D), In(a.C), Fn(`B${k}-C${k}`), Fn(`${a.y < 2027 ? 0 : 1}*${r(11)}`), Fn(`D${k}*E${k}*(${r(10)}-${r(7)})/365+IF(${r(18)}="cheia",C${k}*E${k}*${r(19)}/365,0)`), Fn(`F${k}*${r(15)}`)]); });
+    const fl = [[T("Imposto separado no pagamento, ano a ano (R$ por ano)")], [], [Hd("Ano"), Hd("CBS/IBS destacado"), Hd("Créditos"), Hd("Líquido"), Hd(`Alcançado pelo split (0 em 2026${P.ini === "2028" ? " e 2027" : P.ini === "parcial" ? "; adesão parcial em 2027" : ""})`), Hd("Efeito do split no capital de giro"), Hd("Custo financeiro")]];
+    Sp.anos.forEach((a, i) => { const k = 4 + i; fl.push([a.y, In(a.D), In(a.C), Fn(`B${k}-C${k}`), Fn(`${SP.fator ? SP.fator(a.y, P) : a.y < 2027 ? 0 : 1}*${r(11)}`), Fn(`D${k}*E${k}*(${r(10)}-${r(7)})/365+IF(${r(18)}="cheia",C${k}*E${k}*${r(19)}/365,0)`), Fn(`F${k}*${r(15)}`)]); });
     fl.push([], ["Origem: débito e créditos de CBS/IBS do cenário da reforma (documentos fiscais quando importados; senão parâmetros do segmento), com as frações da transição (EC 132/2023 e LC 214/2025)."]);
     /* Balanço de capital de giro */
     const AN = G.anos, bal = [[T("Balanço de capital de giro projetado (R$, moeda constante)")], [], [Hd("Linha"), ...AN.map(a => Hd(a.base ? `${a.y} (base)` : String(a.y)))]];
