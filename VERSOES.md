@@ -1,5 +1,13 @@
 # Registro de versões
 
+## v4.00 — 2026-12-19 · Reforma Tributária: atualização de dezembro (em teste)
+- Base normativa: Imposto Seletivo pela MP 1.399/2026 (alíquotas de 2027, efeitos a partir de 02/02/2027; PL 6.155/2026 no Senado), Ato Conjunto RFB/CGIBS 9/2026 (programa de conformidade de 2027), Ato Conjunto RFB/CGIBS 15/2026 (prazo transitório de pagamento de janeiro a outubro de 2027), NT 2026.011 da NF-e e NT 008 da NFS-e (novos eventos e leiautes) e a cartilha da Receita sobre a CBS.
+- Split payment: opcional entre empresas em 2027; obrigatoriedade entre empresas anunciada para 2028, ainda sem ato oficial (cronologia, Kim e curso).
+- Cronologia em ordem de data, com os novos marcos (04/11, 02/12, 14/12/2026; 18/01 e 02/02/2027).
+- Mineração: Imposto Seletivo sobre minerais a zero em 2027.
+- Kim: respostas novas sobre as alíquotas do Imposto Seletivo, o prazo maior para pagar em 2027 e o programa de conformidade; cronograma e split payment atualizados. Uma fala do curso regravada.
+- Aviso em destaque nas Notícias com o resumo das mudanças. Alíquotas de CBS e IBS das simulações não mudam.
+
 ## v3.99 — 2026-12-16 · Reforma Tributária: Resolução do Senado nº 61/2026 publicada
 - A Resolução do Senado Federal nº 61, de 10/12/2026, publicada no DOU de 11/12/2026, confirma a CBS de referência de 10,5% para 2027 (o TCU havia calculado 11,3%). As simulações não mudam: o sistema já usava 10,5%.
 - Base normativa: a resolução passa a "conferido", com número, data e link da publicação; inclui o redutor de 39,7% da CBS nas compras públicas em 2027. Cronologia com a publicação de 11/12/2026.
