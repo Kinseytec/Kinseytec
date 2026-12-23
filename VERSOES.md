@@ -1,5 +1,16 @@
 # Registro de versões
 
+## v4.04 — 2026-12-23 · Reforma Tributária: produtos por NCM e atualização normativa (em teste)
+- Recuperação: novo quadro "Produtos por NCM que geram crédito ou restituição", montado com as vendas e as compras por NCM dos XML e da EFD (registros 0200 e C170):
+  1. Monofásicos de PIS/Cofins (combustíveis, medicamentos, perfumaria e higiene, pneus, autopeças, veículos e máquinas, bebidas frias), com a base legal de cada grupo.
+  2. Alíquota zero de PIS/Cofins (cesta básica e alimentos, livros, adubos, sementes e defensivos).
+  3. ICMS por substituição tributária (ICMS-ST pago nas compras e vendas com CST 60 ou CSOSN 500).
+  - Lucro presumido e real: PIS/Cofins destacados na revenda desses produtos viram crédito estimado de 5 anos (pagamento a maior), com o produto que exige conferir se a empresa fabrica; ICMS-ST entra para avaliação de ressarcimento.
+  - Simples Nacional: PIS/Cofins e ICMS pagos no DAS sobre receita monofásica e com ST (segregação no PGDAS-D), pela faixa do Anexo I.
+  - Novo tributo "Simples Nacional (DAS)" na visão por tributo; composição por NCM; planilha "Produtos NCM" no Excel; itens nos pontos de atenção e no plano de ação.
+  - Estoque de 2027: o percentual de compras de monofásicos sugere a parcela do estoque sem crédito no lucro real (crédito presumido do art. 381).
+- Base normativa e cronologia: Lei 15.588/2026 (PL 6.155: Imposto Seletivo da MP 1.399, Cide-Digital, CSLL de bancos e títulos isentos), Emenda Constitucional 143/2026 (IPI dos produtos do Seletivo até 01/02/2027), Ato Conjunto RFB/CGIBS 12/2026 (emissão de 18 documentos fiscais eletrônicos) e fim do prazo de opção das cooperativas (15/12/2026); novo aviso de 23/12/2026.
+
 ## v4.03 — 2026-12-19 · Reforma Tributária: Recuperação no menu (em teste)
 - Recuperação: visão sintética por tributo (PIS e Cofins, ICMS, IPI, IRPJ, CSLL, IRRF e retenções, INSS, ISS, CBS/IBS) com o valor e o uso na CBS; cada tributo abre os créditos e cada crédito abre a origem e a composição: contas do balancete (circulante ou não circulante, com o exercício anterior), registros 1100/1500 da EFD Contribuições por período e código de crédito (alíquota básica, exportação, presumidos…), evolução mensal do E110 e do E520, cada PER/DCOMP, base e cálculo dos créditos estimados e presumidos. Excel com a planilha "Composição" e dossiê com o resumo por tributo e a origem dos valores.
 - Novo item "Recuperação" (recuperação de créditos) no menu, logo depois do Diagnóstico: carteira de créditos de todas as empresas (créditos identificados, quanto abate a CBS, PER/DCOMP e compensações não homologadas, documentos essenciais pendentes) e, ao abrir uma empresa, a análise completa da aba Recuperação (importação, créditos, PER/DCOMP, estoques, presumidos e documentos obrigatórios).

@@ -53,16 +53,21 @@ if (window.RT_BASE && window.KT_DD) (() => {
   /* ---------- agregados ---------- */
   const vazio = () => ({arquivos:[], meses:{}, docs:0, chaves:0, cnpj:"",
     vend:{rb:0, desc:0, icms:0, st:0, ipi:0, pis:0, cof:0, bcPis:0, iss:0, exp:0, transf:0, transfV:0, dev:0, ibsTeste:0, cbsTeste:0, nfe26:0, nfe26sem:0, zfmFora:0, zfmIbsDeb:0, zfmCbs6:0, zfmCbs2:0, aZfm:0},
-    ncm:{}, uf:{}, cfop:{}, comp:{}, forn:{}, apur:{}, chk:{}});
+    ncm:{}, ncmC:{}, uf:{}, cfop:{}, comp:{}, forn:{}, apur:{}, chk:{}});
   const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
   /* conferência das notas: grupo de CBS e IBS de cada item vendido (NT 2025.002), agrupado por NCM, CST, cClassTrib e alíquotas */
   function confAdd(A, o){ A.conf = A.conf || {}; const k = [o.ncm || "?", o.cst, o.cc, o.pCBS, o.pIBS].join("|"), x = A.conf[k] = A.conf[k] || {ncm:o.ncm || "", d:"", cst:o.cst, cc:o.cc, pCBS:o.pCBS, pIBS:o.pIBS, n:0, v:0, bc:0, vCBS:0, vIBS:0, icms:0, pc:0, calc:0, ex:""};
     if (!x.d && o.d) x.d = String(o.d).slice(0, 60); x.n++; x.v += o.v; x.bc += o.bc; x.vCBS += o.vCBS; x.vIBS += o.vIBS; x.icms += o.icms; x.pc += o.pc; if (o.erroCalc) x.calc++; if (!x.ex && o.ref) x.ex = o.ref; }
   function chk(A, id, v, ex){ const c = A.chk[id] = A.chk[id] || {n:0, v:0, ex:[]}; c.n++; c.v += v || 0; if (ex && c.ex.length < 4) c.ex.push(String(ex).slice(0, 90)); }
   function ncmAdd(A, ncm, desc, o){ const k = dg(ncm) || "sem NCM", x = A.ncm[k] = A.ncm[k] || {d:"", v:0, base:0, icms:0, ipi:0, pc:0, pIPI:0, n:0}; if (!x.d && desc) x.d = String(desc).slice(0, 60);
-    x.v += o.v; x.base += o.base; x.icms += o.icms; x.ipi += o.ipi; x.pc += o.pc; x.n++; if (o.pIPI) x.pIPI = Math.max(x.pIPI, o.pIPI); }
+    x.v += o.v; x.base += o.base; x.icms += o.icms; x.ipi += o.ipi; x.pc += o.pc; x.n++; if (o.pIPI) x.pIPI = Math.max(x.pIPI, o.pIPI);
+    if (o.st) x.st = (x.st || 0) + o.st; if (o.stAnt) x.stAnt = (x.stAnt || 0) + o.v; if (o.cstPc) x.cstPc = {...(x.cstPc || {}), [o.cstPc]:((x.cstPc || {})[o.cstPc] || 0) + o.v}; }
+  /* compras de mercadoria e insumo por NCM (base da análise de monofásicos, alíquota zero e ICMS-ST na aba Recuperação) */
+  function ncmCAdd(A, ncm, o){ const k = dg(ncm); if (k.length !== 8) return; A.ncmC = A.ncmC || {}; const x = A.ncmC[k] = A.ncmC[k] || {d:"", v:0, pc:0, st:0, n:0};
+    if (!x.d && o.d) x.d = String(o.d).slice(0, 60); x.v += o.v; x.pc += o.pc || 0; x.st += o.st || 0; x.n++; }
   function compAdd(A, tipo, o){ const x = A.comp[tipo] = A.comp[tipo] || {v:0, base:0, icms:0, ipi:0, pc:0, simples:0, simplesV:0, n:0, rIbsZfm:0, ncm:{}};
     x.v += o.v; x.base += o.base; x.icms += o.icms; x.ipi += o.ipi; x.pc += o.pc; x.n++; if (o.simples){ x.simples++; x.simplesV += o.v; }
+    if (o.ncm && (tipo === "insumo" || tipo === "importacao")) ncmCAdd(A, o.ncm, o);
     if (o.ncm){ const t = tratNcm(o.ncm).trat; x.ncm[t] = (x.ncm[t] || 0) + o.base; } else x.ncm.geral = (x.ncm.geral || 0) + o.base;
     if (o.ufForn) x["uf_" + (SE.includes(o.ufForn) ? "se" : "nne")] = (x["uf_" + (SE.includes(o.ufForn) ? "se" : "nne")] || 0) + o.base; }
   function fornAdd(A, cnpj, nome, uf, v, simples){ const k = dg(cnpj) || nome || "?", x = A.forn[k] = A.forn[k] || {nome:String(nome || "").slice(0, 60), uf:uf || "", v:0, simples:false}; x.v += v; if (simples) x.simples = true; }
@@ -82,7 +87,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
       const pis = n(t1(T(im, "PIS")[0], "vPIS")), cof = n(t1(T(im, "COFINS")[0], "vCOFINS")), bcPis = n(t1(T(im, "PIS")[0], "vBC")), base = Math.max(0, v - vICMS - pis - cof);
       if (saida){ const nat = natSaida(cfop); add(A.cfop, cfop, v);
         if (nat === "venda" || nat === "exportacao"){ const V = A.vend; V.rb += v; V.icms += vICMS; V.st += st; V.ipi += ipi; V.pis += pis; V.cof += cof; V.bcPis += bcPis;
-          if (nat === "exportacao") V.exp += v; else { ncmAdd(A, ncm, desc, {v, base, icms:vICMS, ipi, pc:pis + cof, pIPI}); add(A.uf, ufD || "?", v); }
+          if (nat === "exportacao") V.exp += v; else { ncmAdd(A, ncm, desc, {v, base, icms:vICMS, ipi, pc:pis + cof, pIPI, st, stAnt:["60", "500"].includes(cst), cstPc:t1(T(im, "PIS")[0], "CST")}); add(A.uf, ufD || "?", v); }
           V.ibsTeste += n(t1(det, "vIBS")); V.cbsTeste += n(t1(det, "vCBS"));
           if (nat === "venda" && dt >= "2026-01"){ const g = T(det, "IBSCBS")[0], nf = t1(ide, "nNF");
             if (g){ const bcI = n(t1(g, "vBC")), pC = n(t1(g, "pCBS")), pB = n(t1(g, "pIBSUF")) + n(t1(g, "pIBSMun")), vC = n(t1(g, "vCBS")), vB = n(t1(g, "vIBS")) || n(t1(g, "vIBSUF")) + n(t1(g, "vIBSMun"));
@@ -98,7 +103,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
       else { const cfE = cE.slice(0, 8) !== raiz && /^[567]/.test(cfop) ? String(+cfop[0] - 4) + cfop.slice(1) : cfop; /* XML do fornecedor traz o CFOP de saída dele: vira o de entrada (5→1, 6→2, 7→3) */
         const tipo = tipoCompra(cfE), simples = crt === "1" || crt === "4" || /^[1-9]0[0-9]$/.test(cst) && cst.length === 3; add(A.cfop, cfop, v);
         if (((!cE && dg(t1(emit, "CPF"))) || (raiz && cE.slice(0, 8) === raiz && tp === "0" && dg(t1(dest, "CPF")))) && COMPRA.includes(tipo)) A.apur.compraPF = (A.apur.compraPF || 0) + v;
-        compAdd(A, tipo, {v, base, icms:vICMS, ipi, pc:pis + cof, simples, ncm, ufForn:ufE}); if (COMPRA.includes(tipo)) fornAdd(A, cE, t1(emit, "xNome"), ufE, v, simples); add(A.cfop, cfE, 0);
+        compAdd(A, tipo, {v, base, icms:vICMS, ipi, pc:pis + cof, simples, ncm, ufForn:ufE, d:desc, st}); if (COMPRA.includes(tipo)) fornAdd(A, cE, t1(emit, "xNome"), ufE, v, simples); add(A.cfop, cfE, 0);
         if (tipo === "uso" && vICMS > 0) chk(A, "usoIcms", vICMS, `${desc} · ICMS ${r2(vICMS)}`);
         if (tipo === "ativo" && vICMS > 0) A.apur.ativoIcmsXml = (A.apur.ativoIcmsXml || 0) + vICMS; } });
     return true; }
@@ -131,7 +136,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
       else if (contrib && (r === "M100" || r === "M500") && f[2]){ A.apur.credCod = A.apur.credCod || {}; add(A.apur.credCod, String(f[2]).slice(-2), ns(f[8])); }
       else if (!contrib && r === "C100"){ const ch = dg(f[9]); doc = ja && ch && ja.has(ch) ? null : {ent:f[2] === "0", part:part[f[4]] || {}, sit:f[6]}; if (doc) nDocs++; }
       else if (!contrib && r === "C170" && doc && doc.ent){ const it = item[f[3]] || {}, v = ns(f[7]) - ns(f[8]), cfop = f[11], tipo = tipoCompra(cfop), ic = ns(f[15]), cst = f[10] || "", simples = cst.length === 3 && /^[1-9]0[0-9]$/.test(cst);
-        compAdd(A, tipo, {v, base:Math.max(0, v - ic - ns(f[30]) - ns(f[36])), icms:ic, ipi:ns(f[24]), pc:ns(f[30]) + ns(f[36]), simples, ncm:it.ncm}); if (COMPRA.includes(tipo)) fornAdd(A, doc.part.cnpj, doc.part.nome, doc.part.uf, v, simples);
+        compAdd(A, tipo, {v, base:Math.max(0, v - ic - ns(f[30]) - ns(f[36])), icms:ic, ipi:ns(f[24]), pc:ns(f[30]) + ns(f[36]), simples, ncm:it.ncm, d:it.d, st:ns(f[18])}); if (COMPRA.includes(tipo)) fornAdd(A, doc.part.cnpj, doc.part.nome, doc.part.uf, v, simples);
         if (tipo === "uso" && ic > 0) chk(A, "usoIcms", ic, `${it.d || f[3]} · ICMS ${r2(ic)}`); if (tipo === "ativo" && ic > 0) A.apur.ativoIcmsXml = (A.apur.ativoIcmsXml || 0) + ic; }
       else if (!contrib && r === "C190" && doc && !doc.ent){ const cfop = f[3], v = ns(f[5]), nat = natSaida(cfop); add(A.cfop, cfop, v);
         if (nat === "venda" || nat === "exportacao"){ const V = A.vend, ic = ns(f[7]), ipi = ns(f[11]); V.rb += v - ipi; V.icms += ic; V.st += ns(f[9]); V.ipi += ipi; if (nat === "exportacao") V.exp += v; else ncmAdd(A, "CFOP " + cfop, "Saídas pelo resumo do SPED (C190)", {v:v - ipi, base:v - ipi - ic, icms:ic, ipi, pc:0}); A.apur.spedVend = 1; }
@@ -191,7 +196,7 @@ if (window.RT_BASE && window.KT_DD) (() => {
     A.docs = spec.docs || 0; A.arquivos = [{nome:"Dados de exemplo (fictícios)", tipo:"Exemplo", periodo:"2026"}]; return A; }
   /* limita o tamanho guardado (registro do Firestore até 1 MiB) */
   function compactar(A){ const top = (o, k) => Object.fromEntries(Object.entries(o).sort((a, b) => (b[1].v ?? b[1]) - (a[1].v ?? a[1])).slice(0, k));
-    A.ncm = top(A.ncm, 250); if (A.conf) A.conf = top(A.conf, 400); A.forn = top(A.forn, 150); A.cfop = top(A.cfop, 120); A.uf = top(A.uf, 30); return A; }
+    A.ncm = top(A.ncm, 250); if (A.ncmC) A.ncmC = top(A.ncmC, 250); if (A.conf) A.conf = top(A.conf, 400); A.forn = top(A.forn, 150); A.cfop = top(A.cfop, 120); A.uf = top(A.uf, 30); return A; }
   const getF = e => e.fiscal || e.rt?.fiscal;
   const temDados = e => { const F = getF(e); return !!(F && (F.vend?.rb > 0 || F.apur?.temE110)); };
 
