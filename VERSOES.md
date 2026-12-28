@@ -1,5 +1,14 @@
 # Registro de versões
 
+## v3.63 — 2026-12-28 · Avaliação de ativos: descrição de cada bem, escopo do PPA e resumo da amostra
+- Leitura do CIB: quando a planilha traz o código e o nome da conta contábil junto com os bens, o sistema passa a usar a coluna com a descrição de cada bem (a que muda de linha para linha) e a plaqueta, e guarda a conta como grupo. Sem plaqueta, numera os bens dentro de cada conta. Se o arquivo só trouxer o nome da conta ou repetir o saldo da conta em todas as linhas, a tela avisa.
+- Data-base (posição) do CIB: lida do próprio arquivo ("Posição em 31/07/2026") ou do nome do arquivo; quando a posição escrita no arquivo é diferente da informada, a data-base é ajustada e a tela avisa.
+- Escopo do PPA: terrenos, edificações e benfeitorias ficam fora da amostra e do cálculo da cobertura por padrão. Quem edita marca ou desmarca cada grupo no novo quadro.
+- Amostra: primeiro os 3 bens de maior valor de cada grupo com 1% ou mais do total e, em seguida, os de maior valor de toda a base, até 80% do valor dos grupos no escopo.
+- Novo quadro "Resumo dos ativos e da amostra, por grupo" (R$ mil): bens, valor e % do total de cada grupo; bens e valor da amostra, % do grupo coberto e % da amostra.
+- Lista da amostra, inventário, folha de contagem (PDF) e lista de contagem (CSV): código, descrição do bem, grupo e local, custo, depreciação acumulada, valor líquido e % de cada bem.
+- Mesma base enviada de novo em outro formato: a leitura anterior que ainda não tem inventário, cotação nem laudo é substituída, sem duplicar.
+
 ## v3.62 — 2026-12-16 · SPED (ECD) sem contas sintéticas na soma e unificação manual de empresas
 - Leitura do SPED Contábil (ECD): conta que é "mãe" de outra com saldo no período sai da soma, mesmo quando o arquivo a marca como analítica. Quando o plano de contas do arquivo não traz a hierarquia, as sintéticas saem pela soma das contas de baixo. Corrige a receita e as deduções somadas em dobro ou em triplo.
 - Documentos já importados: o SPED guardado é relido automaticamente na próxima análise da empresa.

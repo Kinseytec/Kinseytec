@@ -17,8 +17,8 @@ if (window.KT_DD) (() => {
   const SIT = ["Em uso", "Ocioso (sem uso)", "Danificado", "Não localizado", "Descartar"];
   /* referência por grupo: vida útil total (anos) e valor residual de venda (% do custo de reposição) */
   const GRUPOS = [[/ve[ií]cul|caminh|[oô]nibus|carro|moto|carreta|reboque/, "Veículos", 10, 30], [/inform[aá]t|computador|notebook|servidor|impressora|monitor/, "Equipamentos de informática", 5, 0],
-    [/m[oó]ve(l|is)|utens/, "Móveis e utensílios", 10, 0], [/m[aá]quin|equipament|prensa|torno/, "Máquinas e equipamentos", 15, 10], [/ferrament/, "Ferramentas", 5, 0],
-    [/instala/, "Instalações", 10, 0], [/edific|benfeit|pr[eé]dio|constru/, "Edificações e benfeitorias", 25, 5], [/terreno/, "Terrenos", 0, 100]];
+    [/(^|[^i])m[oó]ve(l|is)|utens/, "Móveis e utensílios", 10, 0], [/m[aá]quin|equipament|prensa|torno/, "Máquinas e equipamentos", 15, 10], [/ferrament/, "Ferramentas", 5, 0],
+    [/instala/, "Instalações", 10, 0], [/edific|benfeit|pr[eé]dio|constru|\bim[oó]ve(l|is)\b/, "Edificações e benfeitorias", 25, 5], [/terreno/, "Terrenos", 0, 100]];
   const grupoRef = g => { const t = String(g || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); const r = GRUPOS.find(([re]) => re.test(t)); return r ? {nome:r[1], vida:r[2], vr:r[3]} : {nome:g || "Outros", vida:10, vr:0}; };
   const dBR = iso => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
   const brl = v => KT_UN.moeda(+v || 0); /* R$ mil nas telas */
@@ -26,7 +26,7 @@ if (window.KT_DD) (() => {
 
   /* ---------------- dados ---------------- */
   const bens = s => (S.ativos || []).filter(a => a.alvoId === s.id);
-  const cfg = s => ({dataBase:"", base:"liquido", cobertura:80, metodo:"ross", residual:10, obsoleto:30, intern:0, ptax:{}, vr:{}, ...(s.ativos || {})});
+  const cfg = s => ({dataBase:"", base:"liquido", cobertura:80, minGrupo:3, metodo:"ross", residual:10, obsoleto:30, intern:0, ptax:{}, vr:{}, ...(s.ativos || {})});
   async function gravarMuitos(L){
     if (Store.db){ const cid = window.KT_FB?.cid || ""; for (let i = 0; i < L.length; i += 400){ const b = Store.db.batch(); L.slice(i, i + 400).forEach(([id, o]) => b.set(Store.db.collection("ativos").doc(id), {...o, clienteId:cid})); await b.commit(); } return; }
     L.forEach(([id, o]) => { Store.local.ativos[id] = JSON.parse(JSON.stringify(o)); }); Store.saveLocal(); Store.emit("ativos");
@@ -42,6 +42,16 @@ if (window.KT_DD) (() => {
     const y = /,\d{1,4}$/.test(t) ? parseFloat(t.replace(/\./g, "").replace(",", ".")) : parseFloat(t.replace(/,/g, "")); return isFinite(y) ? y : null; };
   const dataISO = x => { if (x == null || x === "") return ""; const v = +x; if (v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
     let m = String(x).match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = String(x).match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if (m) return `${m[3].length === 2 ? "20" + m[3] : m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`; return ""; };
+  /* posição do imobilizado escrita no documento: "posição em 31/07/2026", "data-base 31.07.2026", "31 de julho de 2026", "jul/2026" */
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function posicaoEm(t){ t = nrm(String(t || "").replace(/_/g, " ")); const fimMes = (y, m) => `${y}-${String(m).padStart(2, "0")}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`, ok = y => y >= 2000 && y <= 2100;
+    const perto = t.match(/(?:posicao|data[- ]?base|saldos? em|em|ate|referencia|competencia)[^0-9]{0,25}(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/) || t.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+    if (perto && ok(+perto[3]) && +perto[2] >= 1 && +perto[2] <= 12 && +perto[1] >= 1 && +perto[1] <= 31) return `${perto[3]}-${String(perto[2]).padStart(2, "0")}-${String(perto[1]).padStart(2, "0")}`;
+    const ext = t.match(/(\d{1,2}) de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de (\d{4})/);
+    if (ext && ok(+ext[3])) return `${ext[3]}-${String(MESES.indexOf(ext[2].slice(0, 3)) + 1).padStart(2, "0")}-${String(ext[1]).padStart(2, "0")}`;
+    const mm = t.match(/\b(jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*[ \/._\-]{1,3}(?:de )?(\d{4})\b/); if (mm && ok(+mm[2])) return fimMes(+mm[2], MESES.indexOf(mm[1]) + 1);
+    const nm = t.match(/\b(\d{2})[\/._\-](\d{4})\b/); if (nm && ok(+nm[2]) && +nm[1] >= 1 && +nm[1] <= 12) return fimMes(+nm[2], +nm[1]);
+    return ""; }
   function lerCIB(rows){
     rows = (rows || []).map(r => [...(r || [])].map(c => c == null ? "" : c)).filter(r => r.some(c => String(c).trim()));
     const COL = {cod:/^(c[oó]d(igo)?|plaqueta|patrim|n[ºo°]? ?(do )?(bem|patrim)|tag|chapa|id)\b|codigo patrimonial/, desc:/descri|^bem$|^item$|^ativo$|denomina/, grupo:/grupo|classe|categoria|conta|natureza|tipo/,
@@ -50,18 +60,42 @@ if (window.KT_DD) (() => {
       vida:/vida [uú]til|^vu\b|vida \(anos\)/, taxa:/taxa|% ?a\.?a|percentual/};
     const score = r => r.reduce((t, c) => t + (Object.values(COL).some(re => re.test(nrm(c))) ? 1 : 0), 0);
     let hi = 0, best = -1; rows.slice(0, 25).forEach((r, i) => { const p = score(r); if (p > best){ best = p; hi = i; } }); if (best < 2) throw new Error("não encontrei o cabeçalho (código, descrição, custo)");
-    const H = rows[hi].map(nrm), ix = (re, ex = []) => H.findIndex((h, j) => re.test(h) && !ex.includes(j));
-    const c = {}; c.depr = ix(COL.depr); c.liq = ix(COL.liq, [c.depr]); c.custo = ix(COL.custo, [c.depr, c.liq]); c.cod = ix(COL.cod); c.desc = ix(COL.desc, [c.cod]); c.grupo = ix(COL.grupo, [c.desc, c.cod]);
+    const H = rows[hi].map(nrm), corpo = rows.slice(hi + 1), ix = (re, ex = []) => H.findIndex((h, j) => re.test(h) && !ex.includes(j));
+    /* variedade de cada coluna: a descrição e a plaqueta do bem mudam de linha para linha; o nome e o código da conta contábil se repetem */
+    const vals = j => corpo.map(r => String(r[j] ?? "").trim()).filter(Boolean), VAR = {}, vr = j => { if (j < 0) return 0; if (VAR[j] == null){ const v = vals(j); VAR[j] = v.length ? new Set(v).size / v.length : 0; } return VAR[j]; };
+    const todas = (re, ex = []) => H.map((h, j) => re.test(h) && !ex.includes(j) ? j : -1).filter(j => j >= 0), maisVar = L => L.slice().sort((x, y) => vr(y) - vr(x))[0] ?? -1, grande = corpo.length >= 12;
+    const texto = j => { const v = vals(j); return v.length >= corpo.length * .5 && v.filter(x => /[a-zA-Z\u00C0-\u00FA]{3}/.test(x)).length >= v.length * .7; };
+    const c = {}; c.depr = ix(COL.depr); c.liq = maisVar(todas(COL.liq, [c.depr])); c.custo = maisVar(todas(COL.custo, [c.depr, c.liq]));
+    const DESC2 = /descri|^bem$|^item$|^ativo$|denomina|hist[oó]rico|especifica|complemento|nome d[oe] (bem|item|ativo)|^nome$|^produto$/, PLAQ = /plaqueta|patrim|chapa|\btag\b|n[ºo°]? ?(do )?(bem|item)|identifica|imobilizado n|registro/;
+    const cods = todas(COL.cod).concat(todas(PLAQ)).filter((j, i, L) => L.indexOf(j) === i); c.cod = maisVar(cods);
+    const descs = todas(DESC2, [c.cod]); c.desc = grande ? maisVar(descs) : (descs[0] ?? -1);
+    /* descrição que se repete em quase todas as linhas é o nome da conta: procura a coluna de texto mais variada da planilha */
+    let contaN = -1, contaC = -1; const avisos = [];
+    if (grande && c.desc >= 0 && vr(c.desc) < .2){ const alt = H.map((_, j) => j).filter(j => j !== c.desc && j !== c.cod && texto(j) && vr(j) > Math.max(.3, vr(c.desc) * 2)).sort((x, y) => vr(y) - vr(x))[0];
+      if (alt != null){ contaN = c.desc; c.desc = alt; } else avisos.push("A coluna de descrição traz o mesmo texto em quase todas as linhas (parece o nome da conta contábil). Inclua na planilha a coluna com a descrição de cada bem."); }
+    if (contaN < 0){ const rep = descs.filter(j => j !== c.desc && texto(j) && vr(j) < .2)[0]; if (rep != null) contaN = rep; }
+    if (grande && c.cod >= 0 && vr(c.cod) < .5){ contaC = c.cod; const alt = H.map((_, j) => j).filter(j => j !== c.desc && j !== contaC && j !== c.custo && j !== c.liq && j !== c.depr && vr(j) > .9 && vals(j).length >= corpo.length * .8 && vals(j).every(x => x.length <= 20 && /\d/.test(x) && !/[.,]\d{2}$/.test(x) && !/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(x)))[0];
+      c.cod = alt ?? -1; if (alt == null) avisos.push("A planilha não traz o número da plaqueta (patrimônio) de cada bem: o sistema numerou os bens dentro de cada conta."); }
+    else { const rep = cods.filter(j => j !== c.cod && vr(j) < .5)[0]; if (rep != null) contaC = rep; }
+    c.grupo = ix(COL.grupo, [c.desc, c.cod, contaC]); if (contaN >= 0 && (c.grupo < 0 || !texto(c.grupo))) c.grupo = contaN;
+    if (grande && c.custo >= 0 && c.liq >= 0 && vr(c.liq) < .2 && vr(c.custo) > .4){ c.liq = -1; avisos.push("A coluna de valor líquido repete o mesmo valor em quase todas as linhas (parece o saldo da conta): o sistema usou o custo menos a depreciação de cada bem."); }
+    else if (grande && Math.max(vr(c.custo), vr(c.liq)) < .2) avisos.push("Os valores se repetem em quase todas as linhas (parece o saldo da conta contábil, não o valor de cada bem). Confira a coluna de valor da planilha.");
     c.local = ix(COL.local, [c.grupo]); c.marca = ix(COL.marca); c.serie = ix(COL.serie); c.data = ix(COL.data); c.vida = ix(COL.vida); c.taxa = ix(COL.taxa, [c.vida]);
     if (c.desc < 0 || (c.custo < 0 && c.liq < 0)) throw new Error("a planilha precisa ter a descrição e o custo ou o valor contábil");
     const v = (r, k) => c[k] >= 0 ? r[c[k]] : "", hoje = new Date();
-    return rows.slice(hi + 1).filter(r => String(v(r, "desc")).trim()).map((r, i) => {
+    const usados = {}, L = rows.slice(hi + 1).filter(r => String(v(r, "desc")).trim() && !/^(sub)?total\b|^soma\b/i.test(String(v(r, "desc")).trim())).map((r, i) => {
       const custo = numBR(v(r, "custo")), depr = numBR(v(r, "depr")), liq0 = numBR(v(r, "liq")), data = dataISO(v(r, "data"));
       const liq = liq0 != null ? liq0 : custo != null ? custo - Math.abs(depr || 0) : null, taxa = numBR(v(r, "taxa")), vida = numBR(v(r, "vida")) || (taxa > 0 ? 100 / (taxa > 1 ? taxa : taxa * 100) : null);
       const idade = data ? (hoje - new Date(data + "T12:00:00")) / 3.156e10 : null;
-      return {codigo:String(v(r, "cod") || "").trim() || `L${i + 1}`, descricao:String(v(r, "desc")).trim(), grupo:String(v(r, "grupo") || "").trim(), local:String(v(r, "local") || "").trim(), marca:String(v(r, "marca") || "").trim(), serie:String(v(r, "serie") || "").trim(),
+      const conta = contaC >= 0 ? String(r[contaC] ?? "").trim() : ""; let codigo = String(v(r, "cod") || "").trim();
+      if (!codigo){ const k = usados[conta] = (usados[conta] || 0) + 1; codigo = conta ? `${conta}-${String(k).padStart(4, "0")}` : `L${i + 1}`; }
+      return {codigo, conta, descricao:String(v(r, "desc")).trim(), grupo:String(v(r, "grupo") || "").trim(), local:String(v(r, "local") || "").trim(), marca:String(v(r, "marca") || "").trim(), serie:String(v(r, "serie") || "").trim(),
         aquisicao:data, custo:custo ?? liq ?? 0, deprAcum:depr != null ? Math.abs(depr) : (custo != null && liq != null ? custo - liq : 0), vlContabil:liq ?? 0, vidaUtil:vida || null, vidaRemCont:vida && idade != null ? Math.max(0, +(vida - idade).toFixed(1)) : null};
     });
+    /* código repetido no arquivo: cada bem fica com o seu (o código original mais a ordem), para não misturar os registros */
+    const vistos = {}; L.forEach(o => { vistos[o.codigo] = (vistos[o.codigo] || 0) + 1; }); const rep = {};
+    L.forEach(o => { if (vistos[o.codigo] > 1){ const k = rep[o.codigo] = (rep[o.codigo] || 0) + 1; if (!o.conta) o.conta = o.codigo; o.codigo = `${o.codigo}-${String(k).padStart(4, "0")}`; } });
+    L.avisos = avisos; L.dataBase = posicaoEm(rows.slice(0, hi + 1).map(r => r.join(" ")).join(" ")); return L;
   }
 
   /* ---------------- valor justo ---------------- */
@@ -103,13 +137,44 @@ if (window.KT_DD) (() => {
     return {f, porque, per, xC, xL, temL, temC};
   }
   const valAm = (s, a, f) => Math.max(0, (f || fonteAmostra(s).f) === "laudo" ? (n(a.laudo?.vj) || 0) : baseValor(s, a));
-  function cobertura(s){ const f = cfg(s).amostraFonte || fonteAmostra(s).f, L = bens(s), tot = L.reduce((t, a) => t + valAm(s, a, f), 0), am = L.filter(a => a.amostra).reduce((t, a) => t + valAm(s, a, f), 0); return {tot, am, pct:tot ? am / tot : 0, f}; }
+  /* escopo do PPA: terrenos, edificações e benfeitorias ficam fora da amostra por padrão (o usuário ajusta grupo a grupo) */
+  const milR = v => { const x = (n(v) || 0) / 1000; return (Math.abs(x) < 10 ? Math.round(x * 10) / 10 : Math.round(x)).toLocaleString("pt-BR"); };
+  const FORA_PADRAO = ["Edificações e benfeitorias", "Terrenos"];
+  const grupoBem = a => grupoRef(a.grupo || a.descricao).nome;
+  const foraEsc = s => Array.isArray(cfg(s).foraEscopo) ? cfg(s).foraEscopo : FORA_PADRAO;
+  const noEscopo = (s, a, F) => !(F || foraEsc(s)).includes(grupoBem(a));
+  function cobertura(s){ const f = cfg(s).amostraFonte || fonteAmostra(s).f, F = foraEsc(s), L = bens(s).filter(a => a.origem !== "sobra" && noEscopo(s, a, F)), tot = L.reduce((t, a) => t + valAm(s, a, f), 0), am = L.filter(a => a.amostra).reduce((t, a) => t + valAm(s, a, f), 0); return {tot, am, pct:tot ? am / tot : 0, f}; }
+  /* amostra: primeiro os bens de maior valor de cada grupo relevante (1% ou mais do total), depois os de maior valor de toda a base, até a cobertura */
   async function selecionar80(s){
-    const C = cfg(s), f = fonteAmostra(s).f, L = bens(s).filter(a => a.origem !== "sobra").sort((a, b) => valAm(s, b, f) - valAm(s, a, f)), tot = L.reduce((t, a) => t + valAm(s, a, f), 0); let acc = 0; const sel = new Set();
-    for (const a of L){ if (acc >= tot * C.cobertura / 100 || valAm(s, a, f) <= 0) break; sel.add(a.id); acc += valAm(s, a, f); }
+    const C = cfg(s), f = fonteAmostra(s).f, F = foraEsc(s), val = a => valAm(s, a, f);
+    const L = bens(s).filter(a => a.origem !== "sobra" && noEscopo(s, a, F) && val(a) > 0).sort((a, b) => val(b) - val(a)), tot = L.reduce((t, a) => t + val(a), 0), alvo = tot * C.cobertura / 100; let acc = 0; const sel = new Set();
+    const G = {}; L.forEach(a => (G[grupoBem(a)] = G[grupoBem(a)] || []).push(a)); const min = Math.max(0, Math.round(+C.minGrupo || 0));
+    Object.values(G).forEach(g => { if (g.reduce((t, a) => t + val(a), 0) < tot * .01) return; g.slice(0, min).forEach(a => { sel.add(a.id); acc += val(a); }); });
+    for (const a of L){ if (acc >= alvo - 1e-6) break; if (sel.has(a.id)) continue; sel.add(a.id); acc += val(a); }
     await gravarMuitos(bens(s).filter(a => !!a.amostra !== sel.has(a.id)).map(a => { const {id, ...o} = a; return [id, {...o, amostra:sel.has(id)}]; }));
     await D.up(s, {ativos:{amostraFonte:f, amostraEm:nowISO()}});
     return sel.size;
+  }
+  /* resumo dos ativos e da amostra por grupo, com os percentuais */
+  function resumoAmostra(s){
+    const f = cfg(s).amostraFonte || fonteAmostra(s).f, F = foraEsc(s), val = a => valAm(s, a, f), L = bens(s).filter(a => a.origem !== "sobra"), G = {};
+    L.forEach(a => { const g = grupoBem(a), o = G[g] ||= {g, n:0, v:0, nA:0, vA:0, fora:F.includes(g)}; o.n++; o.v += val(a); if (a.amostra && !o.fora){ o.nA++; o.vA += val(a); } });
+    const R = Object.values(G).sort((x, y) => y.v - x.v), tot = R.reduce((t, o) => t + o.v, 0), esc0 = R.filter(o => !o.fora).reduce((t, o) => t + o.v, 0), am = R.reduce((t, o) => t + o.vA, 0);
+    R.forEach(o => { o.pct = tot ? o.v / tot : 0; o.pctEsc = !o.fora && esc0 ? o.v / esc0 : null; o.cob = !o.fora && o.v ? o.vA / o.v : null; o.pctAm = am ? o.vA / am : 0; });
+    const itens = L.filter(a => a.amostra && noEscopo(s, a, F)).sort((a, b) => val(b) - val(a)); let ac = 0;
+    const I = itens.map(a => { const v = val(a); ac += v; return {a, v, g:grupoBem(a), pct:esc0 ? v / esc0 : 0, acum:esc0 ? ac / esc0 : 0}; });
+    return {R, I, f, T:{n:L.length, v:tot, esc:esc0, fora:tot - esc0, nA:itens.length, vA:am, cob:esc0 ? am / esc0 : 0}};
+  }
+  function htmlResumoAm(s, pode){
+    const X = resumoAmostra(s); if (!X.R.length) return ""; const m = v => Math.round(v / 1000).toLocaleString("pt-BR"), p = (v, d) => v == null ? "—" : pc(v, d ?? 1);
+    return `<div style="border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px" id="at-resam"><b style="font-size:14px">Resumo dos ativos e da amostra, por grupo</b>
+      <p class="sub" style="margin:0;font-size:12px">Valores em R$ mil, pela base da amostra (${X.f === "laudo" ? "laudo patrimonial" : "CIB"}). Desmarque o grupo que está fora do escopo do PPA (terrenos, edificações e benfeitorias já vêm fora): ele sai da amostra e do cálculo da cobertura.</p>
+      <div class="tbl" style="overflow:auto"><table style="font-size:12px"><thead><tr><th>No escopo</th><th>Grupo</th><th class="dd-num">Bens</th><th class="dd-num">Valor</th><th class="dd-num">% do total</th><th class="dd-num">Bens na amostra</th><th class="dd-num">Valor da amostra</th><th class="dd-num">% do grupo</th><th class="dd-num">% da amostra</th></tr></thead><tbody>
+      ${X.R.map(o => `<tr${o.fora ? ' style="opacity:.6"' : ""}><td><input type="checkbox" data-esc="${esc(o.g)}" ${o.fora ? "" : "checked"} ${pode ? "" : "disabled"} aria-label="Grupo ${esc(o.g)} no escopo"></td><td>${esc(o.g)}${o.fora ? ' <span class="sub" style="font-size:10.5px">fora do escopo</span>' : ""}</td><td class="dd-num">${o.n.toLocaleString("pt-BR")}</td><td class="dd-num">${m(o.v)}</td><td class="dd-num">${p(o.pct)}</td><td class="dd-num">${o.fora ? "—" : o.nA.toLocaleString("pt-BR")}</td><td class="dd-num">${o.fora ? "—" : m(o.vA)}</td><td class="dd-num">${p(o.cob)}</td><td class="dd-num">${o.fora ? "—" : p(o.pctAm)}</td></tr>`).join("")}
+      <tr style="font-weight:700"><td></td><td>Total no escopo</td><td class="dd-num"></td><td class="dd-num">${m(X.T.esc)}</td><td class="dd-num">${p(X.T.v ? X.T.esc / X.T.v : 0)}</td><td class="dd-num">${X.T.nA.toLocaleString("pt-BR")}</td><td class="dd-num">${m(X.T.vA)}</td><td class="dd-num">${p(X.T.cob)}</td><td class="dd-num">100%</td></tr>
+      ${X.T.fora > 0 ? `<tr><td></td><td>Fora do escopo</td><td class="dd-num"></td><td class="dd-num">${m(X.T.fora)}</td><td class="dd-num">${p(X.T.v ? X.T.fora / X.T.v : 0)}</td><td colspan="4"></td></tr>` : ""}
+      <tr style="font-weight:700"><td></td><td>Total da base</td><td class="dd-num">${X.T.n.toLocaleString("pt-BR")}</td><td class="dd-num">${m(X.T.v)}</td><td class="dd-num">100%</td><td colspan="4"></td></tr></tbody></table></div>
+      <p class="sub" style="margin:0;font-size:11.5px">A amostra traz primeiro os ${cfg(s).minGrupo} bens de maior valor de cada grupo com 1% ou mais do total e completa com os de maior valor de toda a base até ${cfg(s).cobertura}%.</p></div>`;
   }
   /* seleção automática depois de importar o CIB ou o laudo: só quando a amostra ainda não cobre o mínimo (não desfaz marcações manuais) */
   async function autoAmostra(sid){ const s = supById(sid); if (!s || !D.ed()) return 0; const C = cfg(s); if (bens(s).some(a => a.amostra) && C.amostraFonte === fonteAmostra(s).f && cobertura(s).pct >= C.cobertura / 100 - 1e-9) return 0; return selecionar80(s); }
@@ -245,10 +310,22 @@ if (window.KT_DD) (() => {
       try{ const P = await KT_DDWB.planilhas(buf); for (const [a, rows] of Object.entries(P)){ try{ const x = lerCIB(rows); if (x.length > L.length){ L = x; aba = a; } }catch(e){} } }catch(e){} }
     if (!L.length){ const rows = zip ? (/\.ods$/i.test(nome) && IMP.lerODS ? await IMP.lerODS(buf) : await IMP.lerXLSX(buf)) : D.csv ? D.csv(txt()) : txt().split(/\r?\n/).map(l => l.split(/[;\t]/)); L = lerCIB(rows); }
     if (!L.length) throw new Error("a planilha foi lida, mas nenhuma linha de bem foi encontrada abaixo do cabeçalho");
+    { const cnt = {}; bens(s).forEach(a => { cnt[String(a.codigo)] = (cnt[String(a.codigo)] || 0) + 1; });
+      const velhos = bens(s).filter(a => a.origem === "cib" && cnt[String(a.codigo)] > 1 && !a.inv?.em && !(a.cot || []).length && !a.laudo).map(a => a.id);
+      if (velhos.length){ await apagarMuitos(velhos); await new Promise(r => setTimeout(r, 50)); } }
+    { /* a mesma base enviada de novo em outro formato (quantidade e valor parecidos): sai a leitura anterior que ainda não tem inventário, cotação nem laudo */
+      const novos = new Set(L.map(o => String(o.codigo))), ant = bens(s).filter(a => a.origem === "cib"), soma = X => X.reduce((t, a) => t + (n(a.vlContabil) || 0), 0), vA = soma(ant), vN = soma(L);
+      const fora = ant.filter(a => !novos.has(String(a.codigo)) && !a.inv?.em && !(a.cot || []).length && !a.laudo);
+      if (fora.length && fora.length >= ant.length * .8 && Math.abs(L.length - ant.length) <= ant.length * .2 && Math.abs(vN - vA) <= Math.abs(vA) * .2){ await apagarMuitos(fora.map(a => a.id)); await new Promise(r => setTimeout(r, 50)); L.avisos = [...(L.avisos || []), `A leitura anterior desta base (${fora.length} registros) foi substituída pela deste arquivo.`]; } }
     const ja = new Map(bens(s).map(a => [String(a.codigo), a])), base = Date.now().toString(36);
     await gravarMuitos(L.map((o, i) => { const j = ja.get(String(o.codigo)); return [j ? j.id : `at${base}${i.toString(36)}`, {...(j || {}), ...o, alvoId:s.id, origem:"cib", arquivo:nome, importadoEm:nowISO()}]; }).map(([id, o]) => { delete o.id; return [id, o]; }));
-    await D.up(s, {ativos:{cibInfo:{arquivo:nome, aba, em:nowISO(), por:Store.me?.email || "", linhas:L.length, origem:origem || ""}}});
-    return {n:L.length, qa:await autoAmostra(s.id)};
+    { const pos = L.dataBase || posicaoEm(nome.replace(/\.[a-z0-9]+$/i, "")), C0 = cfg(supById(s.id) || s), atual = C0.dataBaseCib || C0.dataBase || ""; L.avisos = L.avisos || [];
+      if (pos && !atual){ await D.up(s, {ativos:{dataBase:pos, dataBaseCib:pos}}); L.posicao = pos; }
+      else if (L.dataBase && atual && pos !== atual){ await D.up(s, {ativos:{dataBase:pos, dataBaseCib:pos}}); L.posicao = pos; L.avisos.push(`Data-base do CIB ajustada para ${dBR(pos)}, a posição escrita no arquivo (antes estava ${dBR(atual)}). Se não for essa, corrija no passo 1.`); }
+      else if (pos && atual && pos !== atual) L.avisos.push(`O arquivo indica posição de ${dBR(pos)}, mas a data-base informada no passo 1 é ${dBR(atual)}. Confira a data-base do CIB.`);
+      else if (!pos && !atual) L.avisos.push("Informe a data-base do CIB no passo 1 (a posição do imobilizado), para o sistema comparar com o balancete da mesma data."); }
+    await D.up(s, {ativos:{cibInfo:{arquivo:nome, aba, em:nowISO(), por:Store.me?.email || "", linhas:L.length, origem:origem || "", avisos:(L.avisos || []).slice(0, 5)}}});
+    return {n:L.length, qa:await selecionar80(supById(s.id) || s), avisos:L.avisos || []};
   }
   /* ---------------- documentos que já estão na Base inicial (dossiê): CIB, mapa do imobilizado e laudo ---------------- */
   const nrmD = x => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -316,12 +393,20 @@ if (window.KT_DD) (() => {
   /* ---------------- folha de contagem da amostra (PDF para imprimir e levar ao inventário) ---------------- */
   async function folhaPdf(s){
     s = supById(s.id) || s; const C = cfg(s), R = window.KT_REL, P = KTPdf(), f = cobertura(s).f, A = bens(s).filter(a => a.amostra).sort((a, b) => String(a.local || "").localeCompare(String(b.local || "")) || valAm(s, b, f) - valAm(s, a, f)), AM = amostraInv(s), nome = s.mandato?.codinome || s.nome || "";
-    R.capa(P, "Inventário físico · folha de contagem", nome, [["Bens da amostra", String(A.length)], ["Cobertura", pc(cobertura(s).pct, 1) + " do valor"], ["Base da amostra", f === "laudo" ? "Laudo patrimonial" : "Controle individual de bens"], ["Data-base", dBR(f === "laudo" ? C.dataBaseLaudo : (C.dataBaseCib || C.dataBase))], ["Emitido em", new Date().toLocaleDateString("pt-BR")]]);
+    R.capa(P, "Inventário físico · folha de contagem", nome, [["Bens da amostra", String(A.length)], ["Cobertura", pc(cobertura(s).pct, 1) + " do valor no escopo"], ["Base da amostra", f === "laudo" ? "Laudo patrimonial" : "Controle individual de bens"], ["Data-base", dBR(f === "laudo" ? C.dataBaseLaudo : (C.dataBaseCib || C.dataBase))], ["Emitido em", new Date().toLocaleDateString("pt-BR")]]);
     P.semTermos = true; R.sec(P, 1, "Como fazer a conferência (cara-crachá)");
     ["1. Localize o bem e confira a plaqueta com o código desta folha.", "2. No celular, abra Avaliação de ativos, aba Inventário físico, botão Registrar bem: leia o código de barras ou o QR Code, fotografe o bem e a plaqueta.", "3. Dê o estado de conservação: 1 Ótimo · 2 Bom · 3 Regular · 4 Ruim · 5 Péssimo.", "4. Informe a vida útil remanescente em anos (pergunte ao responsável pela manutenção) e a situação: em uso, ocioso ou danificado.", "5. Bem não encontrado: marque NÃO em Localizado e anote o motivo (vendido, sucateado, transferido).", `6. Do físico para o sistema: escolha no local pelo menos ${AM.minChao} bens ao acaso e registre no celular, para ver se estão no controle individual.`].forEach(x => P.para(x, {size:9}));
-    R.sec(P, 2, `Bens da amostra, por local (${A.length})`);
-    P.table([{t:"Nº", w:.05}, {t:"Código", w:.11}, {t:"Descrição e local", w:.34}, {t:"Localizado", w:.1}, {t:"Estado", w:.09}, {t:"Vida rem.", w:.09}, {t:"Fotos", w:.08}, {t:"Observações", w:.14}], A.map((a, i) => [String(i + 1), String(a.codigo || ""), `${a.descricao || ""}${a.local ? " · " + a.local : ""}${a.serie ? " · série " + a.serie : ""}`, "S ( )  N ( )", "", "", "( )", ""]));
-    R.sec(P, 3, "Do físico para o sistema (bens escolhidos no local)");
+    const RA = resumoAmostra(s), mk = v => Math.round(v / 1000).toLocaleString("pt-BR"), pp = (v, d) => v == null ? "" : pc(v, d ?? 1), pctDe = Object.fromEntries(RA.I.map(x => [x.a.id, x.pct]));
+    R.sec(P, 2, "Resumo dos ativos e da amostra, por grupo (R$ mil)");
+    P.table([{t:"Grupo", w:.28}, {t:"Bens", w:.07}, {t:"Valor", w:.1}, {t:"% total", w:.09}, {t:"Na amostra", w:.11}, {t:"Valor amostra", w:.13}, {t:"% grupo", w:.1}, {t:"% amostra", w:.12}],
+      [...RA.R.map(o => [o.g + (o.fora ? " (fora do escopo)" : ""), String(o.n), mk(o.v), pp(o.pct), o.fora ? "" : String(o.nA), o.fora ? "" : mk(o.vA), pp(o.cob), o.fora ? "" : pp(o.pctAm)]),
+       ["Total no escopo", "", mk(RA.T.esc), pp(RA.T.v ? RA.T.esc / RA.T.v : 0), String(RA.T.nA), mk(RA.T.vA), pp(RA.T.cob), "100%"], ["Total da base", String(RA.T.n), mk(RA.T.v), "100%", "", "", "", ""]]);
+    P.para(`Critério: os ${C.minGrupo} bens de maior valor de cada grupo com 1% ou mais do total e, em seguida, os de maior valor de toda a base, até ${C.cobertura}% do valor dos grupos no escopo.`, {size:8.5});
+    R.sec(P, 3, `Bens da amostra, por local (${A.length})`);
+    P.table([{t:"Nº", w:.04}, {t:"Código", w:.11}, {t:"Descrição do bem", w:.21}, {t:"Grupo e local", w:.14}, {t:"Custo", w:.07}, {t:"Deprec.", w:.07}, {t:"Líquido", w:.07}, {t:"% esc.", w:.06}, {t:"Localiz.", w:.09}, {t:"Est.", w:.04}, {t:"Vida", w:.05}, {t:"Foto", w:.06}],
+      A.map((a, i) => [String(i + 1), String(a.codigo || ""), `${a.descricao || ""}${a.marca ? " · " + a.marca : ""}${a.serie ? " · série " + a.serie : ""}`, `${grupoBem(a)}${a.local ? " · " + a.local : ""}`, milR(a.custo), milR(Math.abs(n(a.deprAcum) || 0)), milR(a.vlContabil), ((pctDe[a.id] || 0) * 100).toFixed(2).replace(".", ","), "S( ) N( )", "", "", "( )"]));
+    P.para("Custo, depreciação acumulada e valor líquido em R$ mil, pela posição do controle individual de bens. A coluna % esc. é a parte do bem no valor dos grupos no escopo. Est. = estado de conservação de 1 a 5; Vida = vida útil remanescente em anos.", {size:8});
+    R.sec(P, 4, "Do físico para o sistema (bens escolhidos no local)");
     P.table([{t:"Nº", w:.05}, {t:"Código da plaqueta", w:.18}, {t:"Descrição", w:.3}, {t:"Local", w:.17}, {t:"Estado", w:.08}, {t:"Está no CIB?", w:.11}, {t:"Fotos", w:.11}], Array.from({length:Math.max(10, AM.minChao)}, (_, i) => [String(i + 1), "", "", "", "", "S ( )  N ( )", "( )"]));
     P.para("Responsável pela contagem: ____________________________   Acompanhante da empresa: ____________________________   Data: ____/____/______", {size:9});
     P.semTermos = false; P.para("Folha de apoio: o registro oficial é o feito no sistema, com as fotos. Confidencial.", {size:8});
@@ -442,12 +527,14 @@ if (window.KT_DD) (() => {
             ${x.mv != null ? `<tr><td>${x.mv < 0 ? "Menos-valia" : "Mais-valia"}</td><td></td><td class="dd-num" style="color:${x.mv < 0 ? "var(--bad)" : "var(--ok)"}">${m(x.mv)}</td></tr>` : ""}</tbody></table>${x.estado ? `<div class="sub" style="margin:0;font-size:11px">Estado no laudo: ${esc(String(x.estado))}</div>` : ""}</div>`; }).join("")}</details>` : ""}`)}
       ${passo(4, "Depreciação pela vida útil econômica do laudo", DP.nL > 0, DP.nL ? `<div class="dd-kpis">${k("Depreciação anual contábil", mi(DP.contL), `${DP.nL} bem(ns) com laudo · pela vida útil ou taxa do CIB`)}${k("Depreciação anual pelo laudo", mi(DP.nova), "(contábil − residual) ÷ vida remanescente")}${k("Diferença por ano", `<span style="color:${DP.dif > 0 ? "var(--bad)" : "var(--ok)"}">${DP.dif > 0 ? "+" : ""}${mi(DP.dif)}</span>`, DP.dif > 0 ? "despesa maior que a contábil" : "despesa menor que a contábil")}</div>
         <p class="sub" style="margin:0;font-size:12px">O cálculo bem a bem, com o valor residual por grupo, está na aba Nova depreciação.</p>` : st("Importe o laudo com a vida útil remanescente para apurar a nova depreciação."))}
-      ${passo(5, `Amostra do auditor: ${C.cobertura}% do valor`, cob.pct >= C.cobertura / 100 - 1e-9, !L.length ? st("Importe o CIB ou o laudo: o sistema seleciona a amostra sozinho.") : `<p class="sub" style="margin:0;font-size:12px">O sistema seleciona sozinho, depois de cada importação, os bens de maior valor até cobrir ${C.cobertura}% do ${FA.f === "laudo" ? "valor do laudo patrimonial" : C.base === "custo" ? "custo no CIB" : "valor contábil no CIB"}, para inspeção e valor justo. Do físico para o sistema: no local, escolha pelo menos ${AM.minChao} bens ao acaso e registre no Inventário físico para ver se estão no CIB.</p>
+      ${passo(5, `Amostra do auditor: ${C.cobertura}% do valor`, cob.pct >= C.cobertura / 100 - 1e-9, !L.length ? st("Importe o CIB ou o laudo: o sistema seleciona a amostra sozinho.") : `<p class="sub" style="margin:0;font-size:12px">O sistema seleciona sozinho, depois de cada importação, os bens de maior valor dos grupos que estão no escopo, até cobrir ${C.cobertura}% do ${FA.f === "laudo" ? "valor do laudo patrimonial" : C.base === "custo" ? "custo no CIB" : "valor contábil no CIB"}, para inspeção e valor justo. Do físico para o sistema: no local, escolha pelo menos ${AM.minChao} bens ao acaso e registre no Inventário físico para ver se estão no CIB.</p>
         <div class="form"><div class="fld"><label for="at-amb">Base da amostra</label><select id="at-amb" ${ed}><option value="" ${!C.amostraBase ? "selected" : ""}>Automática: data-base mais próxima do balancete</option><option value="cib" ${C.amostraBase === "cib" ? "selected" : ""}>Controle individual de bens (CIB)</option><option value="laudo" ${C.amostraBase === "laudo" ? "selected" : ""} ${FA.temL ? "" : "disabled"}>Laudo patrimonial</option></select></div></div>
         ${st(`Base usada: <b>${FA.f === "laudo" ? "laudo patrimonial" : "CIB"}</b> · ${esc(FA.porque)}.${C.amostraFonte && C.amostraFonte !== FA.f ? ` <b style="color:var(--warn)">A amostra atual foi feita pelo ${C.amostraFonte === "laudo" ? "laudo" : "CIB"}: selecione de novo.</b>` : ""}`, true)}
-        <div class="dd-kpis">${k("Amostra selecionada", `${AM.am.length} de ${L.filter(a => a.origem !== "sobra").length} bens`, `${pc(cob.pct, 1)} do valor · ${mi(cob.am)} de ${mi(cob.tot)}`)}${k("Inspecionados da amostra", `${AM.loc.length} de ${AM.am.length}`, AM.vAm ? `${pc(AM.vLoc / AM.vAm, 0)} do valor da amostra` : "")}${k("Do físico para o sistema", `${AM.chao.length} de ${AM.minChao}`, `${AM.sobras} fora do CIB (sobras)`)}</div>
+        <div class="dd-kpis">${k("Amostra selecionada", `${AM.am.length} de ${L.filter(a => a.origem !== "sobra").length} bens`, `${pc(cob.pct, 1)} do valor no escopo · ${mi(cob.am)} de ${mi(cob.tot)}`)}${k("Inspecionados da amostra", `${AM.loc.length} de ${AM.am.length}`, AM.vAm ? `${pc(AM.vLoc / AM.vAm, 0)} do valor da amostra` : "")}${k("Do físico para o sistema", `${AM.chao.length} de ${AM.minChao}`, `${AM.sobras} fora do CIB (sobras)`)}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">${pode ? `<button type="button" class="btn sm${cob.pct >= C.cobertura / 100 - 1e-9 ? "" : " primary"}" id="at-sel80">Selecionar de novo ${C.cobertura}% do valor</button>` : ""}${AM.am.length ? `<button type="button" class="btn sm primary" id="at-folha">Imprimir folha de contagem (PDF)</button><button type="button" class="btn sm" id="at-lista">Baixar lista de contagem (CSV)</button><button type="button" class="btn sm ghost" data-at="inv">Ir para o inventário físico</button>` : ""}</div>
-        ${AM.am.length ? `<details><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Ver os bens da amostra (${AM.am.length}) ▾</summary><div class="tbl" style="max-height:320px;overflow:auto;margin-top:6px"><table style="font-size:12px"><thead><tr><th>Código</th><th>Descrição e local</th><th class="dd-num">Valor</th><th>Inspeção</th></tr></thead><tbody>${AM.am.slice().sort((a, b) => valAm(s, b, cob.f) - valAm(s, a, cob.f)).slice(0, 300).map(a => `<tr><td class="mono">${esc(a.codigo)}</td><td>${esc(a.descricao)}<div class="sub" style="margin:0;font-size:10.5px">${esc([grupoRef(a.grupo).nome, a.local].filter(Boolean).join(" · "))}</div></td><td class="dd-num">${brl(valAm(s, a, cob.f))}</td><td>${a.inv?.em ? `<span style="color:var(--ok)">feita ${dBR(a.inv.em)}</span>` : "pendente"}</td></tr>`).join("")}</tbody></table></div></details>` : ""}`)}
+        ${AM.am.length ? `<details><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Ver os bens da amostra (${AM.am.length}), com código, descrição, custo, depreciação e valor líquido em R$ mil ▾</summary><div class="tbl" style="max-height:320px;overflow:auto;margin-top:6px"><table style="font-size:12px"><thead><tr><th>Nº</th><th>Código</th><th>Descrição do bem</th><th>Grupo e local</th><th class="dd-num">Custo</th><th class="dd-num">Depreciação</th><th class="dd-num">Líquido</th><th class="dd-num">% do escopo</th><th class="dd-num">% acumulado</th><th>Inspeção</th></tr></thead><tbody>${resumoAmostra(s).I.slice(0, 400).map((x, i) => `<tr><td>${i + 1}</td><td class="mono">${esc(x.a.codigo)}</td><td>${esc(x.a.descricao)}${x.a.marca || x.a.serie ? `<div class="sub" style="margin:0;font-size:10.5px">${esc([x.a.marca, x.a.serie ? "série " + x.a.serie : ""].filter(Boolean).join(" · "))}</div>` : ""}</td><td>${esc(x.g)}${x.a.local ? `<div class="sub" style="margin:0;font-size:10.5px">${esc(x.a.local)}</div>` : ""}</td><td class="dd-num">${milR(x.a.custo)}</td><td class="dd-num">${milR(-Math.abs(n(x.a.deprAcum) || 0))}</td><td class="dd-num">${milR(x.a.vlContabil)}</td><td class="dd-num">${pc(x.pct, 2)}</td><td class="dd-num">${pc(x.acum, 1)}</td><td>${x.a.inv?.em ? `<span style="color:var(--ok)">feita ${dBR(x.a.inv.em)}</span>` : "pendente"}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
+        ${(C.cibInfo?.avisos || []).map(t => `<div class="banner" style="font-size:12.5px">${esc(t)}</div>`).join("")}
+        ${htmlResumoAm(s, pode)}`)}
       ${htmlDemo(s)}
       ${cibL.length ? `<details${S.atLista ? " open" : ""} id="at-det"><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Ver a base de bens importada (${cibL.length.toLocaleString("pt-BR")}) ▾</summary>
         <div class="dd-kpis" style="margin-top:6px">${k("Bens no CIB", I.cib.length.toLocaleString("pt-BR"), I.sob.length ? `+ ${I.sob.length} sobra(s) do inventário` : "")}${k("Custo de aquisição", mi(custo))}${k("Valor contábil", mi(cont))}</div>
@@ -485,10 +572,10 @@ if (window.KT_DD) (() => {
         <p class="sub" style="margin:2px 0 0">Leia o código de barras ou o QR Code da plaqueta (ou digite o código), fotografe o bem e a plaqueta, dê a nota de 1 a 5 e a vida remanescente. Cada registro sobe na hora e concilia com o CIB.</p></div></div>
       <div><button type="button" class="btn primary" id="iv-novo" ${ed} style="min-height:48px;font-size:15px">Registrar bem</button></div>
       ${(() => { const AM = amostraInv(s); if (!AM.am.length) return `<div class="banner" style="font-size:12.5px">A amostra de ${cfg(s).cobertura}% ainda não foi selecionada: importe o CIB ou o laudo na aba Base de bens.</div>`;
-        const semF = AM.loc.filter(a => !a.inv?.foto || !a.inv?.fotoPlaq).length, f = cobertura(s).f;
+        const semF = AM.loc.filter(a => !a.inv?.foto || !a.inv?.fotoPlaq).length, cobI = cobertura(s), f = cobI.f;
         return `<div class="dd-kpis">${k("Amostra inspecionada", `${AM.loc.length} de ${AM.am.length}`, AM.vAm ? `${pc(AM.vLoc / AM.vAm, 0)} do valor da amostra` : "")}${k("Do físico para o sistema", `${AM.chao.length} de ${AM.minChao}`, `${AM.sobras} fora do CIB (sobras)`)}${k("Sem as duas fotos", `<span style="color:${semF ? "var(--warn)" : "var(--ok)"}">${semF}</span>`, "bem e plaqueta")}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="at-folha">Imprimir folha de contagem (PDF)</button></div>
-        ${AM.pend.length ? `<details open><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Bens da amostra ainda não inspecionados (${AM.pend.length}) ▾</summary><div style="display:flex;flex-direction:column;margin-top:4px">${AM.pend.slice().sort((a, b) => String(a.local || "").localeCompare(String(b.local || "")) || valAm(s, b, f) - valAm(s, a, f)).slice(0, 200).map(a => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line-2);padding:6px 0"><div style="min-width:0;font-size:12.5px"><b>${esc(a.descricao)}</b><div class="sub" style="margin:0;font-size:11px"><span class="mono">${esc(a.codigo)}</span>${a.local ? " · " + esc(a.local) : ""} · ${brl(valAm(s, a, f))}</div></div>${D.ed() ? `<button type="button" class="btn sm" data-ivr="${esc(a.codigo)}" style="min-height:40px">Registrar</button>` : ""}</div>`).join("")}</div></details>` : `<div style="font-size:12.5px;color:var(--ok)">Todos os bens da amostra foram inspecionados.</div>`}`; })()}
+        ${AM.pend.length ? `<details open><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Bens da amostra ainda não inspecionados (${AM.pend.length}) ▾</summary><div style="display:flex;flex-direction:column;margin-top:4px">${AM.pend.slice().sort((a, b) => String(a.local || "").localeCompare(String(b.local || "")) || valAm(s, b, f) - valAm(s, a, f)).slice(0, 200).map(a => `<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line-2);padding:6px 0"><div style="min-width:0;font-size:12.5px"><b>${esc(a.descricao)}</b><div class="sub" style="margin:0;font-size:11px"><span class="mono">${esc(a.codigo)}</span> · ${esc(grupoBem(a))}${a.local ? " · " + esc(a.local) : ""}${a.marca ? " · " + esc(a.marca) : ""}</div><div class="sub" style="margin:0;font-size:11px">custo ${brl(a.custo)} · depreciação ${brl(Math.abs(n(a.deprAcum) || 0))} · líquido ${brl(a.vlContabil)}${cobI.tot ? ` · ${pc(valAm(s, a, f) / cobI.tot, 2)} do escopo` : ""}</div></div>${D.ed() ? `<button type="button" class="btn sm" data-ivr="${esc(a.codigo)}" style="min-height:40px">Registrar</button>` : ""}</div>`).join("")}</div></details>` : `<div style="font-size:12.5px;color:var(--ok)">Todos os bens da amostra foram inspecionados.</div>`}`; })()}
       <div class="dd-kpis">${k("Localizados", `${I.loc.length} de ${I.cib.length}`, `${pc(I.pct, 0)} dos bens · ${pc(I.pctV, 0)} do valor`)}${k("Não localizados", String(I.nl.length), mi(I.vNl))}${k("Sobras (fora do CIB)", String(I.sob.length))}</div>
       ${rec.length ? `<div class="tbl"><table><thead><tr><th>Registrado</th><th>Bem</th><th>Nota</th><th class="dd-num">Vida rem.</th><th>Fotos</th></tr></thead><tbody>${rec.map(a => `<tr><td>${dBR(a.inv.em)}<div class="sub" style="margin:0;font-size:11px">${esc(a.inv.por || "")}${a.inv.gps ? ` · <a href="https://www.google.com/maps?q=${a.inv.gps.lat},${a.inv.gps.lng}" target="_blank" rel="noopener">local</a>` : ""}</div></td><td><b>${esc(a.descricao)}</b><div class="sub" style="margin:0;font-size:11.5px">${esc(a.codigo)}${a.origem === "sobra" ? " · sobra" : ""} · ${esc(a.inv.local || a.local || "")}</div></td><td>${a.inv.nota ? `${a.inv.nota} · ${NOTAS[a.inv.nota - 1][1]}` : "—"}</td><td class="dd-num">${a.inv.vidaRem ?? "—"}</td><td>${[a.inv.foto, a.inv.fotoPlaq].filter(Boolean).map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:6px;margin-right:4px"></a>`).join("")}</td></tr>`).join("")}</tbody></table></div>` : ""}
       ${I.nl.length && I.loc.length ? `<details><summary class="sub">Não localizados (maiores valores)</summary><div class="tbl"><table><tbody>${I.nl.sort((a, b) => n(b.vlContabil) - n(a.vlContabil)).slice(0, 50).map(a => `<tr><td class="mono">${esc(a.codigo)}</td><td>${esc(a.descricao)}</td><td>${esc(a.local || "")}</td><td class="dd-num">${brl(a.vlContabil)}</td></tr>`).join("")}</tbody></table></div></details>` : ""}
@@ -598,9 +685,11 @@ if (window.KT_DD) (() => {
     const amb = $("#at-amb", host); if (amb) amb.onchange = async () => { await D.up(s, {ativos:{amostraBase:amb.value}}); const q = await selecionar80(supById(s.id) || s); toast(`Amostra refeita: ${q} bens`); renderView(); };
     const dt = $("#at-det", host); if (dt) dt.ontoggle = () => { S.atLista = dt.open; };
     const dbl = $("#at-dbl", host); if (dbl) dbl.onchange = () => D.up(s, {ativos:{dataBaseLaudo:dbl.value}});
+    $$("[data-esc]", host).forEach(c => c.onchange = async () => { const s1 = supById(s.id) || s, at = new Set(Array.isArray(cfg(s1).foraEscopo) ? cfg(s1).foraEscopo : FORA_PADRAO); if (c.checked) at.delete(c.dataset.esc); else at.add(c.dataset.esc);
+      await D.up(s1, {ativos:{foraEscopo:[...at]}}); const q = await selecionar80(supById(s.id) || s); toast(`Escopo atualizado · amostra refeita: ${q} bens (${pc(cobertura(supById(s.id) || s).pct, 1)} do valor no escopo)`); renderView(); });
     const sb80 = $("#at-sel80", host); if (sb80) sb80.onclick = async () => { sb80.disabled = true; const q = await selecionar80(supById(s.id) || s); toast(`Amostra selecionada: ${q} bens (${pc(cobertura(supById(s.id) || s).pct, 1)} do valor)`); renderView(); };
     const ls = $("#at-lista", host); if (ls) ls.onclick = () => { const A = bens(s).filter(a => a.amostra).sort((a, b) => baseValor(s, b) - baseValor(s, a)), q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-      const csv = "﻿" + [["Ordem", "Código ou plaqueta", "Descrição", "Grupo", "Local", "Marca e modelo", "Série", "Custo (R$)", "Valor contábil (R$)", "Localizado (S/N)", "Estado (1 a 5)", "Vida remanescente (anos)", "Observações"], ...A.map((a, i) => [i + 1, a.codigo, a.descricao, grupoRef(a.grupo).nome, a.local, a.marca, a.serie, String(n(a.custo) || 0).replace(".", ","), String(n(a.vlContabil) || 0).replace(".", ","), "", "", "", ""])].map(r => r.map(q).join(";")).join("\r\n");
+      const csv = "﻿" + [["Ordem", "Código ou plaqueta", "Descrição", "Grupo", "Local", "Marca e modelo", "Série", "Custo (R$)", "Depreciação acumulada (R$)", "Valor contábil líquido (R$)", "Localizado (S/N)", "Estado (1 a 5)", "Vida remanescente (anos)", "Observações"], ...A.map((a, i) => [i + 1, a.codigo, a.descricao, grupoRef(a.grupo).nome, a.local, a.marca, a.serie, String(n(a.custo) || 0).replace(".", ","), String(Math.abs(n(a.deprAcum) || 0)).replace(".", ","), String(n(a.vlContabil) || 0).replace(".", ","), "", "", "", ""])].map(r => r.map(q).join(";")).join("\r\n");
       const nome = `Kinsey_lista_contagem_${String(s.mandato?.codinome || s.nome || "ativos").replace(/[^\w]+/g, "_")}.csv`;
       if (typeof rptSave === "function") rptSave(new TextEncoder().encode(csv), nome, "text/csv"); else { const u = URL.createObjectURL(new Blob([csv], {type:"text/csv"})), l = document.createElement("a"); l.href = u; l.download = nome; l.click(); } };
     const lau = $("#at-laudo", host); if (lau) lau.onchange = async () => { const f = lau.files[0]; if (!f) return; S.atErr = "";
@@ -612,8 +701,9 @@ if (window.KT_DD) (() => {
         const qa = await autoAmostra(s.id); toast(`Laudo importado: ${r.linhas} bens, ${r.ligados} ligados ao CIB${r.semPar ? `, ${r.semPar} sem par` : ""}${qa ? ` · amostra: ${qa} bens` : ""}`); renderView(); }
       catch(e){ console.error(e); S.atErr = `Laudo (${f.name}): ${e.message || "não foi possível ler"}.`; S.atErrSup = s.id; err(S.atErr); }
       finally{ try{ lau.value = ""; }catch(e){} } };
+    const L0 = r => r.avisos?.length ? ` · ${r.avisos.length} aviso(s) de leitura no passo 5` : "";
     const cib = $("#at-cib", host); if (cib) cib.onchange = async () => { const fl = cib.files[0]; if (!fl) return; const nome = fl.name || "", eb = $("#at-err", host); if (eb) eb.hidden = true; S.atErr = "";
-      try{ toast("Lendo " + nome + "…"); const r = await importarCIB(s, fl, ""); toast(`${r.n} bens importados do CIB${r.qa ? ` · amostra de ${cfg(s).cobertura}% selecionada: ${r.qa} bens` : ""}`); }
+      try{ toast("Lendo " + nome + "…"); const r = await importarCIB(s, fl, ""); toast(`${r.n} bens importados do CIB${L0(r)}${r.qa ? ` · amostra de ${cfg(s).cobertura}% selecionada: ${r.qa} bens` : ""}`); }
       catch(e){ console.error(e); const m = /permission|insufficient/i.test(e.message || e.code || "") ? "sem permissão para gravar os bens nesta base. Saia e entre de novo; se continuar, peça a um sócio para conferir o seu usuário" : (e.message || "não foi possível ler"); S.atErr = `CIB (${nome}): ${m}.`; S.atErrSup = s.id; err(S.atErr); }
       finally{ try{ cib.value = ""; }catch(e){} } }; /* permite escolher o mesmo arquivo de novo */
     const tb = $("#at-trazer", host); if (tb) tb.onclick = async () => { tb.disabled = true; tb.textContent = "Trazendo…"; S.atErr = "";
@@ -640,5 +730,5 @@ if (window.KT_DD) (() => {
       try{ const r = await estudoAuto(s); toast(r.n ? `Estudo automático: ${r.n} bens com reposição estimada${r.sem ? ` · ${r.sem} sem data de aquisição ou custo` : ""}` : "Nenhum bem da amostra tem data de aquisição e custo no CIB"); }catch(e){ console.error(e); toast("Não consegui consultar o IPCA no Banco Central: tente de novo mais tarde."); } renderView(); };
     const vr = $("#at-vr", host); if (vr) vr.onsubmit = async e => { e.preventDefault(); const o = {}; $$("[data-vrp]", host).forEach(i => { const g = i.dataset.vrp; o[g] = {pct:n(i.value) || 0, desp:n($(`[data-vrd="${CSS.escape(g)}"]`, host).value) || 0}; }); await D.up(s, {ativos:{vr:o}}); toast("Valores residuais salvos"); };
   };
-  window.KT_ATV = {estudoAuto, fatorIpca, folhaPdf, importarCIB, docsBase, trazerBase, daBase, tipoDocAtivo, dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
+  window.KT_ATV = {resumoAmostra, selecionar80, grupoBem, estudoAuto, fatorIpca, folhaPdf, importarCIB, docsBase, trazerBase, daBase, tipoDocAtivo, dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
 })();
