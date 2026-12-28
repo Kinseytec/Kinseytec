@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.68 — 2026-12-28 · Amostra pelo valor original do bem
+- Base da amostragem: passa a ser o valor original do bem (coluna "Valor Original" do controle individual de bens), e não o valor residual, porque há muitos bens com residual zero. Vale para todos os targets; a amostra é refeita ao reenviar a planilha ou ao tocar em "Selecionar amostra".
+- O resumo por tipo de produto mostra o valor original e o residual lado a lado; a lista da amostra, o inventário, a folha de contagem e o relatório fotográfico mostram o valor original de cada bem. Os percentuais do escopo e da cobertura são calculados sobre o valor original.
+- Em Valor justo · PPA, o campo "Representatividade sobre" permite voltar ao valor contábil líquido, se o trabalho pedir.
+- Leitura: reconhece a planilha com as colunas "Descrição do item individual" (descrição do bem) e "Descrição do ativo imobilizado" (tipo de produto).
+
 ## v3.67 — 2026-12-28 · Mais ou menos-valia preliminar automática e base de bens sem descrição
 - Mais ou menos-valia: volta a ser calculada sozinha para os bens sem cotação, pelo estudo automático (custo corrigido pelo IPCA, depreciado pela vida útil remanescente), marcada como "preliminar, sem cotação". Com as cotações de mercado, valor FIPE, laudo ou valor do consultor, o valor passa a ser o confirmado. O demonstrativo informa quantos bens estão com valor preliminar.
 - O estudo automático roda sozinho depois de importar o controle individual de bens, sem precisar do botão.
