@@ -134,7 +134,7 @@ if (window.KT_DD) (() => {
     if (a.situacao === "Ocioso (sem uso)") { vj *= 1 - C.obsoleto / 100; metodo += ` · obsolescência por ociosidade ${C.obsoleto}%`; }
     if (a.situacao === "Danificado" && nota !== 5) av.push("bem danificado: confirme a nota 5 (péssimo)");
     if (vRinf == null && vRsis != null && !usados.length) metodo += " · vida remanescente apurada pelo sistema";
-    if (autoTxt) return {vrn, vj:null, mv:null, k, metodo:metodo + autoTxt, auto:true, prev:{vj, mv:vj - n(a.vlContabil)}, av, cot, vT, vR};
+    if (autoTxt) return {vrn, vj, k, metodo:metodo + autoTxt, auto:true, mv:vj - n(a.vlContabil), av:[...av, "preliminar: lance as cotações de mercado para confirmar"], cot, vT, vR, deprNova:vR > 0 ? vj / vR : null};
     return {vrn, vj, k, metodo, auto:false, mv:vj - n(a.vlContabil), av, cot, vT, vR, deprNova:vR > 0 ? vj / vR : null};
   }
   const baseValor = (s, a) => cfg(s).base === "custo" ? n(a.custo) : n(a.vlContabil);
@@ -390,7 +390,7 @@ if (window.KT_DD) (() => {
     return {am, loc, pend:am.filter(a => !a.inv?.em), vAm:v(am), vLoc:v(loc), chao, sobras:chao.filter(a => a.origem === "sobra").length, minChao:Math.min(25, Math.max(Math.min(10, L.length), Math.ceil(am.length * .1)))};
   }
   /* ---------------- importação do CIB (arquivo escolhido na tela ou documento que veio da Base inicial) ---------------- */
-  async function importarCIB(s, fl, origem){
+  async function importarCIB(s, fl, origem, refazer){
     const nome = fl.name || "", buf = await fl.arrayBuffer(), u8 = new Uint8Array(buf.slice(0, 8)), zip = u8[0] === 0x50 && u8[1] === 0x4B, ole = u8[0] === 0xD0 && u8[1] === 0xCF;
     if (ole || (/\.xls$/i.test(nome) && !zip)) throw new Error("arquivo no formato antigo do Excel (.xls). Abra a planilha e salve como .xlsx (Arquivo › Salvar como › Pasta de Trabalho do Excel) ou como CSV, e importe de novo");
     if (/\.pdf$/i.test(nome) || (u8[0] === 0x25 && u8[1] === 0x50)) throw new Error("o CIB precisa estar em planilha (Excel .xlsx ou CSV), não em PDF");
@@ -400,6 +400,9 @@ if (window.KT_DD) (() => {
       try{ const P = await KT_DDWB.planilhas(buf); for (const [a, rows] of Object.entries(P)){ try{ const x = lerCIB(rows); if (x.length > L.length){ L = x; aba = a; } }catch(e){} } }catch(e){} }
     if (!L.length){ const rows = zip ? (/\.ods$/i.test(nome) && IMP.lerODS ? await IMP.lerODS(buf) : await IMP.lerXLSX(buf)) : D.csv ? D.csv(txt()) : txt().split(/\r?\n/).map(l => l.split(/[;\t]/)); L = lerCIB(rows); }
     if (!L.length) throw new Error("a planilha foi lida, mas nenhuma linha de bem foi encontrada abaixo do cabeçalho");
+    if (refazer){ /* refaz a base: só apaga a leitura antiga depois de confirmar que a planilha nova tem a descrição de cada bem */
+      if (new Set(L.map(o => String(o.descricao || "").trim().toLowerCase())).size <= L.length * .1) throw new Error("esta planilha também não traz a descrição de cada bem (todas as linhas têm o mesmo texto)");
+      await apagarMuitos(bens(s).map(a => a.id)); await new Promise(r => setTimeout(r, 300)); }
     { const cnt = {}; bens(s).forEach(a => { cnt[String(a.codigo)] = (cnt[String(a.codigo)] || 0) + 1; });
       const velhos = bens(s).filter(a => a.origem === "cib" && cnt[String(a.codigo)] > 1 && !a.inv?.em && !(a.cot || []).length && !a.laudo).map(a => a.id);
       if (velhos.length){ await apagarMuitos(velhos); await new Promise(r => setTimeout(r, 50)); } }
@@ -468,6 +471,9 @@ if (window.KT_DD) (() => {
     (j || []).forEach(r => { const m = String(r.data).match(/(\d{2})\/(\d{2})\/(\d{4})/); if (m) M[`${m[3]}-${m[2]}`] = +r.valor; }); if (Object.keys(M).length < 12) throw new Error("série do IPCA indisponível"); return M;
   }
   const fatorIpca = (M, de, ate) => { let f = 1; const meses = Object.keys(M).sort(), ult = meses[meses.length - 1], fim = ate > ult ? ult : ate; meses.forEach(k2 => { if (k2 > de && k2 <= fim) f *= 1 + M[k2] / 100; }); return {f:Math.round(f * 10000) / 10000, fim}; };
+  /* base lida por versão anterior: quase todos os bens com a mesma descrição (o nome da conta no lugar da descrição do bem) */
+  const baseAntiga = s => { const L = bens(s).filter(a => a.origem !== "sobra" && !a.manual); if (L.length < 30) return false; return new Set(L.map(a => String(a.descricao || "").trim().toLowerCase())).size <= L.length * .1; };
+  const estudoSilencioso = s => estudoAuto(supById(s.id) || s).then(() => renderView()).catch(e => console.warn("estudo automático", e));
   async function estudoAuto(s, M){
     s = supById(s.id) || s; const C = cfg(s), db = String(C.dataBase || (fonteAmostra(s).f === "laudo" ? C.dataBaseLaudo : "") || C.dataBaseCib || new Date().toISOString().slice(0, 10)).slice(0, 7);
     M = M || await buscarIpca(); const up = []; let sem = 0;
@@ -519,10 +525,10 @@ if (window.KT_DD) (() => {
     const per = P.filter(x => !db || String(x).slice(0, 7) <= db.slice(0, 7)).pop() || P[P.length - 1] || null, G = {}, g = nome => G[nome] ||= {g:nome, bal:null, cib:0, nCib:0, am:0, nAm:0, vj:0, mv:0, pend:0, cot3:0};
     if (per){ try{ D.C(s.dd.bal[per]).forEach(c => { if (c[3] !== "imobilizado" && c[3] !== "deprec") return; const nm = grupoRef(c[1]).nome, o = g(GRUPOS.some(r => r[1] === nm) ? nm : c[3] === "deprec" ? "Depreciação acumulada sem grupo no balancete" : "Outros"); o.bal = (o.bal || 0) + (c[3] === "deprec" ? -Math.abs(n(c[2]) || 0) : (n(c[2]) || 0)); }); }catch(e){} }
     bens(s).filter(a => a.origem !== "sobra" && a.origem !== "laudo").forEach(a => { const nm = refBem(a).nome, o = g(GRUPOS.some(r => r[1] === nm) ? nm : "Outros"); o.cib += n(a.vlContabil) || 0; o.nCib++;
-      if (!a.amostra) return; const r = avaliar(s, a); o.nAm++; if ((a.cot || []).length >= 3) o.cot3++; if (r.vj == null){ o.pend++; return; } o.am += n(a.vlContabil) || 0; o.vj += r.vj; o.mv += r.mv; });
+      if (!a.amostra) return; const r = avaliar(s, a); o.nAm++; if ((a.cot || []).length >= 3) o.cot3++; if (r.vj == null){ o.pend++; return; } if (r.auto) o.prel = (o.prel || 0) + 1; o.am += n(a.vlContabil) || 0; o.vj += r.vj; o.mv += r.mv; });
     const al = (C.irMv != null ? n(C.irMv) : 34) / 100, R = Object.values(G).filter(o => o.bal != null || o.nCib).sort((x, y) => (y.cib || y.bal || 0) - (x.cib || x.bal || 0));
     R.forEach(o => { o.ir = o.mv * al; o.liq = o.mv - o.ir; o.dif = o.bal != null ? o.cib - o.bal : null; });
-    const T = R.reduce((t, o) => { ["cib", "nCib", "am", "nAm", "vj", "mv", "pend", "cot3", "ir", "liq"].forEach(k2 => t[k2] += o[k2]); if (o.bal != null) t.bal = (t.bal || 0) + o.bal; return t; }, {g:"Total", bal:null, cib:0, nCib:0, am:0, nAm:0, vj:0, mv:0, pend:0, cot3:0, ir:0, liq:0});
+    const T = R.reduce((t, o) => { ["cib", "nCib", "am", "nAm", "vj", "mv", "pend", "cot3", "ir", "liq"].forEach(k2 => t[k2] += o[k2]); t.prel += o.prel || 0; if (o.bal != null) t.bal = (t.bal || 0) + o.bal; return t; }, {g:"Total", bal:null, cib:0, nCib:0, am:0, nAm:0, vj:0, mv:0, pend:0, cot3:0, ir:0, liq:0, prel:0});
     T.dif = T.bal != null ? T.cib - T.bal : null; return {R, T, per, al};
   }
   function htmlDemo(s){
@@ -540,7 +546,7 @@ if (window.KT_DD) (() => {
         <p class="sub" style="margin:0;font-size:12px">Para os bens da amostra ainda sem cotação nem laudo, o sistema estima o valor de reposição pelo custo de aquisição corrigido pelo IPCA (Banco Central) até a data-base e aplica o estado de conservação e a vida útil remanescente do inventário. É um estudo preliminar: as 3 cotações de cada bem confirmam o valor.</p>
         ${D.ed() ? `<div><button type="button" class="btn sm" id="at-estudo">${E ? "Atualizar o estudo automático" : "Fazer o estudo automático"}</button></div>` : ""}
         ${E ? `<div style="font-size:12.5px;color:var(--ok)">Estudo de ${dBR(E.em)}: ${nA} bens com reposição estimada até ${String(E.ate || "").split("-").reverse().join("/")}${E.sem ? ` · ${E.sem} sem data de aquisição ou custo no CIB` : ""}.</div>` : ""}</div>`; })() : ""}
-      ${X.T.nAm ? `<div style="font-size:12.5px;color:${X.T.cot3 < X.T.nAm || X.T.pend ? "var(--warn)" : "var(--ok)"}">Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? ` · ${X.T.pend} ainda sem valor justo` : ""}. As cotações são lançadas em "Avaliar", na aba Valor justo · PPA.</div>` : `<div style="font-size:12.5px;color:var(--warn)">Selecione a amostra e lance as cotações (mínimo 3 por bem) na aba Valor justo · PPA.</div>`}</div>`;
+      ${X.T.nAm ? `<div style="font-size:12.5px;color:${X.T.cot3 < X.T.nAm || X.T.pend ? "var(--warn)" : "var(--ok)"}">Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? ` · ${X.T.pend} ainda sem valor justo` : ""}${X.T.prel ? ` · ${X.T.prel} com valor preliminar pelo estudo automático, a confirmar por cotação` : ""}. As cotações são lançadas em "Avaliar", na aba Valor justo · PPA.</div>` : `<div style="font-size:12.5px;color:var(--warn)">Selecione a amostra e lance as cotações (mínimo 3 por bem) na aba Valor justo · PPA.</div>`}</div>`;
   }
   /* relatório de confrontos (Excel ou PDF): pergunta a unidade (R$ mil ou reais) a cada emissão */
   function dadosConf(s, un){
@@ -558,7 +564,7 @@ if (window.KT_DD) (() => {
     const abas = [
       {nome:"Resumo por grupo", larguras:[40, 16, 16, 16, 8, 10, 18, 16, 18, 16, 18], linhas:[...cab("Confronto balancete × CIB × valor justo × mais ou menos-valia"),
         [H("Grupo"), H("Balancete"), H("CIB"), H("CIB − balancete"), H("Bens"), H("Na amostra"), H("Contábil da amostra avaliada"), H("Valor justo"), H("Mais ou menos-valia"), H(`Tributos diferidos (${Math.round(X.al * 100)}%)`), H("Líquida de impostos")],
-        ...X.R.map(o => lin(o, x => x)), lin(X.T, B), [], [Q.amostra], [`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}.`], ["Valor justo e mais ou menos-valia apenas dos bens da amostra já avaliados, sem extrapolar para o restante."]]},
+        ...X.R.map(o => lin(o, x => x)), lin(X.T, B), [], [Q.amostra], [`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}${X.T.prel ? `; ${X.T.prel} com valor preliminar pelo estudo automático, a confirmar por cotação` : ""}.`], ["Valor justo e mais ou menos-valia apenas dos bens da amostra já avaliados, sem extrapolar para o restante."]]},
       {nome:"Confronto analítico", larguras:[14, 40, 22, 20, 12, 16, 16, 16, 10, 16, 16, 12, 12, 16, 16, 16, 14, 24], linhas:[...cab(`Confronto analítico CIB × laudo, bem a bem (${CB.length} bens)`),
         [H("Código"), H("Descrição"), H("Grupo"), H("Local"), H("Aquisição"), H("Custo"), H("Depreciação acumulada"), H("Contábil (CIB)"), H("Na amostra"), H("Valor do laudo"), H("Mais ou menos-valia"), H("Vida rem. contábil (anos)"), H("Vida rem. laudo (anos)"), H("Depreciação anual contábil"), H("Depreciação anual pelo laudo"), H("Valor residual (laudo)"), H("Estado (laudo)"), H("Observação")],
         ...CB.map(x => [x.a.codigo, x.a.descricao, grupoRef(x.a.grupo).nome, x.a.local || "", dBR(x.a.aquisicao) === "—" ? "" : dBR(x.a.aquisicao), v(n(x.a.custo) || 0), v(n(x.a.deprAcum) || 0), v(x.cont), x.a.amostra ? "Sim" : "", z(v(x.vj)), z(v(x.mv)), x.remC == null ? "" : +x.remC.toFixed(1), z(x.vr), z(v(x.dC)), z(v(x.dL)), z(v(x.res)), String(x.estado || ""), x.semCib ? "Sem cadastro no CIB" : x.l ? "" : "Sem laudo"]),
@@ -573,7 +579,7 @@ if (window.KT_DD) (() => {
     P.semTermos = true; R.sec(P, 1, `Resumo por grupo, em ${un === "reais" ? "reais" : "R$ mil"}`);
     P.para(`${Q.amostra} Valor justo e mais ou menos-valia apenas dos bens da amostra já avaliados; tributos diferidos de ${Math.round(X.al * 100)}% (IRPJ e CSLL). Colunas: Diferença é o CIB menos o balancete; Amostra é o contábil dos bens da amostra já avaliados; Mais-valia negativa é menos-valia; Líquida é a mais-valia depois dos tributos diferidos.`, {size:8.5});
     P.table([{t:"Grupo", w:.2}, {t:"Balancete", w:.11}, {t:"CIB", w:.11}, {t:"Diferença", w:.11}, {t:"Amostra", w:.11}, {t:"Valor justo", w:.12}, {t:"Mais-valia", w:.12}, {t:"Líquida", w:.12}], [...X.R, X.T].map(o => [o.g, m(o.bal), m(o.cib), m(o.dif), m(o.am), m(o.vj), m(o.mv), m(o.liq)]));
-    P.para(`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}.`, {size:8.5});
+    P.para(`Pesquisa de mercado: ${X.T.cot3} de ${X.T.nAm} bens da amostra com 3 cotações ou mais${X.T.pend ? `; ${X.T.pend} ainda sem valor justo` : ""}${X.T.prel ? `; ${X.T.prel} com valor preliminar pelo estudo automático, a confirmar por cotação` : ""}.`, {size:8.5});
     R.sec(P, 2, `Confronto analítico CIB × laudo, bem a bem, em ${un === "reais" ? "reais" : "R$ mil"}`);
     P.para(`Todos os ${CB.length} bens do controle individual e do laudo, do maior para o menor valor; "(A)" marca os bens da amostra.${CB.length > 1500 ? " Este PDF traz os 1.500 maiores; a relação completa está no Excel." : ""}`, {size:8.5});
     if (CB.length) P.table([{t:"Bem", w:.26}, {t:"Contábil", w:.1}, {t:"Laudo", w:.1}, {t:"Mais-valia", w:.11}, {t:"Vida CIB", w:.09}, {t:"Vida laudo", w:.09}, {t:"Depr. CIB", w:.09}, {t:"Depr. laudo", w:.08}, {t:"Residual", w:.08}], CB.slice(0, 1500).map(x => [`${x.a.amostra ? "(A) " : ""}${x.a.codigo} · ${x.a.descricao}${x.semCib ? " (sem cadastro no CIB)" : x.l ? "" : " (sem laudo)"}`, m(x.cont), m(x.vj), m(x.mv), an(x.remC), an(x.vr), m(x.dC), m(x.dL), m(x.res)]));
@@ -669,7 +675,7 @@ if (window.KT_DD) (() => {
             <div class="sub" style="margin:0;font-size:11.5px">aquisição ${aqTxt(a)} · compra ${brl(a.custo)} · depreciação ${brl(Math.abs(n(a.deprAcum) || 0))} · residual ${brl(a.vlContabil)} · vida remanescente apurada ${vrTxt(s, a)} anos</div>
             ${r.av.length ? `<div class="sub" style="margin:0;font-size:11.5px;color:var(--warn,#F2C14E)">${esc(r.av.join("; "))}</div>` : ""}</td>
           <td class="dd-num">${brl(a.vlContabil)}</td><td>${a.nota ? `${a.nota} · ${NOTAS[a.nota - 1][1]}` : "—"}${a.situacao && a.situacao !== "Em uso" ? `<div class="sub" style="margin:0;font-size:11px">${esc(a.situacao)}</div>` : ""}</td><td class="dd-num">${vrCons(a) != null ? vrConsHtml(a) : r.vR != null ? `${String(r.vR).replace(".", ",")}<div class="sub" style="margin:0;font-size:10.5px">do sistema</div>` : "—"}</td><td class="dd-num">${(a.cot || []).length}</td>
-          <td class="dd-num">${r.vj != null ? brl(r.vj) : r.prev ? `<span class="sub" style="font-size:11px">prévia sem cotação<br>${brl(r.prev.vj)}</span>` : "—"}</td><td class="dd-num" style="color:${r.mv > 0 ? "var(--ok)" : r.mv < 0 ? "var(--bad)" : "inherit"}">${r.mv != null ? brl(r.mv) : r.prev ? `<span class="sub" style="font-size:11px">aguarda cotação</span>` : "—"}</td><td><button type="button" class="btn sm" data-av="${a.id}">Avaliar</button></td></tr>`; }).join("")}</tbody></table></div></div>`;
+          <td class="dd-num">${r.vj != null ? brl(r.vj) + (r.auto ? `<div class="sub" style="margin:0;font-size:10.5px;color:var(--warn,#F2C14E)">preliminar, sem cotação</div>` : "") : "—"}</td><td class="dd-num" style="color:${r.mv > 0 ? "var(--ok)" : r.mv < 0 ? "var(--bad)" : "inherit"}">${r.mv != null ? brl(r.mv) + (r.auto ? `<div class="sub" style="margin:0;font-size:10.5px;color:var(--warn,#F2C14E)">preliminar</div>` : "") : "—"}</td><td><button type="button" class="btn sm" data-av="${a.id}">Avaliar</button></td></tr>`; }).join("")}</tbody></table></div></div>`;
   }
   function vInv(s){
     const I = inventario(s), ed = D.ed() ? "" : "disabled", rec = bens(s).filter(a => a.inv?.em).sort((a, b) => String(b.inv.em).localeCompare(a.inv.em)).slice(0, 30);
@@ -719,7 +725,7 @@ if (window.KT_DD) (() => {
           <div class="fld full" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm primary" id="af-fb" ${ed}>Buscar o valor na tabela FIPE</button><a class="btn sm ghost" href="https://veiculos.fipe.org.br/" target="_blank" rel="noopener">Abrir o site da FIPE</a><span class="sub" id="af-fs" style="font-size:11.5px">Com o código FIPE e o ano-modelo, o sistema busca o preço médio. A mais ou menos-valia do veículo é o valor FIPE menos o valor residual contábil (${brl(a.vlContabil)}).</span></div>` : ""}</div>
         <div><b style="font-size:13.5px">Cotações de mercado</b> <span class="sub" style="font-size:12px">· mínimo 3, com a fonte; ao menos uma do exterior para bens relevantes</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><span class="sub" style="font-size:12px">Pesquisar este bem:</span>${linksMercado(a).map(([l, u]) => `<a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div>
-          ${r.auto ? `<p class="sub" style="margin:6px 0 0;font-size:12px;color:var(--warn)">Prévia pelo estudo automático (custo corrigido pelo IPCA): ${brl(r.prev?.vj)}. Não entra na mais ou menos-valia: ela só é calculada com as cotações de mercado deste bem.</p>` : ""}
+          ${r.auto ? `<p class="sub" style="margin:6px 0 0;font-size:12px;color:var(--warn)">Valor justo preliminar pelo estudo automático (custo corrigido pelo IPCA e depreciado pela vida útil remanescente): ${brl(r.vj)}. Lance as cotações de mercado deste bem para confirmar a mais ou menos-valia.</p>` : ""}
           <div class="tbl" style="margin-top:6px"><table><thead><tr><th>Fonte</th><th>País</th><th class="dd-num">Valor</th><th class="dd-num">Em R$</th><th>Tipo</th><th></th></tr></thead><tbody>${r.cot.map((q, i) => `<tr><td>${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.fonte || q.url)}</a>` : esc(q.fonte || "")}<div class="sub" style="margin:0;font-size:11px">${dBR(q.data)}${q.obs ? " · " + esc(q.obs) : ""}</div></td><td>${esc(q.pais || "Brasil")}</td><td class="dd-num">${esc(q.moeda || "BRL")} ${(+q.valor || 0).toLocaleString("pt-BR", {minimumFractionDigits:2})}</td><td class="dd-num">${q.brl != null ? brl(q.brl) : "sem PTAX"}</td><td>${esc(q.tipo || "novo")}</td><td>${D.ed() ? `<button type="button" class="btn sm ghost" data-cdel="${i}">Excluir</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="6" class="sub">Nenhuma cotação.</td></tr>`}</tbody></table></div></div>
         ${D.ed() ? `<div class="form"><div class="fld"><label for="cq-f">Fonte (empresa ou site)</label><input id="cq-f" placeholder="ex.: fabricante, revenda, marketplace"></div><div class="fld"><label for="cq-u">Endereço (URL)</label><input id="cq-u" inputmode="url" placeholder="https://"></div>
           <div class="fld"><label for="cq-p">País</label><select id="cq-p"><option>Brasil</option><option>Exterior</option></select></div><div class="fld"><label for="cq-m">Moeda</label><select id="cq-m"><option>BRL</option><option>USD</option><option>EUR</option></select></div>
@@ -822,8 +828,9 @@ if (window.KT_DD) (() => {
     const h = D.cab("Avaliação de ativos", "Avaliação de ativos", "Valor justo dos bens para o PPA (mais e menos-valia), inventário físico com código de barras e fotos, revisão da vida útil e do valor residual, e imóveis.");
     const tabs = `<div class="dd-tabs">${abas.map(([k2, l]) => `<button type="button" class="fbtn" data-at="${k2}" aria-pressed="${S.atTab === k2}">${l}</button>`).join("")}</div>`;
     const ext = (window.KT_ATV_ABAS || []).find(x => x[0] === S.atTab);
+    const antiga = s && D.ed() && baseAntiga(s) ? `<div class="card" style="border:2px solid var(--bad);display:flex;flex-direction:column;gap:8px"><b style="color:var(--bad)">A base de bens deste target está sem a descrição detalhada de cada ativo</b><p class="sub" style="margin:0;font-size:12.5px">Ela foi lida por uma versão anterior: os ${bens(s).length.toLocaleString("pt-BR")} bens estão só com o nome da conta, e a amostra, o inventário e a mais ou menos-valia ficam errados. Envie de novo a planilha do controle individual de bens (posição analítica do ativo): o sistema apaga a base antiga, lê a descrição detalhada, os valores e as datas, refaz a amostra e calcula o valor justo preliminar.</p><div><label class="btn sm primary">Reenviar a planilha e refazer a base<input type="file" id="at-reler" accept=".xlsx,.xlsm,.ods,.csv,.txt" hidden></label></div></div>` : "";
     const corpo = !s ? `<div class="empty">Cadastre o target (ou o cliente do trabalho avulso) na Base inicial.</div>` : ext ? ext[2].html(s) : S.atTab === "vj" ? vVJ(s) : S.atTab === "inv" ? vInv(s) : S.atTab === "depr" ? vDepr(s) : vBase(s);
-    host.innerHTML = h + tabs + `<div class="dd-split" style="margin-top:14px">${sd.html}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${corpo}</div></div>`;
+    host.innerHTML = h + tabs + `<div class="dd-split" style="margin-top:14px">${sd.html}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${antiga}${corpo}</div></div>`;
     $$("[data-cfr]", host).forEach(b => b.onclick = () => s && emitirConf(s, b.dataset.cfr));
     sd.bind(host); $$("[data-at]", host).forEach(b => b.onclick = () => { S.atTab = b.dataset.at; renderView(); }); if (!s) return;
     if (ext){ ext[2].bind?.(host, s); return; }
@@ -856,9 +863,13 @@ if (window.KT_DD) (() => {
       if (a.value !== (C1.inspDe || "") || b.value !== (C1.inspAte || "")) D.up(s, {ativos:{inspDe:a.value, inspAte:b.value}}); }, 2500); }; }); /* grava as duas datas juntas, depois que a pessoa termina de digitar */
     const L0 = r => r.avisos?.length ? ` · ${r.avisos.length} aviso(s) de leitura no passo 5` : "";
     const cib = $("#at-cib", host); if (cib) cib.onchange = async () => { const fl = cib.files[0]; if (!fl) return; const nome = fl.name || "", eb = $("#at-err", host); if (eb) eb.hidden = true; S.atErr = "";
-      try{ toast("Lendo " + nome + "…"); const r = await importarCIB(s, fl, ""); toast(`${r.n} bens importados do CIB${L0(r)}${r.qa ? ` · amostra de ${cfg(s).cobertura}% selecionada: ${r.qa} bens` : ""}`); }
+      try{ toast("Lendo " + nome + "…"); const r = await importarCIB(s, fl, ""); toast(`${r.n} bens importados do CIB${L0(r)}${r.qa ? ` · amostra de ${cfg(s).cobertura}% selecionada: ${r.qa} bens` : ""}`); estudoSilencioso(s); }
       catch(e){ console.error(e); const m = /permission|insufficient/i.test(e.message || e.code || "") ? "sem permissão para gravar os bens nesta base. Saia e entre de novo; se continuar, peça a um sócio para conferir o seu usuário" : (e.message || "não foi possível ler"); S.atErr = `CIB (${nome}): ${m}.`; S.atErrSup = s.id; err(S.atErr); }
       finally{ try{ cib.value = ""; }catch(e){} } }; /* permite escolher o mesmo arquivo de novo */
+    const rl = $("#at-reler", host); if (rl) rl.onchange = async () => { const fl = rl.files[0]; if (!fl) return; const L = bens(s), nInv = L.filter(a => a.inv?.em).length;
+      if (!confirm(`Apagar os ${L.length} bens gravados${nInv ? ` (inclusive ${nInv} registro(s) de inventário feitos sobre a base antiga)` : ""} e refazer a base com "${fl.name}"?`)){ rl.value = ""; return; }
+      try{ toast("Lendo " + fl.name + "…"); const r = await importarCIB(supById(s.id) || s, fl, "", true); toast(`Base refeita: ${r.n} bens com a descrição detalhada${r.qa ? ` · amostra: ${r.qa} bens` : ""}`); estudoSilencioso(s); }
+      catch(e){ console.error(e); S.atErr = `CIB (${fl.name}): ${e.message || "não foi possível ler"}. A base antiga foi mantida.`; S.atErrSup = s.id; err(S.atErr); } };
     const tb = $("#at-trazer", host); if (tb) tb.onclick = async () => { tb.disabled = true; tb.textContent = "Trazendo…"; S.atErr = "";
       try{ const r = await trazerBase(s); toast(r.msg); if (r.falhas.length){ S.atErr = r.falhas.join(" "); S.atErrSup = s.id; } }catch(e){ console.error(e); S.atErr = "Base inicial: " + (e.message || "não foi possível trazer os documentos") + "."; S.atErrSup = s.id; } renderView(); };
     $$("[data-dbt]", host).forEach(x => x.onchange = () => { (S.atDocTipo ||= {})[x.dataset.dbt] = x.value; renderView(); });
