@@ -684,7 +684,7 @@ if (window.KT_DD) (() => {
     const cmp = $("#at-cmp", host); if (cmp) cmp.ontoggle = () => { S.atCmp = cmp.open; };
     const amb = $("#at-amb", host); if (amb) amb.onchange = async () => { await D.up(s, {ativos:{amostraBase:amb.value}}); const q = await selecionar80(supById(s.id) || s); toast(`Amostra refeita: ${q} bens`); renderView(); };
     const dt = $("#at-det", host); if (dt) dt.ontoggle = () => { S.atLista = dt.open; };
-    const dbl = $("#at-dbl", host); if (dbl) dbl.onchange = () => D.up(s, {ativos:{dataBaseLaudo:dbl.value}});
+    const dbl = $("#at-dbl", host); if (dbl) dbl.onchange = () => { clearTimeout(window.__ktDtL); window.__ktDtL = setTimeout(() => { if (dbl.isConnected && dbl.value !== (cfg(supById(s.id) || s).dataBaseLaudo || "")) D.up(s, {ativos:{dataBaseLaudo:dbl.value}}); }, 1500); }; /* espera a pessoa terminar de digitar dia, mês e ano */
     $$("[data-esc]", host).forEach(c => c.onchange = async () => { const s1 = supById(s.id) || s, at = new Set(Array.isArray(cfg(s1).foraEscopo) ? cfg(s1).foraEscopo : FORA_PADRAO); if (c.checked) at.delete(c.dataset.esc); else at.add(c.dataset.esc);
       await D.up(s1, {ativos:{foraEscopo:[...at]}}); const q = await selecionar80(supById(s.id) || s); toast(`Escopo atualizado · amostra refeita: ${q} bens (${pc(cobertura(supById(s.id) || s).pct, 1)} do valor no escopo)`); renderView(); });
     const sb80 = $("#at-sel80", host); if (sb80) sb80.onclick = async () => { sb80.disabled = true; const q = await selecionar80(supById(s.id) || s); toast(`Amostra selecionada: ${q} bens (${pc(cobertura(supById(s.id) || s).pct, 1)} do valor)`); renderView(); };
@@ -710,7 +710,7 @@ if (window.KT_DD) (() => {
       try{ const r = await trazerBase(s); toast(r.msg); if (r.falhas.length){ S.atErr = r.falhas.join(" "); S.atErrSup = s.id; } }catch(e){ console.error(e); S.atErr = "Base inicial: " + (e.message || "não foi possível trazer os documentos") + "."; S.atErrSup = s.id; } renderView(); };
     $$("[data-dbt]", host).forEach(x => x.onchange = () => { (S.atDocTipo ||= {})[x.dataset.dbt] = x.value; renderView(); });
     const lp = $("#at-limpa", host); if (lp) lp.onclick = async () => { if (!confirm(`Apagar os ${bens(s).length} bens deste target?`)) return; await apagarMuitos(bens(s).map(a => a.id)); toast("Base apagada"); };
-    const db = $("#at-db", host); if (db) db.onchange = () => D.up(s, {ativos:{dataBase:db.value, dataBaseCib:db.value}});
+    const db = $("#at-db", host); if (db) db.onchange = () => { clearTimeout(window.__ktDtC); window.__ktDtC = setTimeout(() => { const C1 = cfg(supById(s.id) || s); if (db.isConnected && db.value !== (C1.dataBaseCib || C1.dataBase || "")) D.up(s, {ativos:{dataBase:db.value, dataBaseCib:db.value}}); }, 1500); };
     const cf = $("#at-cf", host); if (cf) cf.onsubmit = async e => { e.preventDefault(); const v = id => $("#" + id, host).value.trim();
       await D.up(s, {ativos:{base:v("at-base"), cobertura:n(v("at-cob")) || 80, metodo:v("at-met"), residual:n(v("at-res")) ?? 10, obsoleto:n(v("at-obs")) ?? 30, intern:n(v("at-int")) || 0, ptax:{...(cfg(s).ptax || {}), USD:n(v("at-px-USD")) || null, EUR:n(v("at-px-EUR")) || null}}}); toast("Premissas salvas"); };
     const px = $("#at-ptax", host); if (px) px.onclick = async () => { px.disabled = true; const C = cfg(s), o = {...(C.ptax || {})}, ok = [];
@@ -730,5 +730,7 @@ if (window.KT_DD) (() => {
       try{ const r = await estudoAuto(s); toast(r.n ? `Estudo automático: ${r.n} bens com reposição estimada${r.sem ? ` · ${r.sem} sem data de aquisição ou custo` : ""}` : "Nenhum bem da amostra tem data de aquisição e custo no CIB"); }catch(e){ console.error(e); toast("Não consegui consultar o IPCA no Banco Central: tente de novo mais tarde."); } renderView(); };
     const vr = $("#at-vr", host); if (vr) vr.onsubmit = async e => { e.preventDefault(); const o = {}; $$("[data-vrp]", host).forEach(i => { const g = i.dataset.vrp; o[g] = {pct:n(i.value) || 0, desp:n($(`[data-vrd="${CSS.escape(g)}"]`, host).value) || 0}; }); await D.up(s, {ativos:{vr:o}}); toast("Valores residuais salvos"); };
   };
+  /* campos de data: enquanto o ano está sendo digitado (0002, 0020, 0202) nada é gravado nem a tela é refeita; só a data completa vale */
+  if (!window.__ktDataOk){ window.__ktDataOk = true; document.addEventListener("change", e => { const t = e.target; if (!t || t.type !== "date" || !t.value) return; const y = +String(t.value).slice(0, 4); if (y < 1900 || y > 2100) e.stopImmediatePropagation(); }, true); }
   window.KT_ATV = {resumoAmostra, selecionar80, grupoBem, estudoAuto, fatorIpca, folhaPdf, importarCIB, docsBase, trazerBase, daBase, tipoDocAtivo, dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
 })();

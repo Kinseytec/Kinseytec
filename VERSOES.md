@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.65 — 2026-12-28 · Campos de data: digitação do ano
+- Ao digitar a data no computador, o sistema gravava o ano pela metade (0002) e refazia a tela, impedindo terminar a digitação. Agora a data só é gravada quando o ano está completo (entre 1900 e 2100). Vale para todos os campos de data, como a data-base do CIB e a do laudo. Nas datas-base do CIB e do laudo, o sistema ainda espera a pessoa terminar de digitar dia, mês e ano antes de gravar.
+
 ## v3.64 — 2026-12-28 · Colaboradores da equipe Kinsey passam a editar
 - O perfil "Colaborador (equipe Kinsey)" passa a editar como o perfil Editor, dentro do cliente a que pertence: importar e reler documentos, avaliação de ativos (CIB, escopo, amostra, inventário), análises, pareceres e unificação de duplicados.
 - Continua só com o administrador: usuários e convites, liberação do relatório, bases de clientes, reclassificação de contas e exclusão de contas do EBITDA.
