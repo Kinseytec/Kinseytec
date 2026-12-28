@@ -1,5 +1,11 @@
 # Registro de versões
 
+## v3.69 — 2026-12-28 · Amostras adicionais por valor e cobertura sobre todo o ativo
+- Amostras adicionais: no passo da amostra, os botões "+5, +10, +20, +50 bens" incluem os próximos bens de maior valor, mesmo que a cobertura passe da pedida. Elas ficam na amostra quando a seleção é refeita e podem ser retiradas (as já inventariadas ficam).
+- Cobertura pedida: 80%, 85%, 90%, 95% ou 100% do valor, escolhida na própria tela da amostra.
+- Sem inventário físico por padrão: imóveis (edificações, benfeitorias e terrenos) e instalações. Continuam podendo ser marcados de volta, tipo a tipo. Vale para os targets que ainda não mexeram no escopo.
+- O resumo passa a mostrar a cobertura da amostra sobre os bens com inventário físico e sobre todo o ativo, quanto os tipos sem inventário físico representam e a cobertura somando esses tipos, conferidos por documentos e laudo.
+
 ## v3.68 — 2026-12-28 · Amostra pelo valor original do bem
 - Base da amostragem: passa a ser o valor original do bem (coluna "Valor Original" do controle individual de bens), e não o valor residual, porque há muitos bens com residual zero. Vale para todos os targets; a amostra é refeita ao reenviar a planilha ou ao tocar em "Selecionar amostra".
 - O resumo por tipo de produto mostra o valor original e o residual lado a lado; a lista da amostra, o inventário, a folha de contagem e o relatório fotográfico mostram o valor original de cada bem. Os percentuais do escopo e da cobertura são calculados sobre o valor original.
