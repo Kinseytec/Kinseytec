@@ -8,6 +8,10 @@
 - Inventário físico: filtro "Mostrar por tipo de produto" na lista de bens a inspecionar (máquinas e equipamentos, móveis e utensílios…).
 - "Todos na amostra" por tipo de produto: o tipo marcado entra inteiro na amostra, inclusive os bens com valor líquido zero. Veículos já vêm marcados.
 - Veículos: campos de marca, modelo e ano, placa, código FIPE, mês de referência e valor de tabela FIPE na avaliação do bem. Com o valor FIPE lançado, ele é o valor justo do veículo, sem exigir 3 cotações.
+- Mais ou menos-valia: só é calculada com cotação de mercado, valor FIPE, laudo ou valor do consultor. O estudo automático (custo corrigido pelo IPCA) passa a aparecer só como prévia, sem entrar na mais ou menos-valia nem nos totais.
+- Valor justo pelas cotações: a depreciação usa a vida útil remanescente informada na inspeção; sem ela, a vida remanescente apurada pelo sistema (antes usava 50% fixo).
+- Lista do Valor justo · PPA: cada bem mostra a descrição completa, código, tipo de produto, data de aquisição, valor de compra, depreciação, valor residual e vida remanescente apurada.
+- Nova vida útil remanescente apurada pelo consultor (com os responsáveis pelos ativos da empresa): aparece em amarelo-ouro, ao lado da apurada pelo sistema, na lista da amostra, no inventário, nos registros e no Valor justo · PPA, e sai no CSV. Os registros do inventário mostram a descrição completa do bem, com aquisição, compra, depreciação e residual.
 - Bens baixados ou com quantidade zero: ficam gravados, mas saem da amostra e do total da base, e são contados à parte no quadro de origem dos bens. A ficha do bem mostra a quantidade e a baixa.
 
 ## v3.65 — 2026-12-28 · Datas digitáveis e amostra com produto, descrição sintética, aquisição e vida remanescente
