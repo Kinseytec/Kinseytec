@@ -1,6 +1,13 @@
 # Registro de versões
 
-## v3.65 — 2026-12-28 · Campos de data: digitação do ano
+## v3.65 — 2026-12-28 · Datas digitáveis e amostra com produto, descrição sintética, aquisição e vida remanescente
+- Amostra de ativos (tela, inventário, folha de contagem em PDF e lista CSV): além do código, custo, depreciação e líquido, traz o nome do produto, a descrição sintética (conta), a data de aquisição e a vida útil remanescente apurada pelo sistema.
+- Datas do inventário físico (início e fim), informadas no passo 5 ou na aba Inventário físico: a vida remanescente é apurada na data de início da inspeção (vida útil do bem menos o tempo desde a aquisição; sem vida útil na planilha, usa a vida padrão do grupo). O período sai na capa da folha de contagem.
+- Leitura do CIB reconhece as colunas "Descr. Sint." e "Nome do Produto".
+- Resumo por tipo de produto: os tipos passam a ser a descrição sintética da planilha (máquinas e equipamentos industriais, instalações industriais, móveis…), com a quantidade de bens de cada um; código de grupo ("01", "10") não é mais usado como nome.
+- Novo quadro "Como os 80% da amostra foram formados": bens e valor que entraram pelos maiores valores, pelo mínimo por tipo de produto, o menor valor incluído e a concentração (10, 25, 50, 100 maiores).
+- Novo quadro "De onde vêm os bens gravados": quantidade por arquivo de CIB, bens do laudo sem par no CIB, sobras do inventário, bens sem valor e linhas repetidas. A base da amostra pelo CIB conta só os bens do CIB.
+- Registrar bem (inventário físico): mostra a ficha completa do bem no CIB (descrição, descr. sint., plaqueta, aquisição, custo, depreciação, líquido, vida útil e vida remanescente apurada). Com vida remanescente apurada igual a zero, o consultor é obrigado a informar a vida remanescente observada.
 - Ao digitar a data no computador, o sistema gravava o ano pela metade (0002) e refazia a tela, impedindo terminar a digitação. Agora a data só é gravada quando o ano está completo (entre 1900 e 2100). Vale para todos os campos de data, como a data-base do CIB e a do laudo. Nas datas-base do CIB e do laudo, o sistema ainda espera a pessoa terminar de digitar dia, mês e ano antes de gravar.
 
 ## v3.64 — 2026-12-28 · Colaboradores da equipe Kinsey passam a editar
