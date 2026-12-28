@@ -4,6 +4,8 @@
 - Base da amostragem: passa a ser o valor original do bem (coluna "Valor Original" do controle individual de bens), e não o valor residual, porque há muitos bens com residual zero. Vale para todos os targets; a amostra é refeita ao reenviar a planilha ou ao tocar em "Selecionar amostra".
 - O resumo por tipo de produto mostra o valor original e o residual lado a lado; a lista da amostra, o inventário, a folha de contagem e o relatório fotográfico mostram o valor original de cada bem. Os percentuais do escopo e da cobertura são calculados sobre o valor original.
 - Em Valor justo · PPA, o campo "Representatividade sobre" permite voltar ao valor contábil líquido, se o trabalho pedir.
+- Inventário no celular: o registro do bem não se perde mais se o navegador recarregar a página ao voltar da câmera. Código, nota, vida útil, observação e as fotos já enviadas ficam guardados no aparelho a cada passo, e o sistema reabre o registro sozinho, no mesmo ponto.
+- Fotos mais leves e rápidas: a imagem é lida uma vez só, reduzida antes do envio, e sobe em segundo plano enquanto o consultor continua preenchendo. O botão Salvar espera o envio terminar. A janela do registro não fecha mais ao tocar fora dela.
 - Leitura: reconhece a planilha com as colunas "Descrição do item individual" (descrição do bem) e "Descrição do ativo imobilizado" (tipo de produto).
 
 ## v3.67 — 2026-12-28 · Mais ou menos-valia preliminar automática e base de bens sem descrição

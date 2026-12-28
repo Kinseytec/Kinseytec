@@ -773,8 +773,21 @@ if (window.KT_DD) (() => {
       else await upd(a, {inv:null, invHist:[...(a.invHist || []), reg].slice(-20), ...(a.nota === a.inv.nota ? {nota:null} : {}), ...(a.vidaRem === a.inv.vidaRem ? {vidaRem:null} : {}), ...(a.situacao === a.inv.situacao ? {situacao:null} : {})});
       close(); toast("Registro excluído"); renderView(); };
   }
-  function registrar(s, cod0, id0){
-    const ed = D.ed(); if (!ed) return; let fotos = {}, gps = null;
+  const RASC = "kt_inv_rascunho";
+  const rascLer = () => { try{ const d = JSON.parse(localStorage.getItem(RASC) || "null"); return d && Date.now() - d.t < 30 * 60000 ? d : null; }catch(e){ return null; } };
+  const rascLimpa = () => { try{ localStorage.removeItem(RASC); }catch(e){} };
+  /* prepara a foto com uma única leitura da imagem: reduz, faz a miniatura e lê o código de barras, e libera a memória em seguida */
+  async function prepFoto(f, max, lerCod){
+    let bmp = null, c = null; try{
+      bmp = await createImageBitmap(f); const k = Math.min(1, max / Math.max(bmp.width, bmp.height)); c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      try{ bmp.close(); }catch(e){} bmp = null;
+      const blob = await new Promise(r => c.toBlob(b => r(b), "image/jpeg", .8)); if (!blob) throw new Error("sem imagem");
+      let mini = ""; try{ const m = document.createElement("canvas"); m.width = 240; m.height = 180; const g = m.getContext("2d"), kk = Math.max(240 / c.width, 180 / c.height), dw = c.width * kk, dh = c.height * kk; g.fillStyle = "#fff"; g.fillRect(0, 0, 240, 180); g.drawImage(c, (240 - dw) / 2, (180 - dh) / 2, dw, dh); mini = m.toDataURL("image/jpeg", .72); m.width = m.height = 0; }catch(e){}
+      let cod = ""; if (lerCod && "BarcodeDetector" in window){ try{ const r = await new BarcodeDetector().detect(c); cod = r[0]?.rawValue ? String(r[0].rawValue) : ""; }catch(e){} }
+      c.width = c.height = 0; return {blob, mini, cod};
+    }catch(e){ try{ bmp && bmp.close(); }catch(x){} if (c) c.width = c.height = 0; return {blob:f, mini:"", cod:""}; } }
+  function registrar(s, cod0, id0, R0){
+    const ed = D.ed(); if (!ed) return; let fotos = R0?.fotos ? {...R0.fotos} : {}, gps = null; const pend = new Set();
     /* local do registro (evidência): só com a autorização do aparelho; sem ela, o registro segue normalmente */
     try{ navigator.geolocation?.getCurrentPosition(g => { gps = {lat:+g.coords.latitude.toFixed(6), lng:+g.coords.longitude.toFixed(6), prec:Math.round(g.coords.accuracy || 0)}; const e = $("#iv-gps"); if (e) e.textContent = `Local registrado (precisão de ${gps.prec} m).`; }, () => {}, {enableHighAccuracy:true, timeout:8000, maximumAge:60000}); }catch(e){}
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Inventário físico</div><h2>${id0 ? "Editar registro" : "Registrar bem"}</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
@@ -799,30 +812,46 @@ if (window.KT_DD) (() => {
         ${zero ? `<div style="color:var(--bad);font-weight:700;padding-top:4px">Vida remanescente apurada igual a zero: informe obrigatoriamente a vida útil remanescente observada no local.</div>` : ""}</div>` : `<span style="color:var(--warn,#F2C14E)">Código fora do CIB: será registrado como sobra.</span>`;
       const lv = $("#iv-vrl"); if (lv) lv.textContent = zero ? "Nova vida útil remanescente, apurada pelo consultor (anos) · obrigatória" : "Nova vida útil remanescente, apurada pelo consultor (anos)"; $("#iv-vr").placeholder = a && vr != null && !zero ? `apurada: ${vr.toLocaleString("pt-BR")}` : ""; $("#iv-vr").dataset.obr = zero ? "1" : "";
       if (a && !$("#iv-l").value) $("#iv-l").value = a.local || ""; return a; };
-    $("#iv-c").oninput = acha; acha();
+    { const sc = $("#scrim"); if (sc) sc.addEventListener("click", e => { if (e.target.id === "scrim") e.stopImmediatePropagation(); }, true); $$("#layer [data-x]").forEach(b => b.addEventListener("click", rascLimpa, true)); }
+    const rasc = () => { try{ if (!$("#iv")) return; localStorage.setItem(RASC, JSON.stringify({t:Date.now(), sid:s.id, id0:id0 || "", cod:$("#iv-c").value.trim(), nota, vr:$("#iv-vr").value, sit:$("#iv-s").value, local:$("#iv-l").value, obs:$("#iv-o").value, desc:$("#iv-d")?.value || "", fotos})); }catch(e){} };
+    $("#iv-c").oninput = () => { acha(); rasc(); }; acha();
     if (ant?.inv){ const I = ant.inv; $("#iv-c").readOnly = true; const bl = $("#iv-ler"); if (bl) bl.hidden = true; nota = I.nota || null; $$("[data-in]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.in === nota)));
       $("#iv-vr").value = I.vidaRem ?? ""; if (I.situacao) $("#iv-s").value = I.situacao; $("#iv-l").value = I.local || ""; $("#iv-o").value = I.obs || ""; if (ant.origem === "sobra") $("#iv-d").value = ant.descricao || "";
       if (I.foto) $("#iv-f1s").textContent = "Foto já anexada (tire outra para trocar)"; if (I.fotoPlaq) $("#iv-f2s").textContent = "Foto já anexada (tire outra para trocar)";
       const sb = $("#iv button[type=submit]"); if (sb) sb.textContent = "Salvar correção"; }
+    if (R0){ nota = R0.nota || nota; $$("[data-in]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.in === nota))); if (R0.vr) $("#iv-vr").value = R0.vr; if (R0.sit) $("#iv-s").value = R0.sit; if (R0.local) $("#iv-l").value = R0.local; if (R0.obs) $("#iv-o").value = R0.obs; if (R0.desc && $("#iv-d")) $("#iv-d").value = R0.desc;
+      [["foto", "#iv-f1"], ["fotoPlaq", "#iv-f2"]].forEach(([k, q]) => { const f = fotos[k]; if (!f) return; $(q + "s").textContent = f.url ? "Foto já enviada e guardada" : "Miniatura guardada; envie a foto de novo"; if (f.mini) $(q + "p").innerHTML = `<img src="${f.mini}" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line-2);margin-top:4px">`; }); }
+    $("#iv").addEventListener("input", rasc); $("#iv").addEventListener("change", rasc); $$("[data-in]").forEach(x => x.addEventListener("click", () => setTimeout(rasc, 0))); $$("#iv label.btn").forEach(l => l.addEventListener("click", rasc));
     $("#iv-ler").onclick = () => leitor(c => { close(); registrar(s, c); });
-    const foto = (inp, k, lab) => { $(inp).onchange = async () => { const f = $(inp).files[0]; if (!f) return; $(lab).textContent = "Enviando…"; try{ const b = await shrink(f, Store.db ? 1600 : 800); let mini = ""; try{ const ou = URL.createObjectURL(b), m = await miniatura(ou); URL.revokeObjectURL(ou); if (m) mini = "data:image/jpeg;base64," + btoa(m.data); }catch(e){}
+    const foto = (inp, k, lab) => { $(inp).onchange = () => { const f = $(inp).files[0]; if (!f) return; const job = (async () => { $(lab).textContent = "Preparando a foto…"; rasc();
+        const P = await prepFoto(f, Store.db ? 1280 : 800, k === "fotoPlaq"), b = P.blob, mini = P.mini; try{ $(inp).value = ""; }catch(e){}
         const pv = $(lab.replace(/s$/, "p")); if (pv && mini) pv.innerHTML = `<img src="${mini}" alt="" style="width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--line-2);margin-top:4px">`;
-        let up = null, erro = ""; for (let t = 0; t < 2 && !up; t++){ try{ up = await Store.upload(b, {sup:s.id, tipo:"inventário físico do imobilizado", nome:`${k === "foto" ? "bem" : "plaqueta"}_${String($("#iv-c").value || "sem_codigo").replace(/[^\w.-]+/g, "_").slice(0, 40)}.jpg`}); }catch(e){ erro = /unauthorized|permission/i.test(e.code || e.message || "") ? "sem permissão para gravar arquivos nesta base" : /quota|billing/i.test(e.code || e.message || "") ? "o armazenamento do projeto está sem espaço ou sem faturamento ativo" : "falha de rede"; await new Promise(r => setTimeout(r, 800)); } }
-        if (!up){ if (mini) fotos[k] = {url:null, mini, pendente:true}; $(lab).innerHTML = `<b style="color:var(--bad)">A foto não subiu para o sistema (${erro}).</b> ${mini ? "Ficou guardada só a miniatura; tente enviar de novo." : "Tente de novo."}`; return; }
-        fotos[k] = {url:up.url, assetId:up.assetId || null}; if (mini) fotos[k].mini = mini; $(lab).textContent = Store.db ? "Foto enviada e guardada no sistema" : "Foto anexada";
-        if (k === "fotoPlaq" && "BarcodeDetector" in window && typeof createImageBitmap === "function"){ try{ const c = await new BarcodeDetector().detect(await createImageBitmap(f)); if (c[0]?.rawValue){ fotos.codLido = String(c[0].rawValue); if (!$("#iv-c").value.trim()){ $("#iv-c").value = c[0].rawValue; acha(); $(lab).textContent = "Foto anexada · código lido da foto"; } else if ($("#iv-c").value.trim().toLowerCase() !== String(c[0].rawValue).toLowerCase()) $(lab).innerHTML = `Foto anexada · <b style="color:var(--warn)">o código da foto (${esc(c[0].rawValue)}) é diferente do digitado</b>`; else $(lab).textContent = "Foto anexada · código confere com a foto"; } }catch(e){} }
-      }catch(e){ $(lab).textContent = "Falha no envio"; } }; };
+        if (mini){ fotos[k] = {url:null, mini, pendente:true}; rasc(); } if ($(lab)) $(lab).textContent = "Enviando a foto… pode continuar preenchendo.";
+        let up = null, erro = ""; for (let t = 0; t < 3 && !up; t++){ try{ up = await Store.upload(b, {sup:s.id, tipo:"inventário físico do imobilizado", nome:`${k === "foto" ? "bem" : "plaqueta"}_${String($("#iv-c")?.value || "sem_codigo").replace(/[^\w.-]+/g, "_").slice(0, 40)}.jpg`}); }catch(e){ erro = /unauthorized|permission/i.test(e.code || e.message || "") ? "sem permissão para gravar arquivos nesta base" : /quota|billing/i.test(e.code || e.message || "") ? "o armazenamento do projeto está sem espaço ou sem faturamento ativo" : "falha de rede"; await new Promise(r => setTimeout(r, 1200)); } }
+        if (!up){ if ($(lab)) $(lab).innerHTML = `<b style="color:var(--bad)">A foto não subiu para o sistema (${erro}).</b> ${mini ? "Ficou guardada só a miniatura; envie de novo." : "Tente de novo."}`; return; }
+        fotos[k] = {url:up.url, assetId:up.assetId || null}; if (mini) fotos[k].mini = mini; if (P.cod) fotos.codLido = P.cod; rasc(); if (!$(lab)) return; $(lab).textContent = Store.db ? "Foto enviada e guardada no sistema" : "Foto anexada";
+        if (P.cod){ if (!$("#iv-c").value.trim()){ $("#iv-c").value = P.cod; acha(); rasc(); $(lab).textContent += " · código lido da foto"; } else if ($("#iv-c").value.trim().toLowerCase() !== P.cod.toLowerCase()) $(lab).innerHTML = `Foto enviada · <b style="color:var(--warn)">o código da foto (${esc(P.cod)}) é diferente do digitado</b>`; else $(lab).textContent += " · código confere com a foto"; }
+      })().catch(e => { console.error(e); if ($(lab)) $(lab).textContent = "Falha no envio; tente de novo."; }); pend.add(job); job.finally(() => pend.delete(job)); }; };
     foto("#iv-f1", "foto", "#iv-f1s"); foto("#iv-f2", "fotoPlaq", "#iv-f2s"); foto("#iv-f1b", "foto", "#iv-f1s"); foto("#iv-f2b", "fotoPlaq", "#iv-f2s");
     $("#iv").onsubmit = async e => { e.preventDefault(); const c = $("#iv-c").value.trim(), er = $("#iv-err"); if (!c){ er.textContent = "Informe ou leia o código."; er.hidden = false; return; }
       if (!nota){ er.textContent = "Dê a nota de 1 a 5."; er.hidden = false; return; }
       const a0 = acha(); if ($("#iv-vr").dataset.obr === "1" && !(n($("#iv-vr").value) > 0)){ er.textContent = "A vida útil remanescente apurada pelo sistema é zero: informe a vida remanescente observada no local (em anos, maior que zero)."; er.hidden = false; $("#iv-vr").focus(); return; }
+      if (pend.size){ const sb = $("#iv button[type=submit]"), tx = sb?.textContent; if (sb){ sb.disabled = true; sb.textContent = "Aguardando o envio das fotos…"; } await Promise.all([...pend]); if (sb){ sb.disabled = false; sb.textContent = tx; } }
       const a = a0, inv = {em:nowISO(), por:eu(), nota, vidaRemSis:a0 ? vidaRemSis(s, a0) : null, vidaRem:$("#iv-vr").value.trim() === "" ? null : n($("#iv-vr").value), situacao:$("#iv-s").value, local:$("#iv-l").value.trim(), obs:$("#iv-o").value.trim(), ...fotos, ...(gps ? {gps} : {})};
       if (ant?.inv){ const I = ant.inv, novo = {...I, ...inv, em:I.em, por:I.por, foto:fotos.foto || I.foto, fotoPlaq:fotos.fotoPlaq || I.fotoPlaq, gps:I.gps || inv.gps, editadoEm:nowISO(), editadoPor:eu()}; Object.keys(novo).forEach(k => novo[k] === undefined && delete novo[k]);
         await upd(ant, {inv:novo, invHist:[...(ant.invHist || []), {...I, substituidoEm:nowISO(), substituidoPor:eu()}].slice(-20), nota, situacao:inv.situacao, vidaRem:inv.vidaRem, ...(ant.origem === "sobra" && $("#iv-d").value.trim() ? {descricao:$("#iv-d").value.trim()} : {})});
-        close(); toast("Registro corrigido"); renderView(); return; }
+        rascLimpa(); close(); toast("Registro corrigido"); renderView(); return; }
       if (a) await upd(a, {inv, nota:a.nota || nota, situacao:a.situacao || inv.situacao, vidaRem:a.vidaRem ?? inv.vidaRem});
       else await save(Store.set("ativos", "at" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {alvoId:s.id, origem:"sobra", codigo:c, descricao:$("#iv-d").value.trim() || "Bem sem cadastro no CIB", grupo:"", local:inv.local, custo:0, vlContabil:0, inv, criadoEm:nowISO()}));
-      close(); toast(a ? "Bem inventariado" : "Sobra registrada"); registrar(s, ""); };
+      rascLimpa(); close(); toast(a ? "Bem inventariado" : "Sobra registrada"); registrar(s, ""); };
+  }
+  /* retoma o registro que estava aberto quando o navegador recarregou a página (comum no celular ao voltar da câmera) */
+  function retomarRasc(){ const d = rascLer(); if (!d || !d.sid || !(d.cod || d.fotos?.foto || d.fotos?.fotoPlaq)) return; let n0 = 0;
+    const tm = setInterval(() => { if (++n0 > 40) return clearInterval(tm); try{ const sup = typeof supById === "function" && supById(d.sid); if (!sup || !(S.ativos || []).some(a => a.alvoId === d.sid) || !D.ed()) return; clearInterval(tm); if ($("#layer")?.innerHTML) return;
+        S.ddSel = d.sid; S.atTab = "inv"; const go = document.querySelector('[data-go="ativos"]'); if (go) go.click();
+        setTimeout(() => { try{ registrar(supById(d.sid), d.cod || "", d.id0 || "", d); toast("Registro do inventário retomado: os dados e as fotos já enviadas foram mantidos"); }catch(e){ console.error(e); } }, 900); }catch(e){} }, 1000); }
+  if (typeof window !== "undefined") setTimeout(retomarRasc, 1500);
+  { const __fim = 0;
   }
 
   /* ---------------- pasta ---------------- */
