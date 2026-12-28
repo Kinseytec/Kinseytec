@@ -80,6 +80,8 @@ function KTPdf(){
   const api = {W, H, M, CW, get y(){ return y; }, set y(v){ y = v; },
     image(x, yy, w, h, im){ if (!im || !im.data) return; let k = imgs.indexOf(im); if (k < 0){ imgs.push(im); k = imgs.length - 1; } ops.push(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(H - yy - h).toFixed(2)} cm /Im${k + 1} Do Q`); },
     page(){ ops = []; pages.push(ops); y = M + 18; return api; },
+    /* área clicável que abre um endereço (ex.: a foto guardada na base) */
+    link(x, yy, w, h, url){ if (!ops || !/^https?:\/\//i.test(String(url || ""))) return; (ops.links = ops.links || []).push([x, H - yy - h, x + w, H - yy, String(url)]); },
     text(x, yy, s, sz=9.5, b=false, c=[27,36,51]){ ops.push(`BT /${b ? "F2" : "F1"} ${sz} Tf ${rgb(c)} rg ${x.toFixed(2)} ${(H - yy).toFixed(2)} Td (${esc(s)}) Tj ET`); },
     rect(x, yy, w, h, c){ ops.push(`${rgb(c)} rg ${x.toFixed(2)} ${(H - yy - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); },
     poly(pts, c){ if (pts.length < 3) return; ops.push(`${rgb(c)} rg ${pts.map(([px, py], i) => `${px.toFixed(2)} ${(H - py).toFixed(2)} ${i ? "l" : "m"}`).join(" ")} h f`); },
@@ -111,7 +113,8 @@ function KTPdf(){
       const objs = [], add = s => { objs.push(s); return objs.length; };
       add("<< /Type /Catalog /Pages 2 0 R >>"); add(""); add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"); add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
       const xo = imgs.map(im => add(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n${im.data}\nendstream`)), xr0 = xo.length ? ` /XObject << ${xo.map((o, i) => `/Im${i + 1} ${o} 0 R`).join(" ")} >>` : "";
-      const kids = pages.map(p => { const c = p.join("\n"), ci = add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`); return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xr0} >> /Contents ${ci} 0 R >>`); });
+      const kids = pages.map(p => { const c = p.join("\n"), ci = add(`<< /Length ${c.length} >>\nstream\n${c}\nendstream`); const an = (p.links || []).map(l => add(`<< /Type /Annot /Subtype /Link /Rect [${l.slice(0, 4).map(v => v.toFixed(2)).join(" ")}] /Border [0 0 0] /A << /S /URI /URI (${[...l[4]].map(ch => ch.charCodeAt(0) > 126 || ch.charCodeAt(0) < 32 ? encodeURIComponent(ch) : ch).join("").replace(/[\\()]/g, m => "\\" + m)}) >> >>`));
+        return add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xr0} >> /Contents ${ci} 0 R${an.length ? ` /Annots [${an.map(k => k + " 0 R").join(" ")}]` : ""} >>`); });
       objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + " 0 R").join(" ")}] /Count ${kids.length} >>`;
       const hx = t => "<FEFF" + [...String(t)].map(ch => ch.codePointAt(0) > 65535 ? "003F" : ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")).join("") + ">";
       const info = add(`<< /Title ${hx(title)} /Author (Kinsey BR) /Creator (KinseyTec) /Producer (KinseyTec) /CreationDate (D:${new Date().toISOString().replace(/[-:T]/g, "").slice(0,14)}) >>`);
