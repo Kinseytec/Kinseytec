@@ -6,7 +6,7 @@ const KT_FB = !KT_AUTH ? null : {
     KT_FB.me = r;
     const db = KT_AUTH.db, st = window.KT_USE_STORAGE ? firebase.storage() : null;
     Store.db = db; Store.mode = "live"; Store.sample = null;
-    Store.me = {id: r.email, email: r.email, role: r.role, canEdit: r.role === "admin" || r.role === "editor", canWrite: true};
+    Store.me = {id: r.email, email: r.email, role: r.role, canEdit: r.role === "admin" || r.role === "editor" || r.role === "colaborador", canWrite: true};
     Store.user = {profiles: async ids => Object.fromEntries(ids.map(i => [i, {name: i}]))};
     /* ---------- vários clientes: cada um com sua base; o administrador escolhe o cliente atual ---------- */
     const SCOPED = ["suppliers", "evidences", "contracts", "pareceres", "operacoes", "prospects", "presenca", "ativos"], CFGS = ["geral", "precos", "relatorio", "relatorio_log", "personalizado", "portal", "consultas", "esg_cadeias", "esg_validacao", "doc_tipos"];

@@ -18,7 +18,7 @@ service cloud.firestore {
     function inviteFor(em) { return get(/databases/$(database)/documents/invites/$(em)).data; }
     // acesso ao cliente: administrador vê todos; a equipe e o cliente só o próprio
     function doCliente(cid) { return isAdmin() || (isStaff() && cid != '' && myCli() == cid); }
-    function editaCliente(cid) { return isAdmin() || (isEditor() && cid != '' && myCli() == cid); }
+    function editaCliente(cid) { return doCliente(cid); }  // a equipe (colaborador) edita como o editor, dentro do próprio cliente
     function cliDe(d) { return d.get('clienteId', ''); }
 
     // convites: só o administrador cria; cada pessoa pode ler o próprio convite

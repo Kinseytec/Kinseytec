@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.64 — 2026-12-28 · Colaboradores da equipe Kinsey passam a editar
+- O perfil "Colaborador (equipe Kinsey)" passa a editar como o perfil Editor, dentro do cliente a que pertence: importar e reler documentos, avaliação de ativos (CIB, escopo, amostra, inventário), análises, pareceres e unificação de duplicados.
+- Continua só com o administrador: usuários e convites, liberação do relatório, bases de clientes, reclassificação de contas e exclusão de contas do EBITDA.
+
 ## v3.63 — 2026-12-28 · Avaliação de ativos: descrição de cada bem, escopo do PPA e resumo da amostra
 - Leitura do CIB: quando a planilha traz o código e o nome da conta contábil junto com os bens, o sistema passa a usar a coluna com a descrição de cada bem (a que muda de linha para linha) e a plaqueta, e guarda a conta como grupo. Sem plaqueta, numera os bens dentro de cada conta. Se o arquivo só trouxer o nome da conta ou repetir o saldo da conta em todas as linhas, a tela avisa.
 - Data-base (posição) do CIB: lida do próprio arquivo ("Posição em 31/07/2026") ou do nome do arquivo; quando a posição escrita no arquivo é diferente da informada, a data-base é ajustada e a tela avisa.
