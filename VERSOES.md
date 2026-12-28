@@ -7,6 +7,7 @@
 - Inventário no celular: o registro do bem não se perde mais se o navegador recarregar a página ao voltar da câmera. Código, nota, vida útil, observação e as fotos já enviadas ficam guardados no aparelho a cada passo, e o sistema reabre o registro sozinho, no mesmo ponto.
 - Fotos mais leves e rápidas: a imagem é lida uma vez só, reduzida antes do envio, e sobe em segundo plano enquanto o consultor continua preenchendo. O botão Salvar espera o envio terminar. A janela do registro não fecha mais ao tocar fora dela.
 - Base das análises e composição dos números: nos balancetes com menos de 12 meses (por exemplo, julho), a composição conta a conta passa a mostrar os valores acumulados do período, iguais ao saldo final do balancete, e em linha separada o valor anualizado (× 12 ÷ meses) usado nas análises e no valuation. A tabela de períodos mostra os dois valores.
+- Relatório fotográfico do inventário: cada bem passa a trazer o valor justo e a mais ou menos-valia (com a indicação de preliminar quando ainda não há cotação), o método, o valor da tabela FIPE, as cotações de mercado lançadas com o link de cada uma e os links de pesquisa do bem no mercado. O resumo por tipo ganha a mais ou menos-valia.
 - Leitura: reconhece a planilha com as colunas "Descrição do item individual" (descrição do bem) e "Descrição do ativo imobilizado" (tipo de produto).
 
 ## v3.67 — 2026-12-28 · Mais ou menos-valia preliminar automática e base de bens sem descrição
