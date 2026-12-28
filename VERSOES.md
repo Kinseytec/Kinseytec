@@ -14,6 +14,7 @@
 - Nova vida útil remanescente apurada pelo consultor (com os responsáveis pelos ativos da empresa): aparece em amarelo-ouro, ao lado da apurada pelo sistema, na lista da amostra, no inventário, nos registros e no Valor justo · PPA, e sai no CSV. Os registros do inventário mostram a descrição completa do bem, com aquisição, compra, depreciação e residual.
 - Relatório fotográfico do inventário (PDF): de cada bem inventariado, a descrição completa, valores contábeis, vida remanescente do sistema, nova vida útil do consultor, nova depreciação anual, código de barras lido automaticamente da foto da plaqueta e as fotos do bem e da plaqueta lado a lado, em tamanho padrão. O link "Abrir foto" abre a imagem guardada na base.
 - Planilha (Excel), aba Inventário: descrição completa, nova vida útil, nova depreciação anual, código de barras lido e links para a foto do bem e da plaqueta.
+- Veículos: botão "Buscar o valor na tabela FIPE" no Avaliar. Com o código FIPE e o ano-modelo (sugerido pela descrição ou pelo ano de aquisição), o sistema busca o preço médio e o mês de referência, e mostra a mais ou menos-valia contra o valor residual. Veículos baixados ou vendidos ficam fora.
 - Bens baixados ou com quantidade zero: ficam gravados, mas saem da amostra e do total da base, e são contados à parte no quadro de origem dos bens. A ficha do bem mostra a quantidade e a baixa.
 
 ## v3.65 — 2026-12-28 · Datas digitáveis e amostra com produto, descrição sintética, aquisição e vida remanescente

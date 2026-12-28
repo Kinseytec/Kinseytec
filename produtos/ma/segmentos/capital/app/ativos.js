@@ -479,6 +479,17 @@ if (window.KT_DD) (() => {
   }
   /* links de pesquisa de mercado já preenchidos com a descrição do bem */
   const buscaQ = a => [a.descricao, a.marca, a.modelo].filter(Boolean).join(" ").replace(/\bEXEMPLO\b/g, "").replace(/\s+/g, " ").trim();
+  /* FIPE: busca o preço médio pelo código FIPE e pelo ano-modelo, na fonte pública já usada no cadastro (BrasilAPI) */
+  const anoDe = a => { const m = /\b(19[89]\d|20[0-3]\d)\b/.exec(String(a.descricao || "") + " " + String(a.sint || "")); return a.fipe?.ano || (m ? +m[1] : null) || (a.aquisicao ? +String(a.aquisicao).slice(0, 4) : null); };
+  async function fipePreco(codigo, ano){
+    const c = String(codigo || "").replace(/[^\d]/g, ""); if (c.length !== 7) throw new Error("Informe o código FIPE com 7 dígitos (ex.: 001004-9).");
+    let r; try{ r = await fetch(`https://brasilapi.com.br/api/fipe/preco/v1/${c.slice(0, 6)}-${c.slice(6)}`, {signal:AbortSignal.timeout(20000)}); }catch(e){ throw new Error("Não foi possível consultar a tabela FIPE agora. Lance o valor consultado no site da FIPE."); }
+    if (r.status === 404 || r.status === 400) throw new Error("Código FIPE não encontrado. Confira o código no site da FIPE.");
+    if (!r.ok) throw new Error("A consulta à tabela FIPE está fora do ar no momento. Lance o valor consultado no site da FIPE.");
+    const L = (await r.json() || []).map(x => ({ano:+x.anoModelo, valor:parseFloat(String(x.valor || "").replace(/[^\d,]/g, "").replace(",", ".")) || 0, modelo:`${x.marca || ""} ${x.modelo || ""}`.trim(), comb:x.combustivel || "", ref:String(x.mesReferencia || "").trim()})).filter(x => x.valor > 0 && x.ano < 3000);
+    if (!L.length) throw new Error("A tabela FIPE não trouxe preço para este código.");
+    const alvo = +ano || null, o = alvo ? L.slice().sort((x, y) => Math.abs(x.ano - alvo) - Math.abs(y.ano - alvo))[0] : L.slice().sort((x, y) => y.ano - x.ano)[0];
+    return {...o, exato:!alvo || o.ano === alvo, anos:[...new Set(L.map(x => x.ano))].sort()}; }
   const linksMercado = a => { const q = encodeURIComponent(buscaQ(a)); return [["Mercado Livre", `https://lista.mercadolivre.com.br/${q}`], ["OLX", `https://www.olx.com.br/brasil?q=${q}`], ["Google Shopping", `https://www.google.com/search?tbm=shop&q=${q}`], ["Google (usado)", `https://www.google.com/search?q=${q}+usado+pre%C3%A7o`]]; };
   /* ---------------- folha de contagem da amostra (PDF para imprimir e levar ao inventário) ---------------- */
   async function folhaPdf(s){
@@ -702,9 +713,10 @@ if (window.KT_DD) (() => {
           <div class="fld"><label for="af-vt">Vida útil total (anos)</label><input id="af-vt" inputmode="decimal" value="${a.vidaTotal ?? ""}" placeholder="${a.vidaUtil || G.vida}" ${ed}></div><div class="fld"><label for="af-vr">Vida remanescente (anos)</label><input id="af-vr" inputmode="decimal" value="${a.vidaRem ?? ""}" placeholder="${a.vidaRemCont ?? ""}" ${ed}></div>
           <div class="fld"><label for="af-vrn">Reposição novo (R$, opcional)</label><input id="af-vrn" inputmode="decimal" value="${a.vrnManual ?? ""}" placeholder="média das cotações" ${ed}></div><div class="fld full"><label for="af-ob">Observação da inspeção</label><input id="af-ob" value="${esc(a.obs || "")}" ${ed}></div>
           ${ehVeic(a) || a.fipe ? `<div class="fld full"><b style="font-size:13px">Veículo: valor de mercado pela tabela FIPE</b><div class="sub" style="margin:0;font-size:11.5px">Consulte a tabela FIPE pelo modelo e ano do veículo e lance o valor aqui. Com o valor FIPE, ele passa a ser o valor justo do bem, sem precisar das 3 cotações.</div></div>
-          <div class="fld"><label for="af-fm">Marca, modelo e ano-modelo</label><input id="af-fm" value="${esc(a.fipe?.modelo || "")}" placeholder="Ex.: caminhão 3/4, 2019" ${ed}></div><div class="fld"><label for="af-fp">Placa</label><input id="af-fp" value="${esc(a.fipe?.placa || "")}" ${ed}></div>
+          <div class="fld"><label for="af-fm">Marca e modelo</label><input id="af-fm" value="${esc(a.fipe?.modelo || "")}" placeholder="Ex.: caminhão 3/4" ${ed}></div><div class="fld"><label for="af-fa">Ano-modelo (fabricação)</label><input id="af-fa" inputmode="numeric" value="${anoDe(a) || ""}" ${ed}><span class="sub" style="font-size:11px">${a.fipe?.ano ? "" : "Sugerido pela descrição ou pelo ano de aquisição; confira no documento do veículo."}</span></div><div class="fld"><label for="af-fp">Placa</label><input id="af-fp" value="${esc(a.fipe?.placa || "")}" ${ed}></div>
           <div class="fld"><label for="af-fc">Código FIPE</label><input id="af-fc" value="${esc(a.fipe?.codigo || "")}" placeholder="000000-0" ${ed}></div><div class="fld"><label for="af-fr">Mês de referência</label><input id="af-fr" value="${esc(a.fipe?.ref || "")}" placeholder="mm/aaaa" ${ed}></div>
-          <div class="fld"><label for="af-fv">Valor de tabela FIPE (R$)</label><input id="af-fv" inputmode="decimal" value="${a.fipe?.valor ?? ""}" ${ed}></div>` : ""}</div>
+          <div class="fld"><label for="af-fv">Valor de tabela FIPE (R$)</label><input id="af-fv" inputmode="decimal" value="${a.fipe?.valor ?? ""}" ${ed}></div>
+          <div class="fld full" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm primary" id="af-fb" ${ed}>Buscar o valor na tabela FIPE</button><a class="btn sm ghost" href="https://veiculos.fipe.org.br/" target="_blank" rel="noopener">Abrir o site da FIPE</a><span class="sub" id="af-fs" style="font-size:11.5px">Com o código FIPE e o ano-modelo, o sistema busca o preço médio. A mais ou menos-valia do veículo é o valor FIPE menos o valor residual contábil (${brl(a.vlContabil)}).</span></div>` : ""}</div>
         <div><b style="font-size:13.5px">Cotações de mercado</b> <span class="sub" style="font-size:12px">· mínimo 3, com a fonte; ao menos uma do exterior para bens relevantes</span>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><span class="sub" style="font-size:12px">Pesquisar este bem:</span>${linksMercado(a).map(([l, u]) => `<a class="btn sm ghost" href="${esc(u)}" target="_blank" rel="noopener">${l}</a>`).join("")}</div>
           ${r.auto ? `<p class="sub" style="margin:6px 0 0;font-size:12px;color:var(--warn)">Prévia pelo estudo automático (custo corrigido pelo IPCA): ${brl(r.prev?.vj)}. Não entra na mais ou menos-valia: ela só é calculada com as cotações de mercado deste bem.</p>` : ""}
@@ -716,12 +728,16 @@ if (window.KT_DD) (() => {
         <p class="err" id="af-err" hidden></p>${D.ed() ? `<div style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn ghost" data-x>Fechar</button><button type="submit" class="btn primary">Salvar inspeção</button></div>` : ""}</form>`);
     let nota = +a.nota || null; $$("[data-nota]").forEach(b => b.onclick = () => { nota = +b.dataset.nota; $$("[data-nota]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.nota === nota))); });
     const re = () => { close(); folha(s, (S.ativos || []).find(x => x.id === a.id) || a); };
+    const fb = $("#af-fb"); if (fb) fb.onclick = async () => { const st = $("#af-fs"); fb.disabled = true; st.style.color = ""; st.textContent = "Consultando a tabela FIPE…";
+      try{ const o = await fipePreco($("#af-fc").value, $("#af-fa").value); $("#af-fv").value = String(o.valor).replace(".", ","); $("#af-fr").value = o.ref; if (!$("#af-fm").value.trim()) $("#af-fm").value = o.modelo; if (!$("#af-fa").value.trim()) $("#af-fa").value = o.ano;
+        st.textContent = `${o.modelo} ${o.ano}${o.comb ? " · " + o.comb : ""}: ${brl(o.valor)} (${o.ref}). ${o.exato ? "" : `A tabela não tem o ano informado; usado o mais próximo (${o.ano}). Anos disponíveis: ${o.anos.join(", ")}. `}Mais ou menos-valia: ${brl(o.valor - (n(a.vlContabil) || 0))}. Clique em Salvar para gravar.`; }
+      catch(e){ st.style.color = "var(--warn,#F2C14E)"; st.textContent = e.message; } fb.disabled = false; };
     const add = $("#cq-add"); if (add) add.onclick = async () => { const v = n($("#cq-v").value); if (!(v > 0)){ const e = $("#af-err"); e.textContent = "Informe o valor da cotação."; e.hidden = false; return; }
       const q = {fonte:$("#cq-f").value.trim(), url:$("#cq-u").value.trim(), pais:$("#cq-p").value, moeda:$("#cq-m").value, valor:v, tipo:$("#cq-t").value, data:$("#cq-d").value, por:eu()};
       await upd(a, {cot:[...(a.cot || []), q], amostra:true}); a.cot = [...(a.cot || []), q]; re(); };
     $$("[data-cdel]").forEach(b => b.onclick = async () => { const L = (a.cot || []).filter((_, i) => i !== +b.dataset.cdel); await upd(a, {cot:L}); a.cot = L; re(); });
     $("#af").onsubmit = async e => { e.preventDefault(); if (!D.ed()) return; const v = id => $("#" + id).value.trim(), nn = id => v(id) === "" ? null : n(v(id));
-      await upd(a, {nota, situacao:v("af-sit"), vidaTotal:nn("af-vt"), vidaRem:nn("af-vr"), vrnManual:nn("af-vrn"), obs:v("af-ob"), amostra:true, inspecao:{em:nowISO(), por:eu()}, ...($("#af-fv") ? {fipe:(nn("af-fv") > 0 || v("af-fm") || v("af-fc")) ? {valor:nn("af-fv"), modelo:v("af-fm"), placa:v("af-fp"), codigo:v("af-fc"), ref:v("af-fr"), em:nowISO(), por:eu()} : null} : {})}); close(); toast("Inspeção salva"); };
+      await upd(a, {nota, situacao:v("af-sit"), vidaTotal:nn("af-vt"), vidaRem:nn("af-vr"), vrnManual:nn("af-vrn"), obs:v("af-ob"), amostra:true, inspecao:{em:nowISO(), por:eu()}, ...($("#af-fv") ? {fipe:(nn("af-fv") > 0 || v("af-fm") || v("af-fc")) ? {valor:nn("af-fv"), modelo:v("af-fm"), ano:+v("af-fa") || null, placa:v("af-fp"), codigo:v("af-fc"), ref:v("af-fr"), em:nowISO(), por:eu()} : null} : {})}); close(); toast("Inspeção salva"); };
   }
 
   /* registro no inventário (campo) */
@@ -872,5 +888,5 @@ if (window.KT_DD) (() => {
   };
   /* campos de data: enquanto o ano está sendo digitado (0002, 0020, 0202) nada é gravado nem a tela é refeita; só a data completa vale */
   if (!window.__ktDataOk){ window.__ktDataOk = true; document.addEventListener("change", e => { const t = e.target; if (!t || t.type !== "date" || !t.value) return; const y = +String(t.value).slice(0, 4); if (y < 1900 || y > 2100) e.stopImmediatePropagation(); }, true); }
-  window.KT_ATV = {fotoPdf, tipoBem, vidaRemSis, resumoAmostra, selecionar80, grupoBem, estudoAuto, fatorIpca, folhaPdf, importarCIB, docsBase, trazerBase, daBase, tipoDocAtivo, dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
+  window.KT_ATV = {fotoPdf, fipePreco, tipoBem, vidaRemSis, resumoAmostra, selecionar80, grupoBem, estudoAuto, fatorIpca, folhaPdf, importarCIB, docsBase, trazerBase, daBase, tipoDocAtivo, dadosConf, confXlsx, confPdf, fonteAmostra, compararBens, autoAmostra, demonstrativo, deprLaudo, amostraInv, lerCIB, avaliar, resumo, inventario, novaDepr, selecionar80, cobertura, excel, laudo, gravarMuitos, bens, cfg, grupoRef, NOTAS};
 })();
