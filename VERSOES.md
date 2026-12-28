@@ -4,6 +4,7 @@
 - Valor contábil líquido: passa a vir da coluna de valor líquido ou residual (conferida com custo menos depreciação), e não mais da coluna "Valor Atualizado", que é o custo. Corrige o valor da base e os percentuais da amostra.
 - Custo: usa o valor atualizado (original mais ampliações); para bem baixado, o valor original. A coluna de centro de custo não é mais confundida com custo.
 - Descrição do bem: vem da coluna "Descr. Sint."; o tipo de produto é a conta (coluna "Descricao"). Rótulos das telas, da folha de contagem e do CSV ajustados.
+- Inventário físico: cada registro ganha os botões Editar (corrige nota, vida remanescente, situação, local, observação e fotos, mantendo a data e o autor originais e marcando quem editou) e Excluir (pede o motivo; o bem volta para a lista de não inspecionados e a sobra é apagada). O registro anterior fica guardado no histórico.
 - Bens baixados ou com quantidade zero: ficam gravados, mas saem da amostra e do total da base, e são contados à parte no quadro de origem dos bens. A ficha do bem mostra a quantidade e a baixa.
 
 ## v3.65 — 2026-12-28 · Datas digitáveis e amostra com produto, descrição sintética, aquisição e vida remanescente
