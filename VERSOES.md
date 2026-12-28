@@ -3,6 +3,7 @@
 ## v3.67 — 2026-12-28 · Mais ou menos-valia preliminar automática e base de bens sem descrição
 - Mais ou menos-valia: volta a ser calculada sozinha para os bens sem cotação, pelo estudo automático (custo corrigido pelo IPCA, depreciado pela vida útil remanescente), marcada como "preliminar, sem cotação". Com as cotações de mercado, valor FIPE, laudo ou valor do consultor, o valor passa a ser o confirmado. O demonstrativo informa quantos bens estão com valor preliminar.
 - O estudo automático roda sozinho depois de importar o controle individual de bens, sem precisar do botão.
+- Fotos do inventário: além de "Tirar foto", o botão "Enviar foto já tirada" sobe uma foto do aparelho ou do computador, para o bem e para a plaqueta. A tela mostra a miniatura e confirma "Foto enviada e guardada no sistema"; se o envio falhar, tenta de novo e informa o motivo. As fotos ficam na pasta da empresa, em Ativos e imóveis.
 - Base de bens lida por versão anterior (todos os bens só com o nome da conta, sem a descrição detalhada): aviso em vermelho no topo da Avaliação de ativos, com o botão "Reenviar a planilha e refazer a base". O sistema só apaga a base antiga depois de confirmar que a planilha nova traz a descrição de cada bem; depois refaz a amostra e o valor justo preliminar.
 
 ## v3.66 — 2026-12-28 · Leitura do CIB no formato "Posição analítica do ativo"
