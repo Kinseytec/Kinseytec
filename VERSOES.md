@@ -1,5 +1,8 @@
 # Registro de versões
 
+## v3.71 — 2026-12-29 · Conta com valor impossível fora dos cálculos
+- Quando uma conta chega com valor impossível (no resultado, mais de 20 vezes a receita bruta do período; no balanço, mais de 20 vezes a soma das outras contas), o sistema trata como leitura errada do arquivo: a conta fica fora dos cálculos, sem ser apagada, e aparece com código, nome, valor e arquivo nas Análises financeiras e nas conferências do sistema. Evita que uma única conta distorça o EBITDA, a margem e o valuation do período.
+
 ## v3.70 — 2026-12-29 · Análises financeiras na data-base, com a evolução da receita e do EBITDA
 - As análises financeiras, a diligência e o valuation abrem na data-base do valuation informada no perfil. Sem ela, no último balancete válido: período com data futura (por exemplo, 2030-12) ou sem receita deixa de ser o período que abre.
 - Evolução dos 3 últimos períodos até a data-base, inclusive: receita líquida em verde e EBITDA ajustado em amarelo, com a variação entre os períodos, a indicação da data-base e, nos balancetes com menos de 12 meses, o valor acumulado do balancete ao lado do anualizado.

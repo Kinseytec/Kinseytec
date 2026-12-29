@@ -83,7 +83,19 @@ if (typeof MA_MODELOS !== "undefined") (() => {
     return "adm";
   }
   /* valor do grupo no sentido natural (ativo e despesa: devedor; passivo, PL e receita: credor) */
-  const C = b => (b.contas || []).map(c => c[3] && GRUPOS[c[3]] ? c : [c[0], c[1], c[2], classifica(c[0], c[1])]);
+  /* conta com valor impossível (leitura errada do arquivo): no resultado, mais de 20 vezes a receita bruta do período; no balanço, mais de 20 vezes a soma de todas as outras contas.
+     Fica fora dos cálculos (não é apagada) e aparece nas conferências do sistema com o código, o valor e o arquivo. */
+  const _fora = new WeakMap();
+  function separa(b){
+    let r = _fora.get(b); if (r) return r;
+    const L = (b.contas || []).map(c => c[3] && GRUPOS[c[3]] ? c : [c[0], c[1], c[2], classifica(c[0], c[1])]), ab = c => Math.abs(+c[2] || 0), lado = c => GRUPOS[c[3]]?.[2];
+    const dre = L.filter(c => lado(c) === "DRE"), bp = L.filter(c => lado(c) && lado(c) !== "DRE"), rec = dre.filter(c => c[3] === "recBruta").reduce((t, c) => t + ab(c), 0), somaBP = bp.reduce((t, c) => t + ab(c), 0), fora = new Set();
+    if (rec > 0) dre.forEach(c => { if (c[3] !== "recBruta" && ab(c) > 20 * rec) fora.add(c); });
+    if (bp.length >= 6) bp.forEach(c => { if (ab(c) > 20 * (somaBP - ab(c)) && somaBP - ab(c) > 0) fora.add(c); });
+    r = {ok:fora.size ? L.filter(c => !fora.has(c)) : L, fora:[...fora].map(c => ({cod:String(c[0] || ""), desc:String(c[1] || ""), v:+c[2] || 0, g:c[3], ref:GRUPOS[c[3]]?.[2] === "DRE" ? rec : somaBP - Math.abs(+c[2] || 0)}))};
+    _fora.set(b, r); return r;
+  }
+  const C = b => b ? separa(b).ok : [], foraLeitura = b => b ? separa(b).fora : [];
   const natural = (g, saldo) => ["P","R"].includes(GRUPOS[g]?.[1]) ? -saldo : saldo;
 
   /* ---------------- LEITURA DO BALANCETE ---------------- */
@@ -573,7 +585,8 @@ if (typeof MA_MODELOS !== "undefined") (() => {
           return `<div><div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;align-items:baseline"><span>${BRp(x.p)}${x.p === db ? ` <span class="pill" style="font-size:10px">data-base</span>` : ""}${x.m < 12 ? ` <span class="sub" style="font-size:10.5px">${x.m} meses, anualizado</span>` : ""}</span><span style="white-space:nowrap"><b style="color:${cor};font-size:14px">${mi(x[k])}</b>${v != null ? ` <span style="font-size:11px;color:${v >= 0 ? "var(--ok)" : "var(--bad)"}">${v >= 0 ? "+" : ""}${fmt(v * 100, 1)}%</span>` : ""}</span></div>
             <div style="height:7px;border-radius:4px;background:var(--line-2);margin-top:3px"><div style="height:7px;border-radius:4px;background:${x[k] < 0 ? "var(--bad)" : cor};width:${Math.max(2, Math.round(Math.abs(x[k]) / mx * 100))}%"></div></div>
             ${x.m < 12 ? `<div class="sub" style="margin:2px 0 0;font-size:10.5px">no balancete (acumulado de ${x.m} meses): ${mi(x[k] / x.f)}</div>` : ""}</div>`; }).join("")}</div></div>`; };
-    return `<div id="dd-evo" style="display:flex;flex-direction:column;gap:8px"><div class="sub" style="margin:0;font-size:12.5px">Evolução dos ${L.length > 1 ? L.length + " últimos períodos" : "números"} até ${BRp(per)}${db ? (per === db ? ", data-base do valuation" : ` · data-base do valuation: ${BRp(db)}`) : " · data-base do valuation não informada no perfil"}</div>
+    const FL = P.flatMap(p => foraLeitura(s.dd.bal[p]).map(x => ({p, ...x})));
+    return `<div id="dd-evo" style="display:flex;flex-direction:column;gap:8px">${FL.length ? `<div class="banner" style="font-size:12.5px;border-color:var(--warn)"><b>${FL.length} conta(s) com valor impossível ficaram fora dos cálculos</b> (leitura errada do arquivo): ${FL.slice(0, 4).map(x => `${BRp(x.p)} · ${esc(x.cod)} ${esc(x.desc)} (${esc(GRUPOS[x.g]?.[0] || "")}): ${mi(x.v)}`).join("; ")}. Confira o valor dessa conta no documento de origem e reenvie o arquivo; enquanto isso, a despesa dessa conta não está no EBITDA.</div>` : ""}<div class="sub" style="margin:0;font-size:12.5px">Evolução dos ${L.length > 1 ? L.length + " últimos períodos" : "números"} até ${BRp(per)}${db ? (per === db ? ", data-base do valuation" : ` · data-base do valuation: ${BRp(db)}`) : " · data-base do valuation não informada no perfil"}</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">${bloco("Receita líquida", "rl", VERDE)}${bloco("EBITDA ajustado", "eb", OURO)}</div></div>`; }
   const statusAlvo = s => { if (!temBal(s)) return "sem"; const L = ajustes(s, periodos(s)[0]); return L.some(a => pendFin(a) || pendVal(a)) ? "pend" : "ok"; };
   /* painel lateral das pastas de análise: identificação da pasta (mini globo como emblema, sem mapa) e lista dos targets.
@@ -802,5 +815,5 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       if (Object.keys(p).length) Store.update("suppliers", id, p); });
     window.SEED.filter(([c, id]) => c === "suppliers" && /^kc-/.test(id) && !Store.local?.suppliers?.[id]).forEach(([, id, o]) => Store.set("suppliers", id, o));
     window.SEED.filter(([c, id]) => c === "config" && ["comparaveis","transacoes"].includes(id)).forEach(([, id, o]) => { if (!Store.local?.config?.[id]) Store.set("config", id, o); }); }, 1500);
-  window.KT_DD = {perPadrao, segundaProva, provaXlsx, sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
+  window.KT_DD = {foraLeitura, perPadrao, segundaProva, provaXlsx, sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
 })();
