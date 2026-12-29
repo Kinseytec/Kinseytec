@@ -167,7 +167,8 @@ const ORG = (() => {
   const pillAuto = () => { let el = document.getElementById("kt-auto"); if (!el){ el = document.createElement("div"); el.id = "kt-auto";
       el.style.cssText = "position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--navy,#0a2b5e);border:1px solid var(--glow,#7fb8e6);color:var(--fog,#fff);border-radius:20px;padding:6px 12px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none";
       document.body.appendChild(el); } return el; };
-  const mostra = () => { const el = pillAuto(); if (!fila.length && !rodando){ el.hidden = true; return; } el.hidden = false; el.textContent = `Diligência automática: consultando ${Math.min(feitos + 1, totalFila)} de ${totalFila} (Receita e listas)…`; };
+  /* roda em silêncio: sem aviso na tela (o aviso cobria a tela no celular); o resultado aparece no dossiê de cada empresa */
+  const mostra = () => { const el = document.getElementById("kt-auto"); if (el) el.hidden = true; };
   function externos(){
     if (typeof OPS === "undefined") return []; const A = OPS.analise(), C = S.config.consultas || {}, out = new Set();
     A.R.forEach(x => { if (!x.sup && /^\d{14}$/.test(x.forn.doc) && IMP.docValido(x.forn.doc)) out.add(x.forn.doc); });
@@ -192,7 +193,7 @@ const ORG = (() => {
         let rede = f.tipo === "ext";
         const ch = f.id || f.doc; tent.set(ch, (tent.get(ch) || 0) + 1); verificar.falha = "";
         try{ if (f.tipo === "sup"){ const s = supById(f.id); if (s){ rede = !!f.rec; await espera(atualizar(s, false, {receita: !!f.rec}), 45000); } } else await espera(consultarExterno(f.doc), 45000); }catch(e){ verificar.falha = verificar.falha || e?.message || "falhou"; ocup.delete(f.id); }
-        if (verificar.falha && tent.get(ch) >= LIM && !processar.avisou){ processar.avisou = true; const s = f.id && supById(f.id); toast(`Diligência automática: a consulta de ${s ? s.nome : "um CNPJ"} não foi concluída (${verificar.falha}). Não será repetida nesta sessão; os demais dados não são afetados.`); }
+        if (verificar.falha && tent.get(ch) >= LIM) console.warn("diligência automática não concluída:", verificar.falha);
         feitos++; if (rede) await new Promise(r => setTimeout(r, 1200)); } }
     finally{ rodando = false; feitos = 0; totalFila = 0; ultima = nowISO(); mostra(); }
   }
