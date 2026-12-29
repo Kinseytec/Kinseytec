@@ -22,7 +22,7 @@ const ORG = (() => {
   /* =========================================================== RECEITA FEDERAL */
   async function receita(doc){
     const d = dl(doc); if (d.length !== 14) throw new Error("cpf");
-    const pega = async (url, map) => { const r = await fetch(url, {headers: {Accept: "application/json"}}); if (!r.ok) throw new Error("http " + r.status); return map(await r.json()); };
+    const pega = async (url, map) => { const ab = new AbortController(), tm = setTimeout(() => ab.abort(), 20000); let r; try{ r = await fetch(url, {headers: {Accept: "application/json"}, signal: ab.signal}); }catch(e){ throw new Error(e.name === "AbortError" ? "sem resposta em 20 s" : (e.message || "rede")); }finally{ clearTimeout(tm); } if (!r.ok) throw new Error("http " + r.status); return map(await r.json()); };
     try{
       return await pega(`https://brasilapi.com.br/api/cnpj/v1/${d}`, j => ({fonte: "Receita Federal (BrasilAPI)", razao: j.razao_social || "", fantasia: j.nome_fantasia || "", situacao: String(j.descricao_situacao_cadastral || "").toUpperCase(), dataSituacao: j.data_situacao_cadastral || "",
         motivo: j.descricao_motivo_situacao_cadastral || "", especial: j.situacao_especial || "", abertura: j.data_inicio_atividade || "", cnae: String(j.cnae_fiscal || ""), cnaeDesc: j.cnae_fiscal_descricao || "",
@@ -96,7 +96,7 @@ const ORG = (() => {
     const rows = await buscar([...new Set(uniq.map(a => a.k))]), M = await metas(), ach = [];
     rows.forEach(r => uniq.filter(a => a.k === r.k).forEach(a => { if (a.mask && !mesmoNome(a.nome, r.n || "")) return; ach.push({base: r.base, rotulo: rot(r.base), k: r.k, quem: a.quem, nome: a.nome || r.n || "", nomeLista: r.n || "", info: r.i || ""}); }));
     const res = {em: nowISO(), achados: [...new Map(ach.map(a => [a.base + "|" + semAc(a.nome || a.k), a])).values()], bases: Object.fromEntries(Object.entries(M).map(([b, m]) => [b, m.em])), verificados: uniq.length, sig: assinatura(uniq, M)};
-    if (supById(s.id)) await Store.update("suppliers", s.id, {listas: res}).catch(() => {}); return res;   /* consulta avulsa de CNPJ não grava */
+    if (supById(s.id)) await Store.update("suppliers", s.id, {listas: res}).catch(e => { verificar.falha = e?.message || "não gravou"; }); return res;   /* consulta avulsa de CNPJ não grava */
   }
   /* importação de uma lista (administrador) */
   function csvRows(t){ const ls = t.split(/\r?\n/).filter(l => l.trim()); if (!ls.length) return []; const sep = ["\t", ";", "|", ","].map(c => [c, ls[0].split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
@@ -162,6 +162,8 @@ const ORG = (() => {
   const H = 3600e3, velho = (iso, h) => !iso || Date.now() - new Date(iso).getTime() > h * H;
   const precisaReceita = r => r ? (r.erro ? velho(r.tentativa, 6) : velho(r.em, 24 * 30)) : true;
   let fila = [], rodando = false, totalFila = 0, feitos = 0, tAg = null, ultima = null;
+  /* cada cadastro é consultado no máximo 2 vezes por sessão: se o resultado não puder ser gravado ou a consulta não responder, a fila não recomeça sozinha */
+  const tent = new Map(), LIM = 2, espera = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), ms))]);
   const pillAuto = () => { let el = document.getElementById("kt-auto"); if (!el){ el = document.createElement("div"); el.id = "kt-auto";
       el.style.cssText = "position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--navy,#0a2b5e);border:1px solid var(--glow,#7fb8e6);color:var(--fog,#fff);border-radius:20px;padding:6px 12px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none";
       document.body.appendChild(el); } return el; };
@@ -178,8 +180,8 @@ const ORG = (() => {
     const novos = [];
     S.suppliers.forEach(s => { const cnpj = dl(s.doc).length === 14 && IMP.docValido(s.doc);
       const rec = cnpj && precisaReceita(s.receita), lis = temListas && (s.listas?.sig !== assinatura(alvosDe(s), M));
-      if ((rec || lis) && !fila.some(f => f.id === s.id) && !ocup.has(s.id)) novos.push({tipo: "sup", id: s.id, novo: !s.receita && !s.listas, rec}); });
-    externos().forEach(d => { if (!fila.some(f => f.doc === d)) novos.push({tipo: "ext", doc: d}); });
+      if ((rec || lis) && !fila.some(f => f.id === s.id) && !ocup.has(s.id) && (tent.get(s.id) || 0) < LIM) novos.push({tipo: "sup", id: s.id, novo: !s.receita && !s.listas, rec}); });
+    externos().forEach(d => { if (!fila.some(f => f.doc === d) && (tent.get(d) || 0) < LIM) novos.push({tipo: "ext", doc: d}); });
     if (!novos.length) return;
     /* quem acabou de entrar na cadeia vai para a frente da fila */
     fila = [...novos.filter(n => n.novo), ...fila, ...novos.filter(n => !n.novo)]; totalFila = feitos + fila.length; mostra(); processar();
@@ -188,7 +190,9 @@ const ORG = (() => {
     if (rodando) return; rodando = true;
     try{ while (fila.length){ const f = fila.shift(); mostra();
         let rede = f.tipo === "ext";
-        try{ if (f.tipo === "sup"){ const s = supById(f.id); if (s){ rede = !!f.rec; await atualizar(s, false, {receita: !!f.rec}); } } else await consultarExterno(f.doc); }catch(e){}
+        const ch = f.id || f.doc; tent.set(ch, (tent.get(ch) || 0) + 1); verificar.falha = "";
+        try{ if (f.tipo === "sup"){ const s = supById(f.id); if (s){ rede = !!f.rec; await espera(atualizar(s, false, {receita: !!f.rec}), 45000); } } else await espera(consultarExterno(f.doc), 45000); }catch(e){ verificar.falha = verificar.falha || e?.message || "falhou"; ocup.delete(f.id); }
+        if (verificar.falha && tent.get(ch) >= LIM && !processar.avisou){ processar.avisou = true; const s = f.id && supById(f.id); toast(`Diligência automática: a consulta de ${s ? s.nome : "um CNPJ"} não foi concluída (${verificar.falha}). Não será repetida nesta sessão; os demais dados não são afetados.`); }
         feitos++; if (rede) await new Promise(r => setTimeout(r, 1200)); } }
     finally{ rodando = false; feitos = 0; totalFila = 0; ultima = nowISO(); mostra(); }
   }

@@ -6,6 +6,8 @@
 - O seletor de balancete marca a data-base e avisa quando o período tem data futura.
 - Segunda prova: os 3 últimos balancetes são comparados com os balanços e as outras fontes importadas da mesma data (ECD, ECF, planilhas). A tela mostra, período a período, se os totais conferem, as diferenças por classificação e as contas com classificação diferente.
 - Excel "balancete × balanço": resumo dos totais, diferenças por classificação, contas reclassificadas, contas com valor diferente e contas que aparecem só de um lado, em R$ mil.
+- Inventário físico: filtro por tipo de ativo em botões, com a contagem de bens a inspecionar de cada tipo; vale para os bens a inspecionar e para os já registrados.
+- Diligência automática (consulta da Receita e das listas em segundo plano): o aviso "consultando 1 de 1" deixava de sumir quando a consulta não respondia ou o resultado não era gravado, e recomeçava a cada mudança de tela. Agora a consulta tem limite de tempo, cada cadastro é tentado no máximo 2 vezes por sessão e, se não concluir, o sistema avisa o motivo uma vez.
 
 ## v3.69 — 2026-12-28 · Amostras adicionais por valor e cobertura sobre todo o ativo
 - Amostras adicionais: no passo da amostra, os botões "+5, +10, +20, +50 bens" incluem os próximos bens de maior valor, mesmo que a cobertura passe da pedida. Elas ficam na amostra quando a seleção é refeita e podem ser retiradas (as já inventariadas ficam).
