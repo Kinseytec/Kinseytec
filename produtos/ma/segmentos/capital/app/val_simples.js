@@ -82,3 +82,23 @@ if (window.KT_DD && window.KT_VAL) (() => {
   if (EXT_VIEWS.valuation){ const _v = EXT_VIEWS.valuation; EXT_VIEWS.valuation = function(){ const r = _v.apply(this, arguments); try{ poe(); }catch(e){ console.warn("valuation explicado", e); } return r; }; }
   window.KT_VS = {dados, sensib, html};
 })();
+/* ---------- ordem de leitura da síntese do valuation: resumos, depois análises e demonstrativos, e no fim as conferências, divergências e composições ---------- */
+if (typeof EXT_VIEWS === "object" && EXT_VIEWS.valuation) (() => {
+  const _v = EXT_VIEWS.valuation;
+  const tit = (t, sub) => { const d = document.createElement("div"); d.className = "vo-sec"; d.style.cssText = "display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:18px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--line-2)"; d.innerHTML = `<b style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#E8B923">${t}</b><span class="sub" style="margin:0;font-size:11.5px">${sub}</span>`; return d; };
+  function ordenar(host){
+    if (S.valTab !== "sintese" || host.querySelector(".vo-sec")) return;
+    const split = host.querySelector(":scope > .dd-split"), topo = host.querySelector("#vx-topo"), tabs = host.querySelector(":scope > .dd-tabs"); if (!split || !topo || !tabs) return;
+    const main = topo.parentElement, vs = host.querySelector(":scope > #vs-card"), proj = topo.previousElementSibling && topo.previousElementSibling.id !== "avt-trab" ? topo.previousElementSibling : null;
+    const trab = host.querySelector("#avt-trab"), bb = host.querySelector(":scope > #bb-card"), comp = host.querySelector(":scope > #bb-comp"), fim = host.querySelector(":scope > .vw-fim");
+    /* 1. resumos */
+    const r = document.createElement("div"); r.id = "vo-resumo"; r.style.cssText = "display:flex;flex-direction:column;gap:12px;min-width:0";
+    tabs.after(r); { let nm = ""; try{ nm = esc(KT_DD.alvoSel()?.nome || ""); }catch(e){} r.before(tit("Resumo", `${nm ? `<b style="color:var(--ink,#fff)">${nm}</b> · ` : ""}valor da empresa, dívida líquida e valor para os sócios`)); } [topo, vs].forEach(e => { if (e){ e.style.margin = "0"; r.appendChild(e); } });
+    /* 2. análises e demonstrativos */
+    split.before(tit("Análises e demonstrativos", "métodos, múltiplos, ponte de valor e ajustes da diligência")); split.style.marginTop = "0";
+    if (trab && trab.parentElement === main) main.appendChild(trab);
+    /* 3. conferências, divergências e composições */
+    if (bb || comp){ const t3 = tit("Conferências, divergências e composições", "base usada, discrepâncias para conferir e composição dos números"); fim ? fim.before(t3) : host.appendChild(t3); [bb, comp].forEach(e => { if (e){ e.style.margin = "0 0 12px"; t3.after(e); } }); if (bb && comp) bb.after(comp); }
+  }
+  EXT_VIEWS.valuation = function(){ const r = _v.apply(this, arguments); try{ const host = $("#valuation"); if (host) ordenar(host); }catch(e){ console.warn("ordem do valuation", e); } return r; };
+})();

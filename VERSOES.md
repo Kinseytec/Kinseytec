@@ -1,6 +1,10 @@
 # Registro de versões
 
-## v3.71 — 2026-12-29 · Conta com valor impossível fora dos cálculos
+## v3.71 — 2026-12-29 · Discrepâncias para conferir no balancete e letras padronizadas
+- Valuation, síntese em três blocos na ordem de leitura: Resumo (empresa, enterprise value, dívida líquida, equity value e o valuation explicado), Análises e demonstrativos (avaliação comparativa, múltiplos, métodos, ponte de valor, ajustes da diligência) e, no fim, Conferências, divergências e composições (base das análises, discrepâncias e composição dos números). Vale no celular e no computador.
+- Discrepâncias grandes por período, em vermelho no quadro "Base das análises": passivo zerado com ativo lido, balanço que não fecha, conta com valor impossível e grupo do resultado muito fora do padrão dos outros períodos (mais de 3 vezes a participação na receita, ou zerado onde os outros têm valor). Cada aviso tem o botão "Conferir o balancete importado", que abre as contas do período como ficaram na base, em reais, com as contas suspeitas em cima, o arquivo de origem, o atalho para o documento original e o botão para importar de novo.
+- Período com passivo zerado fica fora da base das análises e do valuation, com o motivo escrito.
+- Tamanho das letras padronizado no iPhone: o navegador aumentava sozinho as letras das tabelas largas (DRE IFRS 18, balanço resumido e demais demonstrativos); agora todas seguem o mesmo tamanho. Títulos das categorias da IFRS 18 quebram a linha em vez de estourar a largura.
 - Quando uma conta chega com valor impossível (no resultado, mais de 20 vezes a receita bruta do período; no balanço, mais de 20 vezes a soma das outras contas), o sistema trata como leitura errada do arquivo: a conta fica fora dos cálculos, sem ser apagada, e aparece com código, nome, valor e arquivo nas Análises financeiras e nas conferências do sistema. Evita que uma única conta distorça o EBITDA, a margem e o valuation do período.
 
 ## v3.70 — 2026-12-29 · Análises financeiras na data-base, com a evolução da receita e do EBITDA

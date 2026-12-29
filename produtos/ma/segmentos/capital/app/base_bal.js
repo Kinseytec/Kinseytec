@@ -18,7 +18,8 @@
   const analitico = b => !!b && ((b.origem !== "demonstracoes" && D.C(b).length >= 20) || D.C(b).length >= 60);
   /* por que um período importado não entra na base das análises */
   const HOJE = () => new Date().toISOString().slice(0, 7);
-  const porque = f => f.per > HOJE() ? "data futura" : !f.an ? (f.contas < 20 ? `só ${f.contas} contas: lido como balanço ou DRE resumido, não como balancete analítico` : `lido como balanço ou DRE (${f.contas} contas), não como balancete analítico`) : !f.dre ? "sem contas de resultado: só o balanço patrimonial foi lido (receitas, custos e despesas não foram reconhecidos)" : !(f.rl > 0) ? `receita líquida ${f.rl < 0 ? "negativa" : "zerada"}: contas de receita não reconhecidas ou com sinal invertido` : "";
+  const semPassivo = f => f.bp && Math.abs(f.K.AT) > 0 && Math.abs(f.K.PC) + Math.abs(f.K.PNC) < Math.abs(f.K.AT) * .005;
+  const porque = f => f.per > HOJE() ? "data futura" : semPassivo(f) ? "passivo zerado: a leitura trouxe só o lado do ativo" : !f.an ? (f.contas < 20 ? `só ${f.contas} contas: lido como balanço ou DRE resumido, não como balancete analítico` : `lido como balanço ou DRE (${f.contas} contas), não como balancete analítico`) : !f.dre ? "sem contas de resultado: só o balanço patrimonial foi lido (receitas, custos e despesas não foram reconhecidos)" : !(f.rl > 0) ? `receita líquida ${f.rl < 0 ? "negativa" : "zerada"}: contas de receita não reconhecidas ou com sinal invertido` : "";
   const FX = {capex:[0, .15, .03], ncgp:[-.2, .4, .10]}; /* faixa possível e referência */
 
   function fontes(s){
@@ -58,7 +59,6 @@
     const motivo = f => f.per > hoje ? "tem data futura (projeção ou data lida errada do arquivo)" : f.dre && !(f.rl > 0) ? `está com receita líquida ${f.rl < 0 ? "negativa" : "zerada"} (${mi(f.rl)}): documento incompleto ou com os sinais invertidos` : "";
     F0.filter(motivo).forEach(f => out.push({t:"fora", sev:"medio", per:f.per, txt:`${BR(f.per)} ${motivo(f)}. O período fica fora das análises e do valuation; confira o documento de origem (${f.arq || "arquivo não identificado"}) e reenvie se for o caso.`}));
     const F = F0.filter(f => !motivo(f));
-    F0.forEach(f => (D.foraLeitura ? D.foraLeitura(f.b) : []).forEach(x => out.push({t:"conta", sev:"alto", per:f.per, txt:`${BR(f.per)}: a conta ${x.cod} ${x.desc} (${D.GRUPOS[x.g]?.[0] || ""}) veio com ${mi(x.v)}, mais de 20 vezes ${D.GRUPOS[x.g]?.[2] === "DRE" ? "a receita bruta do período" : "a soma das outras contas do balanço"} (${mi(x.ref)}). É leitura errada do arquivo${f.arq ? ` (${f.arq})` : ""}: a conta ficou fora dos cálculos. Confira o valor no documento e reenvie.`})));
     for (let i = 1; i < F.length; i++){ const a = F[i - 1], b = F[i];
       [["rl", "receita líquida (anualizada)"], ["at", "ativo total"]].forEach(([k, rot]) => { const x = Math.abs(a[k] || 0), y = Math.abs(b[k] || 0); if (!(x > 0 && y > 0)) return; const r = Math.max(x, y) / Math.min(x, y);
         if (r >= 4) out.push({t:"unid", sev:r >= 100 ? "alto" : "medio", per:b.per, txt:`${rot[0].toUpperCase() + rot.slice(1)} varia ${fmt(r, r >= 20 ? 0 : 1)} vezes entre ${BR(a.per)} (${mi(a[k])}) e ${BR(b.per)} (${mi(b[k])}). ${r >= 100 ? "Diferença de ordem de grandeza: os balancetes analíticos ficam em reais; o outro documento deve estar em milhares." : "Variação incomum: confira a unidade (reais ou milhares) e se o documento está completo."}`}); }); }
@@ -186,13 +186,62 @@
   }
 
   /* ---------- quadro "Base das análises" ---------- */
+
+  /* ---------- discrepâncias grandes de cada período importado, para o consultor conferir no balancete ----------
+     passivo zerado com ativo lido; balanço que não fecha; conta com valor impossível; grupo do resultado muito fora do padrão dos outros períodos */
+  const R2 = v => (+v || 0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  function discrepancias(s){
+    s = supById(s.id) || s; const hoje = HOJE(), F = fontes(s).filter(f => f.per <= hoje), out = [];
+    const GD = Object.keys(D.GRUPOS).filter(g => D.GRUPOS[g][2] === "DRE" && !["recBruta", "deducoes", "ir", "recFin", "despFin", "da", "naoOp", "naoRec"].includes(g));
+    const part = f => { const rl = Math.abs(f.K.G.recBruta - f.K.G.deducoes); return rl > 0 ? Object.fromEntries(GD.map(g => [g, Math.abs(f.K.G[g]) / rl])) : null; };
+    const PT = new Map(F.map(f => [f.per, f.dre && f.rl > 0 ? part(f) : null]));
+    F.forEach(f => { const K = f.K, it = [], AT = Math.abs(K.AT), pas = Math.abs(K.PC) + Math.abs(K.PNC);
+      (D.foraLeitura ? D.foraLeitura(f.b) : []).forEach(x => it.push({g:x.g, cod:x.cod, txt:`a conta ${x.cod} ${x.desc} (${D.GRUPOS[x.g]?.[0] || ""}) veio com ${mi(x.v)}, mais de 20 vezes ${D.GRUPOS[x.g]?.[2] === "DRE" ? "a receita bruta do período" : "a soma das outras contas do balanço"}; ficou fora dos cálculos`}));
+      if (f.bp && AT > 0 && pas < AT * .005) it.push({g:"passivo", txt:`passivo zerado com ativo de ${mi(K.AT)}: a leitura trouxe só o lado do ativo (coluna do passivo não lida, ou contas do passivo não reconhecidas)`});
+      else if (f.bp && AT > 0 && !K.fecha && Math.abs(K.soma) > AT * .05 && !it.length) it.push({g:"fecha", txt:`o balanço não fecha: diferença de ${mi(Math.abs(K.soma))} entre o ativo e o passivo com o patrimônio líquido`});
+      const eu = PT.get(f.per), outros = F.filter(o => o.per !== f.per && PT.get(o.per)).map(o => PT.get(o.per));
+      if (eu && outros.length) GD.forEach(g => { const m = med(outros.map(o => o[g])), x = eu[g]; if (m == null || it.some(i => i.g === g)) return; const nome = D.GRUPOS[g][0];
+        if (x > 3 * m && x - m > .05) it.push({g, txt:`${nome}: ${fmt(x * 100, 1)}% da receita líquida, contra ${fmt(m * 100, 1)}% nos outros períodos`});
+        else if (x === 0 && m > .03) it.push({g, txt:`${nome}: zerado neste período, contra ${fmt(m * 100, 1)}% da receita líquida nos outros períodos (contas não lidas ou classificadas em outro grupo)`}); });
+      if (it.length) out.push({per:f.per, arq:f.arq, itens:it, f}); });
+    return out;
+  }
+  function discHtml(s){
+    let L = []; try{ L = discrepancias(s); }catch(e){ console.warn("discrepâncias", e); } if (!L.length) return "";
+    return `<div id="bb-disc" style="display:flex;flex-direction:column;gap:6px">${L.map(d => `<div class="banner" style="border-color:#FF5C5C;font-size:12.5px;display:flex;flex-direction:column;gap:6px"><div><b style="color:#FF5C5C">${BR(d.per)}: ${d.itens.length} discrepância(s) grande(s) para conferir no balancete importado.</b>${d.arq ? ` <span class="sub" style="font-size:11px">${esc(d.arq)}</span>` : ""}</div>
+      <div>${d.itens.slice(0, 5).map(i => `• ${esc(i.txt)}`).join("<br>")}${d.itens.length > 5 ? `<br>• e mais ${d.itens.length - 5}` : ""}</div>
+      <div><button type="button" class="btn sm primary" data-bbconf="${d.per}">Conferir o balancete importado de ${BR(d.per)}</button></div></div>`).join("")}</div>`;
+  }
+  /* tela de conferência: as contas como estão na base, em reais, com as discrepâncias em cima */
+  function conferir(s, per){
+    s = supById(s.id) || s; const b = s.dd?.bal?.[per]; if (!b) return; const K = D.calc(b), d = discrepancias(s).find(x => x.per === per), gs = new Set((d?.itens || []).map(i => i.g)), fora = new Set((D.foraLeitura ? D.foraLeitura(b) : []).map(x => x.cod + "|" + x.desc));
+    const arq = (b.arquivos || []).join(", ") || b.arquivo || "", ev = (S.evidences || []).find(e => e.supplierId === s.id && e.url && arq && arq.split(/,\s*/).includes(e.nome));
+    const todas = (b.contas || []).map(c => c[3] && D.GRUPOS[c[3]] ? c : [c[0], c[1], c[2], D.classifica(c[0], c[1])]);
+    const peso = c => fora.has(String(c[0] || "") + "|" + String(c[1] || "")) ? 2 : gs.has(c[3]) ? 1 : 0;
+    const L = todas.map((c, i) => ({c, i, p:peso(c)})).sort((x, y) => y.p - x.p || Math.abs(+y.c[2] || 0) * (y.p ? 1 : 0) - Math.abs(+x.c[2] || 0) * (x.p ? 1 : 0) || x.i - y.i);
+    const k = (l, v, cor) => `<div class="dd-k"><span>${l}</span><b${cor ? ` style="color:${cor}"` : ""}>${v}</b></div>`;
+    const U = b.unidade || {};
+    sheet(`<div class="sheet-h"><div><div class="eyebrow">Conferir o balancete importado</div><h3 style="margin:0">${esc(s.nome)} · ${BR(per)}</h3></div><button type="button" class="btn sm ghost" data-x>Fechar</button></div>
+      <div class="sheet-b" style="display:flex;flex-direction:column;gap:10px">
+        <p class="sub" style="margin:0;font-size:12.5px">${arq ? `Arquivo: <b>${esc(arq)}</b> · ` : ""}${+b.meses || 12} meses · ${todas.length} contas · ${analitico(b) ? "balancete analítico" : "balanço ou DRE"}${U.convertido ? ` · o documento veio em ${esc(String(U.convertido))} e foi convertido para reais` : ""}. Os valores abaixo estão em reais, como ficaram na base depois da leitura: compare com o documento.</p>
+        ${d ? `<div class="banner" style="border-color:#FF5C5C;font-size:12.5px">${d.itens.map(i => `• ${esc(i.txt)}`).join("<br>")}</div>` : `<div class="banner" style="font-size:12.5px">Nenhuma discrepância grande neste período.</div>`}
+        <div class="dd-kpis">${k("Ativo total", mi(K.AT))}${k("Passivo", mi(K.PC + K.PNC), Math.abs(K.AT) > 0 && Math.abs(K.PC) + Math.abs(K.PNC) < Math.abs(K.AT) * .005 ? "#FF5C5C" : "")}${k("Patrimônio líquido", mi(K.PL))}${k("Receita líquida", mi(K.recLiq / K.f), "#3DDC84")}${k("EBITDA", mi(K.ebitda / K.f), "#E8B923")}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">${ev ? `<a class="btn sm" href="${esc(ev.url)}" target="_blank" rel="noopener">Abrir o documento original</a>` : ""}<button type="button" class="btn sm primary" data-bbreimp>Importar de novo este período</button></div>
+        <div class="tbl" style="overflow:auto;max-height:52vh"><table style="font-size:12px"><thead><tr><th>Conta</th><th class="dd-num">Valor lido (R$)</th><th>Classificação</th></tr></thead><tbody>${L.map(({c, p}) => `<tr${p ? ` style="background:rgba(255,92,92,${p === 2 ? ".16" : ".07"})"` : ""}><td style="min-width:150px">${esc(String(c[1] || ""))}<div class="sub" style="margin:0;font-size:10.5px">${esc(String(c[0] || ""))}${p === 2 ? ` · <b style="color:#FF5C5C">fora dos cálculos</b>` : ""}</div></td><td class="dd-num" style="white-space:nowrap">${R2(c[2])}</td><td style="font-size:11px">${esc(D.GRUPOS[c[3]]?.[0] || "não classificada")}</td></tr>`).join("")}</tbody></table></div>
+        <p class="sub" style="margin:0;font-size:11px">Em vermelho, primeiro: as contas dos grupos com discrepância. Débito positivo e crédito negativo, como no balancete.</p></div>`);
+    const L0 = document.querySelector("#layer"); if (!L0) return;
+    L0.querySelectorAll("[data-x]").forEach(x => x.onclick = () => { L0.innerHTML = ""; });
+    L0.querySelectorAll("[data-bbreimp]").forEach(x => x.onclick = () => { L0.innerHTML = ""; if (window.KT_DOCS?.importar) KT_DOCS.importar(s.id); });
+  }
+  function bindDisc(host, s){ host.querySelectorAll("[data-bbconf]").forEach(b => b.onclick = () => conferir(s, b.dataset.bbconf)); }
   function htmlBase(s, op = {}){
     const B = base(s); if (!B.F.length) return ""; const AL = alertas(s), NG = op.neg === false ? [] : negativos(s), usados = new Set(B.A.map(f => f.per));
-    const grave = NG.length > 0, cor = grave ? "#FF5C5C" : "var(--line-2)";
+    const grave = NG.length > 0 || (op.disc !== false && (() => { try{ return discrepancias(s).length > 0; }catch(e){ return false; } })()), cor = grave ? "#FF5C5C" : "var(--line-2)";
     const lin = f => `<tr${usados.has(f.per) ? "" : ` style="opacity:.6"`}><td><b>${BR(f.per)}</b>${usados.has(f.per) ? ` <span class="pill" style="font-size:10px">base</span>` : ""}<div class="sub" style="margin:0;font-size:10.5px">${f.an ? "Balancete analítico" : "Balanço ou DRE"} · ${f.meses} m · ${f.contas} contas${f.arq ? " · " + esc(f.arq) : ""}</div>${f.fora ? `<div style="font-size:10.5px;color:var(--warn)">Fora da base: ${esc(f.fora)}</div>` : ""}</td><td class="dd-num">${mi(f.rl)}${f.meses < 12 && f.rl != null ? `<div class="sub" style="margin:0;font-size:10.5px">no balancete ${mi(f.rl * f.meses / 12)}</div>` : ""}</td><td class="dd-num">${mi(f.eb)}${f.meses < 12 && f.eb != null ? `<div class="sub" style="margin:0;font-size:10.5px">no balancete ${mi(f.K.ebitda * f.meses / 12)}, sem ajustes</div>` : ""}</td><td class="dd-num">${pc(f.mg)}</td></tr>`;
     const pend = AL.some(a => a.t === "versao" && a.pendente);
     return `<div class="card" id="bb-card" style="display:flex;flex-direction:column;gap:8px;border:1.5px solid ${cor}"><div><div class="eyebrow"${grave ? ` style="color:${cor}"` : ""}>Base das análises · balancetes analíticos</div>
       <p class="sub" style="margin:2px 0 0;font-size:12.5px">${B.A.length ? `Análises financeiras, valuation e diligência usam os <b>${B.A.length} último(s) balancete(s) analítico(s)</b>: ${B.A.map(f => BR(f.per)).join(", ")}.` : "Sem balancete analítico com resultado: as análises usam o balanço e a DRE importados."} Valores na tela em R$ milhões; planilhas em R$ mil.</p></div>
+      ${op.disc === false ? "" : discHtml(s)}
       ${NG.map(n => `<div class="banner" style="border-color:#FF5C5C;font-size:12.5px"><b style="color:#FF5C5C">${n.k === "base" || n.k === "troca" ? "Base ajustada pelo sistema." : "Conferir antes de usar."}</b> ${esc(n.txt)}</div>`).join("")}
       ${AL.length ? `<details id="bb-avisos"><summary style="cursor:pointer;font-size:12.5px;color:var(--glow)">Conferências feitas pelo sistema (${AL.length}) ▾</summary><p class="sub" style="margin:6px 0 4px;font-size:11.5px">O sistema já ajustou as unidades (reais e milhares), escolheu os documentos e deixou fora os períodos sem condição de análise. A lista abaixo é para consulta.</p><div style="display:flex;flex-direction:column;gap:6px">${AL.map(a => `<div style="font-size:12px;border-left:3px solid ${a.sev === "alto" ? "#FF5C5C" : a.sev === "medio" ? "var(--warn)" : "var(--line-2)"};padding-left:8px">${esc(a.txt)}</div>`).join("")}</div></details>` : ""}
       ${op.aj ? (() => { let n = 0, ok = 0, ef = 0; try{ const AJ = D.ajustes(s, op.per); n = AJ.length; const L = AJ.filter(D.okVal); ok = L.length; ef = D.soma(L).ebitda || 0; }catch(e){}
@@ -209,6 +258,7 @@
     const w = document.createElement("div"); w.innerHTML = htmlBase(s, op) + (op.comp ? htmlComp(s, op.per) : "");
     const ref = host.querySelector("#vd-card") || host.querySelector(op.ref || ".dd-tabs") || host.querySelector(".dd-tabs,.dd-kpis");
     [...w.children].reverse().forEach(el => { el.style.margin = "12px 0"; if (ref) ref.after(el); else host.prepend(el); });
+    bindDisc(host, s);
     host.querySelectorAll("[data-bbaj]").forEach(b => b.onclick = () => D.up(s, {dd:{vl:{semAj:b.dataset.bbaj === "1"}}}).then(() => toast(b.dataset.bbaj === "1" ? "Valuation sem os ajustes da diligência" : "Valuation com os ajustes da diligência")));
     if (op.comp) ligaComp(host, s, op.per);
     const be = host.querySelector("[data-bbesc]"); if (be) be.onclick = () => { try{ KT_BEV.escolher(s.id); }catch(e){ toast("Abra a Due Diligence para escolher a versão"); } };
@@ -235,5 +285,5 @@
   if (typeof renderSupBody === "function"){ const _rs = renderSupBody; renderSupBody = function(){ const r = _rs.apply(this, arguments); setTimeout(() => ouro(document), 0); return r; }; }
   if (typeof EXT_TARGET !== "undefined") EXT_TARGET.push((s, el) => setTimeout(() => ouro(el), 0));
   try{ let tm = 0; new MutationObserver(() => { clearTimeout(tm); tm = setTimeout(() => ouro(document), 150); }).observe(document.body, {childList:true, subtree:true}); }catch(e){}
-  window.KT_BBAL = {ouro, reclass, desfazer, fontes, base, perBase, premissas, alertas, negativos, composicao, htmlBase, htmlComp, analitico};
+  window.KT_BBAL = {discrepancias, discHtml, bindDisc, conferir, ouro, reclass, desfazer, fontes, base, perBase, premissas, alertas, negativos, composicao, htmlBase, htmlComp, analitico};
 })();
