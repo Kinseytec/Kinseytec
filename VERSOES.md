@@ -1,5 +1,10 @@
 # Registro de versões
 
+## v3.70 — 2026-12-29 · Análises financeiras na data-base, com a evolução da receita e do EBITDA
+- As análises financeiras, a diligência e o valuation abrem na data-base do valuation informada no perfil. Sem ela, no último balancete válido: período com data futura (por exemplo, 2030-12) ou sem receita deixa de ser o período que abre.
+- Evolução dos 3 últimos períodos até a data-base, inclusive: receita líquida em verde e EBITDA ajustado em amarelo, com a variação entre os períodos, a indicação da data-base e, nos balancetes com menos de 12 meses, o valor acumulado do balancete ao lado do anualizado.
+- O seletor de balancete marca a data-base e avisa quando o período tem data futura.
+
 ## v3.69 — 2026-12-28 · Amostras adicionais por valor e cobertura sobre todo o ativo
 - Amostras adicionais: no passo da amostra, os botões "+5, +10, +20, +50 bens" incluem os próximos bens de maior valor, mesmo que a cobertura passe da pedida. Elas ficam na amostra quando a seleção é refeita e podem ser retiradas (as já inventariadas ficam).
 - Cobertura pedida: 80%, 85%, 90%, 95% ou 100% do valor, escolhida na própria tela da amostra.
