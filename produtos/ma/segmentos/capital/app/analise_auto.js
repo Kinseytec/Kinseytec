@@ -10,6 +10,31 @@ if (window.KT_DD && window.KT_DOCS) (() => {
   const xx = v => v == null || !isFinite(v) ? "—" : `${fmt(v, 1)}×`, dBR = iso => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : "—"; };
   const tenta = f => { try{ return f(); }catch(e){ console.warn("análise automática", e); return null; } };
   const docs = s => S.evidences.filter(e => e.supplierId === s.id && (e.url || e.nome)).sort((a, b) => String(b.criadoEm || "").localeCompare(String(a.criadoEm || "")));
+  /* ---------- conferência documento a documento: o que cada arquivo importado alimentou ---------- */
+  function rastro(s){
+    s = supById(s.id) || s; const nz = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\.[a-z0-9]{2,5}$/, "").replace(/[^a-z0-9]+/g, " ").trim(), BRp = p => String(p || "").split("-").reverse().join("/"), U = [];
+    const poe = (arq, txt, aba) => String(arq || "").split(/,\s*/).forEach(a => { const k = nz(a); if (k) U.push({k, txt, aba}); });
+    Object.entries(s.dd?.bal || {}).forEach(([p, b]) => poe((b.arquivos || []).join(", ") || b.arquivo, `números de ${BRp(p)} em uso (${(b.contas || []).length} contas): Due Diligence, Análises financeiras e Valuation`, "financas"));
+    Object.entries(s.dd?.demos || {}).forEach(([p, o]) => Object.values(o || {}).forEach(x => poe(x?.arquivo, `segunda prova de ${BRp(p)}: comparado com o balancete em uso`, "financas")));
+    Object.entries(s.dd?.razao || {}).forEach(([p, x]) => poe(x?.arquivo, `razão de ${BRp(p)}: confronto dos saldos e gastos não usuais na Due Diligence`, "auditoria"));
+    const C = s.ativos || {}; poe(C.cibInfo?.arquivo, "controle individual de bens: Avaliação de ativos (amostra, inventário, valor justo)", "ativos"); Object.values(C.laudos || {}).forEach(x => poe(x?.arquivo, "laudo dos ativos: Avaliação de ativos (confronto e depreciação)", "ativos")); Object.values(C.workbooks || {}).forEach(x => poe(x?.arquivo, "workbook de ativos: Avaliação de ativos", "ativos"));
+    [...new Set((S.ativos || []).filter(a => a.alvoId === s.id && a.arquivo).map(a => a.arquivo))].forEach(a => poe(a, "controle individual de bens: Avaliação de ativos", "ativos"));
+    poe(s.jdd?.soc?.arquivo, "contrato social: sócios, administração e capital no Jurídico e na diligência jurídica", "juridico");
+    const AL = Object.values(s.dd?.alertasLeitura || {}).filter(a => a?.arquivo && a.arquivo !== "Conferência de unidades");
+    const FIN = /balan|dre\b|resultado|demonstra|balancete|ecd|ecf|sped|raz[aã]o|financeir/i;
+    const L = docs(s).map(e => { const k = nz(e.nome), usos = U.filter(u => u.k === k || (k.length > 8 && (u.k.includes(k) || k.includes(u.k)))), al = AL.filter(a => nz(a.arquivo) === k), fin = FIN.test(`${e.tipo || ""} ${e.nome || ""}`);
+      const st = usos.length ? "usado" : fin ? "semleitura" : "guardado";
+      return {e, nome:fixMoji(e.nome || "documento"), tipo:e.tipo || "", st, usos:[...new Set(usos.map(u => u.txt))], abas:[...new Set(usos.map(u => u.aba))], alertas:al.flatMap(a => a.itens || []).slice(0, 3),
+        txt:usos.length ? "" : fin ? "documento financeiro que não virou números: toque em Analisar de novo; se continuar assim, o arquivo não foi lido (imagem sem texto, senha ou formato fora do padrão)" : "guardado no dossiê e marcado no checklist documental; não tem números para as análises"}; });
+    return {L, usados:L.filter(x => x.st === "usado").length, guardados:L.filter(x => x.st === "guardado").length, sem:L.filter(x => x.st === "semleitura").length};
+  }
+  function rastroHtml(s){
+    let R = null; try{ R = rastro(s); }catch(e){ console.warn("rastro", e); } if (!R || !R.L.length) return "";
+    const cor = {usado:"var(--ok)", guardado:"var(--muted,#9fb3d1)", semleitura:"var(--bad)"}, rot = {usado:"lido e usado", guardado:"guardado", semleitura:"não virou números"};
+    return `<details id="aa-rastro"${R.sem ? " open" : ""} style="border-top:1px solid var(--line-2);padding-top:8px"><summary style="cursor:pointer;font-size:13px"><b>Conferência documento a documento</b> <span class="sub" style="font-size:12px">${R.L.length} documento(s): ${R.usados} lido(s) e usado(s) nas análises · ${R.guardados} guardado(s) no dossiê${R.sem ? ` · <b style="color:var(--bad)">${R.sem} financeiro(s) que não virou(aram) números</b>` : ""} ▾</span></summary>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:420px;overflow:auto">${R.L.map(x => `<div style="font-size:12.5px;border-left:3px solid ${cor[x.st]};padding-left:8px"><b style="word-break:break-word">${esc(x.nome)}</b> <span class="pill" style="font-size:10px;color:${cor[x.st]}">${rot[x.st]}</span>${x.tipo ? ` <span class="sub" style="font-size:11px">${esc(x.tipo)}</span>` : ""}
+        <div class="sub" style="margin:0;font-size:11.5px">${x.usos.length ? x.usos.map(esc).join("<br>") : esc(x.txt)}${x.alertas.length ? `<br><span style="color:var(--warn)">Na leitura: ${x.alertas.map(a => esc(String(a).slice(0, 140))).join("; ")}</span>` : ""}</div></div>`).join("")}</div></details>`;
+  }
   /* ---------- análise ---------- */
   function resumo(s){
     s = supById(s.id) || s; const P = D.periodos(s) || [], bal = s.dd?.bal || {}, temDRE = p => D.C(bal[p]).some(c => /^3/.test(String(c[0])) || ["recBruta", "cpv", "deducoes"].includes(c[3]));
@@ -44,6 +69,7 @@ if (window.KT_DD && window.KT_DOCS) (() => {
     const area = (t, ok, corpo, go) => `<div style="display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--line-2);padding-top:8px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:13px">${ok ? "✓" : "…"} ${t}</b>${go ? `<button type="button" class="btn sm ghost" data-aago="${go}">Abrir</button>` : ""}</div><div class="sub" style="margin:0;font-size:12.5px">${corpo}</div></div>`;
     if (!o.per) return `<div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="eyebrow">Análise automática · ${esc(s.nome)}</div><p class="sub" style="margin:0;font-size:13px">${o.docs} documento(s) no dossiê e nenhum balanço, DRE, balancete, ECD ou ECF legível. Importe as demonstrações para liberar as análises.</p>
       ${o.jur ? area("Jurídico", true, `${esc(o.jur.tipo || "Contrato social")}: ${o.jur.socios.map(esc).join("; ") || "sócios não identificados"}${o.jur.capital ? ` · capital R$ ${esc(o.jur.capital)}` : ""}${o.jur.onus ? ` · <b style="color:var(--warn)">ônus sobre quotas</b>` : ""} · ${o.jur.respostas} resposta(s) automática(s)`, "juridico") : ""}
+      ${rastroHtml(s)}
       ${window.KT_ROT ? KT_ROT.html(s, {aberto:true}) : ""}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-aaimp>Importar documentos</button></div></div>`;
     const f = o.fin || {}, d = o.dd || {}, v = o.val, z = o.ppa, im = o.imp, j = o.jur;
@@ -57,6 +83,7 @@ if (window.KT_DD && window.KT_DOCS) (() => {
       ${z ? area("PPA (estimativa)", true, `Preço de referência ${mi(z.preco)} (${esc(z.fonte || "")}); intangíveis identificados ${mi(z.intang)}; goodwill ${mi(z.gw)}.`, "pos") : ""}
       ${im ? area("Impairment (CPC 01)", true, im.perda > 0 ? `<b style="color:var(--bad)">Perda estimada de ${mi(im.perda)}</b> em ${im.ugcs} UGC(s).` : `Sem perda: valor excedente de ${mi(im.folga)} em ${im.ugcs} UGC(s)${im.ind ? "; há indício marcado" : ""}.`, "impairment") : ""}
       ${area("Jurídico", !!j, j ? `${esc(j.tipo || "Contrato social")}: ${j.socios.map(esc).join("; ") || "sócios não identificados"}${j.adm ? ` · administração ${esc(String(j.adm).slice(0, 80))}` : ""}${j.capital ? ` · capital R$ ${esc(j.capital)}` : ""}${j.onus ? ` · <b style="color:var(--warn)">ônus sobre quotas</b>` : ""} · ${j.respostas} resposta(s) automática(s) no questionário.` : "Importe o contrato social para preencher sócios, administração e capital no mandato, NDA, MOU e SPA.", "juridico")}
+      ${rastroHtml(s)}
       ${window.KT_ROT ? KT_ROT.html(s) : ""}
       ${op.compacto ? "" : `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" data-aarun>Analisar de novo</button><button type="button" class="btn sm" data-aaimp>Importar novo documento</button><button type="button" class="btn sm ghost" data-aadocs>Documentos importados</button></div>`}</div>`;
   }
@@ -167,5 +194,5 @@ if (window.KT_DD && window.KT_DOCS) (() => {
       }catch(err){ console.error(err); out.innerHTML = `<div class="sub" style="font-size:12px">Não foi possível ler: ${esc(err.message || "erro")}</div>`; }
       x.disabled = false; x.textContent = "Analisar"; }); }
   if (typeof EXT_DOCS !== "undefined") EXT_DOCS.push((s, b) => { if (s.nivel !== "N3" || b.querySelector("#aa-doc")) return; const w = document.createElement("div"); w.innerHTML = quadroDossie(s); b.appendChild(w.firstElementChild); bindDossie(b, s); });
-  window.KT_ANAUTO = {resumo, rodar, html, bind, abrir, individual, quadroDossie};
+  window.KT_ANAUTO = {rastro, rastroHtml, resumo, rodar, html, bind, abrir, individual, quadroDossie};
 })();

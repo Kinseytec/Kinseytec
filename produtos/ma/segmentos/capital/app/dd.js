@@ -705,6 +705,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       ${per > new Date().toISOString().slice(0, 7) ? `<div class="banner" style="border-color:var(--bad)"><b style="color:var(--bad)">O período ${esc(per)} tem data futura.</b> Deve ser uma projeção ou uma data lida errada do arquivo: confira o documento de origem. As análises abrem na data-base do valuation ou no último balancete válido.</div>` : ""}
       ${evolucao(s, per)}
       ${provaHtml(s, per)}
+      ${window.KT_CMP ? KT_CMP.html(s, per) : ""}
       <div class="dd-kpis">${k(`<em style="font-style:normal;color:#3DDC84">Receita líquida</em>`, `<em style="font-style:normal;color:#3DDC84">${mi(K.recLiq)}</em>`, fin.receita ? `informada: R$ ${fmt(fin.receita, 0)} mi` : "")}${k(`<em style="font-style:normal;color:#E8B923">EBITDA ajustado</em>`, `<em style="font-style:normal;color:#E8B923">${mi(I.ebitda)}</em>`, `reportado ${mi(K.ebitda)}${fin.ebitda ? ` · informado R$ ${fmt(fin.ebitda, 0)} mi` : ""}`)}
         ${k("Margem EBITDA", pc(I.mEbitda), `reportada ${pc(I0.mEbitda)}`)}${k("Dívida líquida ajustada", mi(I.dl), `reportada ${mi(K.dl)}`)}${k("Dívida líquida / EBITDA", xx(I.dlEbitda), `reportado ${xx(I0.dlEbitda)}`)}
         ${k("Capital de giro (NCG)", mi(I.ncg), `${pc(I.ncgRec)} da receita`)}${k("Liquidez corrente", xx(I.lc, 2), `seca ${xx(I.ls, 2)}`)}${k("Lucro líquido ajustado", mi(I.ll), `reportado ${mi(K.ll)}`)}</div></div>
@@ -725,6 +726,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
         ${b.meses != 12 ? `<p class="sub" style="margin:0">Resultado de ${b.meses} meses anualizado (×${fmt(K.f, 2)}).</p>` : ""}</div>
     </div></div>`;
     host.innerHTML = h; sd.bind(host); bindComum(host, s); bindAjustes(host, s, AJ);
+    if (window.KT_CMP) KT_CMP.bind(host, s);
     { const px = $("#dd-provax", host); if (px) px.onclick = () => provaXlsx(supById(s.id) || s, per); }
   };
   /* gráfico de ponte (cascata) */
@@ -800,5 +802,5 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       if (Object.keys(p).length) Store.update("suppliers", id, p); });
     window.SEED.filter(([c, id]) => c === "suppliers" && /^kc-/.test(id) && !Store.local?.suppliers?.[id]).forEach(([, id, o]) => Store.set("suppliers", id, o));
     window.SEED.filter(([c, id]) => c === "config" && ["comparaveis","transacoes"].includes(id)).forEach(([, id, o]) => { if (!Store.local?.config?.[id]) Store.set("config", id, o); }); }, 1500);
-  window.KT_DD = {segundaProva, provaXlsx, sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
+  window.KT_DD = {perPadrao, segundaProva, provaXlsx, sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
 })();

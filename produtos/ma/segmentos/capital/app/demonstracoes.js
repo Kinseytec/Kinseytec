@@ -41,13 +41,17 @@ if (window.KT_DD) (() => {
     outrosPC:"Outras contas a pagar", empLP:"Empréstimos e financiamentos LP", parcTrib:"Parcelamentos tributários", provisoes:"Provisões para contingências", mutuoPassivo:"Partes relacionadas (passivo)", outrosPNC:"Outros passivos não circulantes", pl:"Capital e reservas"};
 
   /* ---------------- 1. demonstrações históricas ---------------- */
-  function dre(P, s, X){
-    const H = X.H, v = (h, k) => h.K[k] / h.f, pc = (h, k) => p1(div(h.K[k], h.K.recLiq));
-    tab(P, [KT_UN.rot(), ...H.map(h => h.rot)], [["Meses", ...H.map(h => String(h.b.meses || 12))], ["Receita bruta", ...H.map(h => m(v(h, "recBruta")))], ["(-) Deduções da receita", ...H.map(h => m(-v(h, "deducoes")))], [B("Receita líquida"), ...H.map(h => B(m(v(h, "recLiq"))))],
-      ["(-) Custos", ...H.map(h => m(-v(h, "cpv")))], [B("Lucro bruto"), ...H.map(h => B(m(v(h, "lucroBruto"))))], ["  % margem bruta", ...H.map(h => pc(h, "lucroBruto"))], ["(-) Despesas operacionais", ...H.map(h => m(-v(h, "despOp")))],
-      [Bv("EBITDA reportado"), ...H.map(h => Bv(m(v(h, "ebitda"))))], ["  % margem EBITDA", ...H.map(h => pc(h, "ebitda"))], ["(-) Depreciação e amortização", ...H.map(h => m(-v(h, "da")))], ["EBIT", ...H.map(h => m(v(h, "ebit")))],
-      ["(+/-) Resultado financeiro", ...H.map(h => m(v(h, "resFin")))], ...(H.some(h => v(h, "naoOp")) ? [["(+/-) Resultado não operacional", ...H.map(h => m(v(h, "naoOp")))]] : []), ["(-) IRPJ e CSLL", ...H.map(h => m(-v(h, "ir")))], [B("Lucro líquido"), ...H.map(h => B(m(v(h, "ll"))))], ["  % margem líquida", ...H.map(h => pc(h, "ll"))]], ws(H.length));
-    R().par(P, "Valores do período (não anualizados). Fonte: balancetes do cadastro do projeto ou do workbook do auditor, não auditados.", {size:8, color:MUT});
+  function dre(P, s, X){ /* estrutura da IFRS 18: categorias operacional, de investimento e de financiamento; EBITDA como medida definida pela administração */
+    const H = X.H, pc = (h, v) => p1(div(v * h.f, h.K.recLiq)), R18 = H.map(h => KT_CMP.ifrs18(h.K)), L0 = R18[0].linhas;
+    const rows = [["Meses", ...H.map(h => String(h.b.meses || 12))]];
+    L0.forEach((r, i) => { if (r.s){ rows.push([B(r.s), ...H.map(() => "")]); return; } const f = r.ouro ? Bv : r.b ? B : x => x; rows.push([f(r.t ? "  % " + r.l.toLowerCase() : r.l), ...H.map((h, q) => f(r.t ? p1(R18[q].linhas[i].v) : m(R18[q].linhas[i].v)))]);
+      if (!r.t && (r.ouro || r.sub) && H.length > 1) rows.push(["  evolução sobre o período anterior (anualizada)", ...H.map((h, q) => { if (!q) return "-"; const x = R18[q].linhas[i].v * h.f, y = R18[q - 1].linhas[i].v * H[q - 1].f; return Math.abs(y) > 1 ? p1((x - y) / Math.abs(y)) : "-"; })]);
+      if (r.l === "Lucro bruto") rows.push(["  % margem bruta", ...H.map((h, q) => pc(h, R18[q].linhas[i].v))]);
+      if (r.l === "Lucro operacional" && r.sub) rows.push(["  % margem operacional", ...H.map((h, q) => pc(h, R18[q].lucroOp))]);
+      if (r.l === "Lucro líquido do período") rows.push(["  % margem líquida", ...H.map((h, q) => pc(h, R18[q].ll))]);
+});
+    tab(P, [KT_UN.rot(), ...H.map(h => h.rot)], rows, ws(H.length));
+    R().par(P, "Valores do período (não anualizados), na estrutura da IFRS 18: receitas e despesas nas categorias operacional, de investimento e de financiamento, com os subtotais lucro operacional e lucro antes do financiamento e dos tributos sobre o lucro. O EBITDA é medida de desempenho definida pela administração, conciliada com o lucro operacional. Fonte: balancetes do cadastro do projeto ou do workbook do auditor, não auditados.", {size:8, color:MUT});
   }
   function balanco(P, s, X){
     const H = X.H.slice(-3), G = (h, k) => h.K.G[k] || 0, linha = k => [NOME[k], CLS[k], ...H.map(h => m(G(h, k)))];

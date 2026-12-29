@@ -397,7 +397,8 @@ if (window.KT_DD) (() => {
         ...D.ajustes(s, ult || "").filter(a => !a.manual).map(a => [a.titulo, D.areaNome(a.area), ult, D.efeitoTxt(a)]), ...RT.filter(p => p.st === "achado").map(p => [p.titulo, D.areaNome(p.area), ult, String(p.resultado || "").slice(0, 300)])]},
       {nome:"Exposições registradas", oculta:true, larguras:[50, 16, 20, 14], linhas:[...cab0("Exposições já registradas no sistema (informativo)"), [H("Exposição registrada"), H("Área"), H("Faixa (MR$)"), H("Avaliação")],
         ...EX.map(e => { const c = KT_EXP.calc(e, +(String(ult || "").slice(0, 4)) || new Date().getFullYear()); return [e.titulo, e.area, `${c.min != null ? Math.round(c.min / 1e3) : "NQ"} a ${c.max != null ? Math.round(c.max / 1e3) : "NQ"}`, e.aval || ""]; })]}];
-    if (window.KT_RA){ try{ abas.splice(3, 0, ...KT_RA.abas(s)); }catch(e){ console.error(e); } } /* revisão analítica: anual, por período e alertas para o consultor */
+    if (window.KT_RA){ try{ abas.splice(3, 0, ...KT_RA.abas(s)); }catch(e){ console.error(e); } }
+    if (window.KT_CMP){ try{ abas.splice(3, 0, ...KT_CMP.abas(s)); }catch(e){ console.error(e); } } /* balanço resumido, DRE IFRS 18 e balancetes lado a lado */ /* revisão analítica: anual, por período e alertas para o consultor */
     { const Co = abas.find(a => a.nome === "Contingências"), rT = Co ? Co.linhas.findIndex(l => l && l[0] && l[0].v === "TOTAL GERAL") + 1 : 0, Su = abas.find(a => a.nome === "Sumário");
       if (Su) Su.linhas.forEach(l => (l || []).forEach(c => { if (c && typeof c.f === "string" && /TOT(MIN|MAX|Q)/.test(c.f)) c.f = rT ? c.f.replace(/TOTMIN|TOTMAX|TOTQ/, String(rT)) : "0"; })); }
     await rptSave(KT_XLSX.gerar(abas), KT_REL.arq(s, "workbook_due_diligence_modelo", "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
