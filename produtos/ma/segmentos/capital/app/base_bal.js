@@ -49,10 +49,14 @@
 
   /* ---------- conferências ---------- */
   function alertas(s){
-    const B = base(s), F = B.F.slice().reverse(), out = [];
+    const B = base(s), F0 = B.F.slice().reverse(), out = [], hoje = new Date().toISOString().slice(0, 7);
+    /* períodos sem condição de análise ficam fora das comparações (e das análises e do valuation), com o motivo em português claro */
+    const motivo = f => f.per > hoje ? "tem data futura (projeção ou data lida errada do arquivo)" : f.dre && !(f.rl > 0) ? `está com receita líquida ${f.rl < 0 ? "negativa" : "zerada"} (${mi(f.rl)}): documento incompleto ou com os sinais invertidos` : "";
+    F0.filter(motivo).forEach(f => out.push({t:"fora", sev:"medio", per:f.per, txt:`${BR(f.per)} ${motivo(f)}. O período fica fora das análises e do valuation; confira o documento de origem (${f.arq || "arquivo não identificado"}) e reenvie se for o caso.`}));
+    const F = F0.filter(f => !motivo(f));
     for (let i = 1; i < F.length; i++){ const a = F[i - 1], b = F[i];
       [["rl", "receita líquida (anualizada)"], ["at", "ativo total"]].forEach(([k, rot]) => { const x = Math.abs(a[k] || 0), y = Math.abs(b[k] || 0); if (!(x > 0 && y > 0)) return; const r = Math.max(x, y) / Math.min(x, y);
-        if (r >= 4) out.push({t:"unid", sev:r >= 100 ? "alto" : "medio", per:b.per, txt:`${rot[0].toUpperCase() + rot.slice(1)} varia ${fmt(r, r >= 20 ? 0 : 1)} vezes entre ${BR(a.per)} (${mi(a[k])}) e ${BR(b.per)} (${mi(b[k])}). ${r >= 100 ? "Diferença de ordem de grandeza: um dos documentos deve estar em milhares e o outro em reais." : "Variação incomum: confira a unidade (reais ou milhares) e se o documento está completo."}`}); }); }
+        if (r >= 4) out.push({t:"unid", sev:r >= 100 ? "alto" : "medio", per:b.per, txt:`${rot[0].toUpperCase() + rot.slice(1)} varia ${fmt(r, r >= 20 ? 0 : 1)} vezes entre ${BR(a.per)} (${mi(a[k])}) e ${BR(b.per)} (${mi(b[k])}). ${r >= 100 ? "Diferença de ordem de grandeza: os balancetes analíticos ficam em reais; o outro documento deve estar em milhares." : "Variação incomum: confira a unidade (reais ou milhares) e se o documento está completo."}`}); }); }
     F.forEach(f => { if (f.dre && f.bp && f.rl > 0 && f.at > 0){ const r = f.rl / f.at; if (r > 150 || r < 1 / 150) out.push({t:"unid", sev:"alto", per:f.per, txt:`${BR(f.per)}: receita (${mi(f.rl)}) e ativo total (${mi(f.at)}) com proporção impossível. Balanço e resultado estão em unidades diferentes.`}); } });
     const conv = F.filter(f => f.b.unidade?.convertido); if (conv.length) out.push({t:"conv", sev:"info", txt:`Unidade convertida para reais na leitura: ${conv.map(f => `${BR(f.per)} (${f.b.unidade.convertido})`).join(", ")}. As análises ficam em milhares de reais.`});
     const temUn = out.some(o => o.t === "unid");

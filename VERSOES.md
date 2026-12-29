@@ -6,6 +6,8 @@
 - O seletor de balancete marca a data-base e avisa quando o período tem data futura.
 - Segunda prova: os 3 últimos balancetes são comparados com os balanços e as outras fontes importadas da mesma data (ECD, ECF, planilhas). A tela mostra, período a período, se os totais conferem, as diferenças por classificação e as contas com classificação diferente.
 - Excel "balancete × balanço": resumo dos totais, diferenças por classificação, contas reclassificadas, contas com valor diferente e contas que aparecem só de um lado, em R$ mil.
+- Unidades: balancete analítico emitido pelo sistema contábil é sempre lido em reais e serve de referência; não é mais convertido. Os documentos da diligência (balanços, DRE, planilhas) que chegam em R$ mil são convertidos para a mesma base. Conversões antigas feitas por engano em balancetes analíticos são desfeitas sozinhas e ficam registradas nos alertas de leitura. As análises seguem em R$ mil e a apresentação em R$ milhões.
+- Períodos com data futura ou com receita negativa ou zerada saem das comparações, das análises e do valuation, com o motivo e o arquivo de origem no aviso, em vez de gerar alertas de "variação de N vezes".
 - Inventário físico: filtro por tipo de ativo em botões, com a contagem de bens a inspecionar de cada tipo; vale para os bens a inspecionar e para os já registrados.
 - Diligência automática (consulta da Receita e das listas em segundo plano): o aviso "consultando 1 de 1" deixava de sumir quando a consulta não respondia ou o resultado não era gravado, e recomeçava a cada mudança de tela. Agora a consulta tem limite de tempo, cada cadastro é tentado no máximo 2 vezes por sessão e, se não concluir, o sistema avisa o motivo uma vez.
 

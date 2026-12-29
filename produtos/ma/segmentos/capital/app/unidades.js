@@ -24,8 +24,11 @@ if (window.KT_DD) (() => {
     if (dre.length){ let rl = 0; try{ rl = Math.abs(D.calc({contas:dre, meses:b.meses}).recLiq || 0); }catch(e){} o.dre = rl > 0 ? rl : somaAbs(dre) * f / 3; }
     return o; }
   /* parte confiável em R$: muitas contas e valores com centavos (balancete analítico, ECD) */
+  /* regra da casa: balancete analítico emitido pelo sistema contábil está sempre em reais; os documentos da diligência (balanços, DRE, planilhas) costumam vir em R$ mil */
+  const analiticoReais = b => !!b && ["dd", "diligencia"].includes(b.origem) && C(b).length >= 20;
   function confiavel(b, k){
     if (b?.unidade?.convertido) return false;
+    if (analiticoReais(b)) return C(b).filter(k === "bp" ? ehBP : c => /^3/.test(String(c[0]))).filter(c => +c[2]).length >= 8;
     const L = C(b).filter(k === "bp" ? ehBP : c => /^3/.test(String(c[0]))).filter(c => +c[2]), cent = L.filter(c => Math.abs(+c[2] * 100 - Math.round(+c[2]) * 100) >= 1).length;
     return L.length >= 8 && (cent / L.length >= .3 || (b.origem === "dd" && L.length >= 40 && /ecd|sped/i.test((b.arquivos || []).join(" "))));
   }
@@ -70,8 +73,14 @@ if (window.KT_DD) (() => {
   let rodando = false;
   async function corrigir(s){
     if (rodando || !s) return []; rodando = true;
-    try{ const s0 = supById(s.id) || s, V = verificar(s0), ok = V.filter(x => !x.ambiguo); const B = s0.dd?.bal || {};
-      const up = {}, itens = [];
+    try{ let s0 = supById(s.id) || s; const itens = [];
+      /* balancete analítico convertido por engano em versões anteriores volta para reais (ele é a referência) */
+      { const B0 = s0.dd?.bal || {}, volta = {}; Object.entries(B0).forEach(([per, b]) => { const h = b?.unidade?.hist || (b?.unidade?.fator ? [{parte:b.unidade.parte || "tudo", fator:b.unidade.fator}] : []); if (!analiticoReais(b) || !b.unidade?.convertido || !h.length) return;
+          let contas = b.contas; h.slice().reverse().forEach(u => { contas = escala(contas, u.parte, 1 / u.fator); }); volta[per] = {...b, contas, unidade:{convertido:null, fator:null, hist:[], reais:true, em:nowISO()}};
+          itens.push(`${per.split("-").reverse().join("/")}: balancete analítico mantido em reais (a conversão anterior de ${b.unidade.convertido} foi desfeita: balancete analítico está sempre em reais)`); });
+        if (Object.keys(volta).length){ await save(Store.update("suppliers", s0.id, {dd:{bal:volta}})); s0 = supById(s.id) || {...s0, dd:{...s0.dd, bal:{...B0, ...volta}}}; } }
+      const V = verificar(s0), ok = V.filter(x => !x.ambiguo); const B = s0.dd?.bal || {};
+      const up = {};
       ok.forEach(x => { const b = up[x.per] || B[x.per], parte = x.parte;
         const hist = [...(b.unidade?.hist || []), {parte, fator:x.fator, em:nowISO()}];
         up[x.per] = {...b, contas:escala(b.contas, parte, x.fator), unidade:{convertido:x.de, fator:x.fator, parte, em:nowISO(), hist}};
@@ -99,7 +108,7 @@ if (window.KT_DD) (() => {
   /* ao abrir a empresa nas análises: corrige bases já importadas (uma vez por versão dos dados) */
   const vistos = new Map(), assin = s => Object.entries(s?.dd?.bal || {}).map(([p, b]) => p + ":" + (b?.contas?.length || 0) + ":" + (b?.importadoEm || "") + ":" + (b?.unidade?.em || "")).sort().join("|");
   function agendar(s){ if (!s?.id || !s.dd?.bal) return; const a = assin(s); if (vistos.get(s.id) === a) return; vistos.set(s.id, a);
-    setTimeout(() => { const s1 = supById(s.id); if (!s1) return; const V = verificar(s1); if (V.some(x => !x.ambiguo) || alinharDemos(s1, s1.dd?.bal || {}).itens.length) corrigir(s1).then(() => { const s2 = supById(s.id); if (s2) vistos.set(s.id, assin(s2)); }); }, 300); }
+    setTimeout(() => { const s1 = supById(s.id); if (!s1) return; const V = verificar(s1); if (V.some(x => !x.ambiguo) || Object.values(s1.dd?.bal || {}).some(b => analiticoReais(b) && b.unidade?.convertido) || alinharDemos(s1, s1.dd?.bal || {}).itens.length) corrigir(s1).then(() => { const s2 = supById(s.id); if (s2) vistos.set(s.id, assin(s2)); }); }, 300); }
   if (typeof D.alvoSel === "function"){ const _as = D.alvoSel; D.alvoSel = function(){ const s = _as.apply(this, arguments); try{ agendar(s); }catch(e){} return s; }; }
   window.KT_UNID = {verificar, corrigir, desfazer, partes, agendar};
 })();
