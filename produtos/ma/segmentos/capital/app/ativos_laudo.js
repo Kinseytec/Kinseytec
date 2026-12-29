@@ -74,8 +74,10 @@ if (window.KT_DD && window.KT_ATV) (() => {
     const dbCib = C.dataBaseCib || C.dataBase || "", dbL = C.dataBaseLaudo || "", dbDD = s.perfil?.dataBase || "";
     if (!dbCib) add("alto", null, "data-base", "Informe a data-base do controle individual de bens (CIB).");
     if (comLaudo.length && !dbL) add("alto", null, "data-base", "Informe a data-base do laudo de avaliação.");
-    if (dbCib && dbL && dias(dbCib, dbL) > 15) add("alto", null, "data-base", `Laudo (${dBR(dbL)}) e CIB (${dBR(dbCib)}) com datas-base diferentes: atualize um deles para a mesma data.`);
-    if (dbDD && dbCib && dias(dbDD, dbCib) > 15) add("medio", null, "data-base", `CIB (${dBR(dbCib)}) em data diferente da data-base da operação (${dBR(dbDD)}).`);
+    const PD = A.posicaoDB(s), BC = A.balConfronto(s), mA = p => p ? p.slice(5, 7) + "/" + p.slice(0, 4) : "";
+    if (dbCib && dbL && dias(dbCib, dbL) > 15) add("medio", null, "data-base", `Laudo (${dBR(dbL)}) e CIB (${dBR(dbCib)}) com datas-base diferentes. A depreciação parte do ${PD.fonte === "laudo" ? "laudo" : "CIB"}, o de data-base mais recente, e é levada à data-base dos trabalhos (${dBR(PD.db)}).`);
+    if (dbDD && dbCib && dias(dbDD, dbCib) > 15) add("medio", null, "data-base", `CIB (${dBR(dbCib)}) em data diferente da data-base dos trabalhos (${dBR(dbDD)}): a depreciação acumulada foi ${PD.anos > 0 ? "avançada" : "recuada"} ${Math.round(Math.abs(PD.anos) * 12)} meses pela depreciação anual contábil, de ${mi(PD.dep0)} para ${mi(PD.depDB)}.`);
+    if (!dbDD) add("medio", null, "data-base", "Data-base dos trabalhos não informada no perfil do target: por enquanto vale a data-base do CIB.");
     comLaudo.forEach(a => { const l = a.laudo, vC = n(a.vidaUtil), vL = n(l.vidaTotal), tC = vC ? 1 / vC : null, tL = l.taxa ?? (vL ? 1 / vL : null), cont = n(a.vlContabil);
       if (a.origem === "laudo") add("alto", a, "sem par", "Bem do laudo sem cadastro no CIB: confirme a existência e o registro contábil.");
       if (vC && vL && Math.abs(vC - vL) >= Math.max(2, vC * .2)) add("medio", a, "vida útil", `Vida útil: CIB ${fmt(vC, 0)} anos × laudo ${fmt(vL, 0)} anos.`);
@@ -87,12 +89,13 @@ if (window.KT_DD && window.KT_ATV) (() => {
     const semLaudo = cib.filter(a => !a.laudo), vSem = semLaudo.reduce((t, a) => t + Math.max(0, n(a.vlContabil) || 0), 0), vTot = cib.reduce((t, a) => t + Math.max(0, n(a.vlContabil) || 0), 0);
     if (comLaudo.length && semLaudo.length) add(vSem / (vTot || 1) > .2 ? "alto" : "medio", null, "sem par", `${semLaudo.length} bem(ns) do CIB sem avaliação no laudo (${pc(vSem / (vTot || 1), 0)} do valor contábil).`);
     /* CIB × contabilidade (balancete da data-base) */
-    let bal = null; try{ const K = KT_VAL.resumo(s).X?.bp?.K; if (K?.G) bal = {imob:K.G.imobilizado || 0, dep:Math.abs(K.G.deprec || 0)}; }catch(e){}
-    const custo = cib.reduce((t, a) => t + (n(a.custo) || 0), 0), dep = cib.reduce((t, a) => t + (n(a.deprAcum) || 0), 0);
-    if (bal && custo){ const d1 = custo - bal.imob, d2 = dep - bal.dep;
-      if (Math.abs(d1) > Math.max(1e4, bal.imob * .02)) add("alto", null, "contabilidade", `Custo dos bens no CIB ${mi(custo)} × imobilizado no balancete ${mi(bal.imob)} (diferença ${mi(d1)}).`);
-      if (Math.abs(d2) > Math.max(1e4, bal.dep * .02)) add("medio", null, "contabilidade", `Depreciação acumulada no CIB ${mi(dep)} × balancete ${mi(bal.dep)} (diferença ${mi(d2)}).`); }
-    return {R, comLaudo:comLaudo.length, cib:cib.length, semLaudo:semLaudo.length, bal, custo, dep, dbCib, dbL};
+    const bal = BC.usado ? {imob:BC.usado.imob, dep:BC.usado.dep, per:BC.usado.per, arq:BC.usado.arq} : null, custo = PD.custo, dep = PD.depDB;
+    if (!bal && custo) add("alto", null, "contabilidade", BC.nPer ? `Nenhum dos ${BC.nPer} balancete(s) importado(s) tem contas de imobilizado lidas${BC.ultimo ? ` (o último é ${mA(BC.ultimo.per)}${BC.ultimo.arq ? ", " + BC.ultimo.arq : ""})` : ""}: o confronto do CIB com a contabilidade não foi feito. Confira a leitura do balancete na Base das análises.` : "Nenhum balancete importado: o confronto do CIB com a contabilidade não foi feito.");
+    if (bal && custo){ const d1 = custo - bal.imob, d2 = dep - bal.dep, ref = `balancete de ${mA(bal.per)}`;
+      if (Math.abs(d1) > Math.max(1e4, bal.imob * .02)) add("alto", null, "contabilidade", `Custo dos bens no CIB ${mi(custo)} × imobilizado no ${ref} ${mi(bal.imob)} (diferença ${mi(d1)}).`);
+      if (Math.abs(d2) > Math.max(1e4, bal.dep * .02)) add("medio", null, "contabilidade", `Depreciação acumulada do CIB na data-base dos trabalhos ${mi(dep)}${Math.abs(PD.depDB - PD.dep0) > 1 ? ` (no CIB de ${dBR(dbCib)}: ${mi(PD.dep0)})` : ""} × ${ref} ${mi(bal.dep)} (diferença ${mi(d2)}).`);
+      if (BC.depois) add("medio", null, "data-base", `O ${ref} é posterior à data-base dos trabalhos (${dBR(PD.db)}): não há balancete com imobilizado até ela.`); }
+    return {R, comLaudo:comLaudo.length, cib:cib.length, semLaudo:semLaudo.length, bal, custo, dep, dbCib, dbL, BC, PD};
   }
 
   /* ---------- pesquisa de mercado (apoio às cotações) ---------- */
