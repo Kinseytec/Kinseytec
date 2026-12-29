@@ -515,6 +515,54 @@ if (typeof MA_MODELOS !== "undefined") (() => {
   const perPadrao = s => { const P = periodos(s), db = s.perfil?.dataBase?.slice(0, 7), V = P.filter(p => perValido(s, p)); if (db && P.includes(db)) return db; if (db){ const ate = V.find(p => p <= db); if (ate) return ate; } return V[0] || P[0] || ""; };
   const perSel = s => { const P = periodos(s); if (!P.includes(S.ddPer)) S.ddPer = perPadrao(s); return S.ddPer; };
   /* evolução da receita e do EBITDA nos 3 últimos períodos até o período escolhido (inclusive) */
+  /* segunda prova: os 3 últimos balancetes contra os balanços e as outras fontes importadas da mesma data (totais, classificação e contas) */
+  const p3 = (s, per) => periodos(s).filter(p => p <= per && (p === per || perValido(s, p))).slice(0, 3).reverse();
+  const NOMEF = {demonstracoes:"Balanço e DRE", balancete:"Balancete (outra versão)", ecd:"ECD", ecf:"ECF", planilha:"Planilha", workbook:"Workbook"};
+  function segundaProva(s, per){
+    return p3(s, per).map(p => { const b = s.dd.bal[p], cb = C(b), F = [];
+      Object.entries(s.dd?.demos?.[p] || {}).forEach(([k, x]) => { if (!x?.contas?.length) return; const cx = C({contas:x.contas}), mesmoPrazo = (+x.meses || +b.meses || 12) === (+b.meses || 12);
+        let tot = []; try{ tot = window.KT_BEV ? KT_BEV.compara(b, {contas:x.contas, meses:x.meses || b.meses}).itens : []; }catch(e){}
+        const sec = c => String(c[0] || "")[0], secs = new Set(cx.map(sec)), soma = L => { const o = {}; L.forEach(c => { o[c[3]] = (o[c[3]] || 0) + (+c[2] || 0); }); return o; };
+        const A = soma(cb.filter(c => secs.has(sec(c)))), B = soma(cx), grupos = [];
+        [...new Set([...Object.keys(A), ...Object.keys(B)])].forEach(g => { const a = A[g] || 0, v = B[g] || 0, dif = v - a; if (Math.abs(dif) > 1000 && Math.abs(dif) / Math.max(1, Math.abs(a), Math.abs(v)) > .005) grupos.push({g, nome:GRUPOS[g]?.[0] || g, nat:GRUPOS[g]?.[2] || "", a, b:v, dif}); });
+        grupos.sort((x1, x2) => Math.abs(x2.dif) - Math.abs(x1.dif));
+        const idx = L => { const o = {}; L.forEach(c => { const n0 = norm(c[1]).replace(/[^a-z0-9]+/g, " ").trim(); if (!n0) return; const e = o[n0] = o[n0] || {nome:c[1], g:c[3], v:0, cod:c[0]}; e.v += +c[2] || 0; }); return o; };
+        const IA = idx(cb.filter(c => secs.has(sec(c)))), IB = idx(cx), recl = [], valor = [], soBal = [], soDem = [];
+        Object.entries(IA).forEach(([n0, a]) => { const v = IB[n0]; if (!v){ if (Math.abs(a.v) > 1000) soBal.push(a); return; } if (a.g !== v.g) recl.push({nome:a.nome, cod:a.cod, va:a.v, ga:a.g, vb:v.v, gb:v.g}); else if (Math.abs(v.v - a.v) > 1000 && Math.abs(v.v - a.v) / Math.max(1, Math.abs(a.v)) > .005) valor.push({nome:a.nome, cod:a.cod, g:a.g, va:a.v, vb:v.v}); });
+        Object.entries(IB).forEach(([n0, v]) => { if (!IA[n0] && Math.abs(v.v) > 1000) soDem.push(v); });
+        const ord = (L, f) => L.sort((x1, x2) => Math.abs(f(x2)) - Math.abs(f(x1)));
+        F.push({k, fonte:`${NOMEF[k] || k}${x.arquivo ? ` (${x.arquivo})` : ""}`, mesmoPrazo, meses:+x.meses || +b.meses || 12, tot, grupos, recl:ord(recl, x1 => x1.va), valor:ord(valor, x1 => x1.vb - x1.va), soBal:ord(soBal, x1 => x1.v), soDem:ord(soDem, x1 => x1.v), nB:cb.length, nX:cx.length}); });
+      return {p, meses:+b.meses || 12, arq:(b.arquivos || []).join(", ") || b.arquivo || b.origem || "balancete", F, dif:F.some(f => f.tot.length || f.grupos.length || f.recl.length)}; });
+  }
+  async function provaXlsx(s, per){
+    const R = segundaProva(s, per), H = x => ({v:x, s:"h"}), T = x => ({v:x, s:"t"}), B = x => ({v:x, s:"b"}), m = v => Math.round((+v || 0) / 10) / 100, BRp = p => p.split("-").reverse().join("/"), gn = g => GRUPOS[g]?.[0] || g || "", nome = s.mandato?.codinome || s.nome || "";
+    const cab = t => [[T(`${t} · ${nome}`)], [`Valores em R$ mil, como estão nos documentos (sem anualizar) · períodos ${R.map(r => BRp(r.p)).join(", ")} · emitido em ${new Date().toLocaleDateString("pt-BR")}`], []];
+    const cada = f => R.flatMap(r => r.F.flatMap(x => f(r, x)));
+    const abas = [
+      {nome:"Resumo", larguras:[12, 44, 26, 18, 18, 18, 12], linhas:[...cab("Segunda prova: balancetes × balanços importados"), [H("Período"), H("Fonte comparada"), H("Indicador"), H("Balancete em uso"), H("Balanço ou outra fonte"), H("Diferença"), H("%")],
+        ...R.flatMap(r => r.F.length ? r.F.flatMap(x => x.tot.length ? x.tot.map(i => [BRp(r.p), x.fonte, i.rot, m(i.a), m(i.b), m(i.dif), i.a ? Math.round(i.dif / Math.abs(i.a) * 1000) / 10 : ""]) : [[BRp(r.p), x.fonte, "Totais conferem (ativo, patrimônio líquido, receita, EBITDA e lucro)", "", "", "", ""]]) : [[BRp(r.p), "Nenhum balanço ou outra fonte importada para esta data", "Sem segunda prova", "", "", "", ""]]),
+        [], ["Os indicadores de resultado (receita, EBITDA e lucro) são comparados anualizados quando o documento tem menos de 12 meses."], ["Diferença = balanço ou outra fonte menos o balancete em uso."]]},
+      {nome:"Por classificação", larguras:[12, 44, 40, 10, 18, 18, 18], linhas:[...cab("Diferenças por classificação (grupo de contas)"), [H("Período"), H("Fonte comparada"), H("Classificação"), H("Grupo"), H("Balancete em uso"), H("Balanço ou outra fonte"), H("Diferença")],
+        ...cada((r, x) => x.grupos.map(g => [BRp(r.p), x.fonte, g.nome, g.nat, m(g.a), m(g.b), m(g.dif)])), [], ["Quando a soma de duas classificações se compensa (uma a maior, outra a menor, pelo mesmo valor), a diferença é de classificação, não de valor."]]},
+      {nome:"Contas reclassificadas", larguras:[12, 44, 14, 46, 18, 34, 18, 34], linhas:[...cab("Mesma conta com classificação diferente no balancete e no balanço"), [H("Período"), H("Fonte comparada"), H("Código"), H("Conta"), H("Valor no balancete"), H("Classificação no balancete"), H("Valor no balanço"), H("Classificação no balanço")],
+        ...cada((r, x) => x.recl.map(c => [BRp(r.p), x.fonte, String(c.cod || ""), c.nome, m(c.va), gn(c.ga), m(c.vb), gn(c.gb)]))]},
+      {nome:"Contas com valor diferente", larguras:[12, 44, 14, 46, 34, 18, 18, 18], linhas:[...cab("Mesma conta e mesma classificação, com valor diferente"), [H("Período"), H("Fonte comparada"), H("Código"), H("Conta"), H("Classificação"), H("Balancete em uso"), H("Balanço ou outra fonte"), H("Diferença")],
+        ...cada((r, x) => x.valor.slice(0, 300).map(c => [BRp(r.p), x.fonte, String(c.cod || ""), c.nome, gn(c.g), m(c.va), m(c.vb), m(c.vb - c.va)]))]},
+      {nome:"Contas só de um lado", larguras:[12, 44, 26, 14, 46, 34, 18], linhas:[...cab("Contas que aparecem só no balancete ou só no balanço (as 150 maiores de cada lado)"), [H("Período"), H("Fonte comparada"), H("Onde aparece"), H("Código"), H("Conta"), H("Classificação"), H("Valor")],
+        ...cada((r, x) => [...x.soBal.slice(0, 150).map(c => [BRp(r.p), x.fonte, "Só no balancete", String(c.cod || ""), c.nome, gn(c.g), m(c.v)]), ...x.soDem.slice(0, 150).map(c => [BRp(r.p), x.fonte, "Só no balanço ou outra fonte", String(c.cod || ""), c.nome, gn(c.g), m(c.v)])]),
+        [], ["O balanço costuma trazer contas resumidas e o balancete, contas analíticas: contas só de um lado são esperadas. O que importa é a soma por classificação."]]}];
+    await rptSave(KT_XLSX.gerar(abas), `Kinsey_balancete_x_balanco_${String(nome).normalize("NFD").replace(/[^\w]+/g, "_").slice(0, 30)}.xlsx`, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  }
+  function provaHtml(s, per){
+    const R = segundaProva(s, per), BRp = p => p.split("-").reverse().join("/"), tem = R.some(r => r.F.length), dif = R.some(r => r.dif);
+    return `<div class="card" id="dd-prova" style="display:flex;flex-direction:column;gap:8px"><div><b>Segunda prova: balancetes × balanços importados</b><div class="sub" style="margin:2px 0 0;font-size:12px">Os ${R.length} últimos balancetes até ${BRp(per)}, comparados com os balanços e as outras fontes importadas da mesma data: totais, classificação e contas.</div></div>
+      ${R.map(r => `<div style="border-top:1px solid var(--line-2);padding-top:6px"><b style="font-size:13px">${BRp(r.p)}</b> <span class="sub" style="font-size:11.5px">${r.meses < 12 ? r.meses + " meses · " : ""}${esc(r.arq)}</span>
+        ${r.F.length ? r.F.map(x => { const n = x.tot.length + x.grupos.length + x.recl.length;
+          return `<div style="font-size:12.5px;margin-top:4px"><span class="pill ${n ? "bad" : "ok"}" style="font-size:10.5px">${n ? "diverge" : "confere"}</span> ${esc(x.fonte)}${x.mesmoPrazo ? "" : ` <span class="sub" style="font-size:11px">(${x.meses} meses, prazo diferente do balancete)</span>`}
+            ${x.tot.length ? `<div class="sub" style="margin:2px 0 0;font-size:12px">Totais: ${x.tot.map(i => `${i.rot} ${mi(i.a)} × ${mi(i.b)}`).join("; ")}</div>` : ""}
+            ${x.grupos.length ? `<div class="sub" style="margin:2px 0 0;font-size:12px">Classificação: ${x.grupos.slice(0, 4).map(g => `${esc(g.nome)} ${mi(g.a)} × ${mi(g.b)}`).join("; ")}${x.grupos.length > 4 ? ` e mais ${x.grupos.length - 4}` : ""}</div>` : ""}
+            ${x.recl.length ? `<div class="sub" style="margin:2px 0 0;font-size:12px">${x.recl.length} conta(s) com classificação diferente, por exemplo: ${esc(x.recl[0].nome)} (${esc(GRUPOS[x.recl[0].ga]?.[0] || "")} no balancete, ${esc(GRUPOS[x.recl[0].gb]?.[0] || "")} no balanço)</div>` : ""}</div>`; }).join("") : `<div class="sub" style="margin:4px 0 0;font-size:12px">Nenhum balanço ou outra fonte importada para esta data: sem segunda prova. Envie o balanço patrimonial e a DRE desta data em Documentos.</div>`}</div>`).join("")}
+      ${tem ? `<div><button type="button" class="btn sm${dif ? " primary" : ""}" id="dd-provax">Baixar as diferenças entre balancete e balanço (Excel)</button></div>` : ""}</div>`; }
   function evolucao(s, per){
     const P = periodos(s).filter(p => p <= per && (p === per || perValido(s, p))).slice(0, 3).reverse(); if (!P.length) return "";
     const L = P.map(p => { const b = s.dd.bal[p], K = calc(b); let A = {ebitda:0}; try{ A = soma(ajustes(s, p).filter(okFin)); }catch(e){} return {p, m:+b.meses || 12, rl:K.recLiq, eb:K.ebitda + (A.ebitda || 0), f:K.f || 1}; });
@@ -656,6 +704,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       ${pend.length ? `<div class="banner"><b>${pend.length} ajuste(s) aguardando o OK do consultor.</b> Enquanto isso, os números abaixo não os consideram.</div>` : ""}
       ${per > new Date().toISOString().slice(0, 7) ? `<div class="banner" style="border-color:var(--bad)"><b style="color:var(--bad)">O período ${esc(per)} tem data futura.</b> Deve ser uma projeção ou uma data lida errada do arquivo: confira o documento de origem. As análises abrem na data-base do valuation ou no último balancete válido.</div>` : ""}
       ${evolucao(s, per)}
+      ${provaHtml(s, per)}
       <div class="dd-kpis">${k(`<em style="font-style:normal;color:#3DDC84">Receita líquida</em>`, `<em style="font-style:normal;color:#3DDC84">${mi(K.recLiq)}</em>`, fin.receita ? `informada: R$ ${fmt(fin.receita, 0)} mi` : "")}${k(`<em style="font-style:normal;color:#E8B923">EBITDA ajustado</em>`, `<em style="font-style:normal;color:#E8B923">${mi(I.ebitda)}</em>`, `reportado ${mi(K.ebitda)}${fin.ebitda ? ` · informado R$ ${fmt(fin.ebitda, 0)} mi` : ""}`)}
         ${k("Margem EBITDA", pc(I.mEbitda), `reportada ${pc(I0.mEbitda)}`)}${k("Dívida líquida ajustada", mi(I.dl), `reportada ${mi(K.dl)}`)}${k("Dívida líquida / EBITDA", xx(I.dlEbitda), `reportado ${xx(I0.dlEbitda)}`)}
         ${k("Capital de giro (NCG)", mi(I.ncg), `${pc(I.ncgRec)} da receita`)}${k("Liquidez corrente", xx(I.lc, 2), `seca ${xx(I.ls, 2)}`)}${k("Lucro líquido ajustado", mi(I.ll), `reportado ${mi(K.ll)}`)}</div></div>
@@ -676,6 +725,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
         ${b.meses != 12 ? `<p class="sub" style="margin:0">Resultado de ${b.meses} meses anualizado (×${fmt(K.f, 2)}).</p>` : ""}</div>
     </div></div>`;
     host.innerHTML = h; sd.bind(host); bindComum(host, s); bindAjustes(host, s, AJ);
+    { const px = $("#dd-provax", host); if (px) px.onclick = () => provaXlsx(supById(s.id) || s, per); }
   };
   /* gráfico de ponte (cascata) */
   function ponte(base, L, k, l0, l1){
@@ -750,5 +800,5 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       if (Object.keys(p).length) Store.update("suppliers", id, p); });
     window.SEED.filter(([c, id]) => c === "suppliers" && /^kc-/.test(id) && !Store.local?.suppliers?.[id]).forEach(([, id, o]) => Store.set("suppliers", id, o));
     window.SEED.filter(([c, id]) => c === "config" && ["comparaveis","transacoes"].includes(id)).forEach(([, id, o]) => { if (!Store.local?.config?.[id]) Store.set("config", id, o); }); }, 1500);
-  window.KT_DD = {sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
+  window.KT_DD = {segundaProva, provaXlsx, sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
 })();
