@@ -87,12 +87,12 @@ if (typeof MA_MODELOS !== "undefined") (() => {
      Fica fora dos cálculos (não é apagada) e aparece nas conferências do sistema com o código, o valor e o arquivo. */
   const _fora = new WeakMap();
   function separa(b){
-    let r = _fora.get(b); if (r) return r;
+    let r = _fora.get(b); if (r && r.src === b.contas && r.n === (b.contas || []).length) return r;
     const L = (b.contas || []).map(c => c[3] && GRUPOS[c[3]] ? c : [c[0], c[1], c[2], classifica(c[0], c[1])]), ab = c => Math.abs(+c[2] || 0), lado = c => GRUPOS[c[3]]?.[2];
     const dre = L.filter(c => lado(c) === "DRE"), bp = L.filter(c => lado(c) && lado(c) !== "DRE"), rec = dre.filter(c => c[3] === "recBruta").reduce((t, c) => t + ab(c), 0), somaBP = bp.reduce((t, c) => t + ab(c), 0), fora = new Set();
     if (rec > 0) dre.forEach(c => { if (c[3] !== "recBruta" && ab(c) > 20 * rec) fora.add(c); });
     if (bp.length >= 6) bp.forEach(c => { if (ab(c) > 20 * (somaBP - ab(c)) && somaBP - ab(c) > 0) fora.add(c); });
-    r = {ok:fora.size ? L.filter(c => !fora.has(c)) : L, fora:[...fora].map(c => ({cod:String(c[0] || ""), desc:String(c[1] || ""), v:+c[2] || 0, g:c[3], ref:GRUPOS[c[3]]?.[2] === "DRE" ? rec : somaBP - Math.abs(+c[2] || 0)}))};
+    r = {src:b.contas, n:(b.contas || []).length, ok:fora.size ? L.filter(c => !fora.has(c)) : L, fora:[...fora].map(c => ({cod:String(c[0] || ""), desc:String(c[1] || ""), v:+c[2] || 0, g:c[3], ref:GRUPOS[c[3]]?.[2] === "DRE" ? rec : somaBP - Math.abs(+c[2] || 0)}))};
     _fora.set(b, r); return r;
   }
   const C = b => b ? separa(b).ok : [], foraLeitura = b => b ? separa(b).fora : [];
