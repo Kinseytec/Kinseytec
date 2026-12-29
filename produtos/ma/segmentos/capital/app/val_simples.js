@@ -16,7 +16,7 @@ if (window.KT_DD && window.KT_VAL) (() => {
     const mot = [], fazer = []; let pontos = 100;
     const nB = B.A.length;
     if (nB >= 3) mot.push([1, `${nB} balancetes analíticos na base (${B.A.map(f => BR(f.per)).join(", ")})`]);
-    else { pontos -= nB ? 25 : 45; mot.push([0, nB ? `Só ${nB} balancete(s) analítico(s) na base: o mínimo recomendado são 3` : "Nenhum balancete analítico: o cálculo usa só balanço ou DRE resumidos"]); fazer.push("Importe os 3 últimos balancetes analíticos (com todas as contas) na Base inicial."); }
+    else { pontos -= nB ? 25 : 45; mot.push([0, nB ? `Só ${nB} balancete(s) analítico(s) na base, de ${B.F.length} período(s) importado(s): o mínimo recomendado são 3. O motivo de cada período fora da base está em "Ver períodos importados e origem"` : "Nenhum balancete analítico: o cálculo usa só balanço ou DRE resumidos"]); fazer.push("Importe os 3 últimos balancetes analíticos (com todas as contas) na Base inicial."); }
     const altos = AL.filter(a => a.sev === "alto"), medios = AL.filter(a => a.sev === "medio");
     if (altos.length){ pontos -= 35; mot.push([0, `${altos.length} alerta(s) grave(s) na base das análises (por exemplo, documento em reais misturado com milhares)`]); fazer.push('Abra o quadro "Base das análises", logo abaixo, e resolva os alertas em vermelho.'); }
     if (medios.length){ pontos -= 12; mot.push([0, `${medios.length} ponto(s) de atenção na base das análises`]); }

@@ -14,7 +14,11 @@
   const med = L => { const a = L.filter(x => x != null && isFinite(x)).sort((x, y) => x - y), m = a.length >> 1; return a.length ? (a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2) : null; };
   const BR = p => String(p || "").split("-").reverse().join("/");
   const temDRE = b => D.C(b).some(c => D.GRUPOS[c[3]]?.[2] === "DRE"), temBP = b => D.C(b).some(c => ["AC", "ANC", "PC", "PNC"].includes(D.GRUPOS[c[3]]?.[2]));
-  const analitico = b => !!b && b.origem !== "demonstracoes" && D.C(b).length >= 20;
+  /* balancete analítico: importado como balancete com 20 contas ou mais; ou qualquer documento com 60 contas ou mais (balancete que chegou junto com outros documentos) */
+  const analitico = b => !!b && ((b.origem !== "demonstracoes" && D.C(b).length >= 20) || D.C(b).length >= 60);
+  /* por que um período importado não entra na base das análises */
+  const HOJE = () => new Date().toISOString().slice(0, 7);
+  const porque = f => f.per > HOJE() ? "data futura" : !f.an ? (f.contas < 20 ? `só ${f.contas} contas: lido como balanço ou DRE resumido, não como balancete analítico` : `lido como balanço ou DRE (${f.contas} contas), não como balancete analítico`) : !f.dre ? "sem contas de resultado: só o balanço patrimonial foi lido (receitas, custos e despesas não foram reconhecidos)" : !(f.rl > 0) ? `receita líquida ${f.rl < 0 ? "negativa" : "zerada"}: contas de receita não reconhecidas ou com sinal invertido` : "";
   const FX = {capex:[0, .15, .03], ncgp:[-.2, .4, .10]}; /* faixa possível e referência */
 
   function fontes(s){
@@ -24,7 +28,7 @@
       return {per, b, K, an:analitico(b), dre, bp, meses:+b.meses || 12, contas:D.C(b).length, arq:(b.arquivos || []).join(", ") || b.arquivo || "", rl:dre ? K.recLiq : null, eb:dre ? eb : null,
         mg:dre ? dv(eb, K.recLiq) : null, ncgp:dre && bp ? dv(K.ncg, K.recLiq) : null, dap:dre ? dv(K.da, K.recLiq) : null, at:bp ? K.AT : null}; });
   }
-  function base(s){ const F = fontes(s), A = F.filter(f => f.an && f.dre && f.rl > 0).slice(0, 5); return {F, A, falta:A.length < 3}; }
+  function base(s){ const F = fontes(s), A = F.filter(f => !porque(f)).slice(0, 5); F.forEach(f => { f.fora = porque(f) || (A.includes(f) ? "" : "mais antigo que os 5 balancetes usados"); }); return {F, A, falta:A.length < 3}; }
 
   /* período-base do valuation: se o escolhido não é balancete analítico ou destoa dos balancetes (4 vezes ou mais em receita ou ativo), vale o balancete analítico mais próximo */
   function perBase(s, per){
@@ -60,7 +64,7 @@
     F.forEach(f => { if (f.dre && f.bp && f.rl > 0 && f.at > 0){ const r = f.rl / f.at; if (r > 150 || r < 1 / 150) out.push({t:"unid", sev:"alto", per:f.per, txt:`${BR(f.per)}: receita (${mi(f.rl)}) e ativo total (${mi(f.at)}) com proporção impossível. Balanço e resultado estão em unidades diferentes.`}); } });
     const conv = F.filter(f => f.b.unidade?.convertido); if (conv.length) out.push({t:"conv", sev:"info", txt:`Unidade convertida para reais na leitura: ${conv.map(f => `${BR(f.per)} (${f.b.unidade.convertido})`).join(", ")}. As análises ficam em milhares de reais.`});
     const temUn = out.some(o => o.t === "unid");
-    if (B.falta) out.push({t:"falta", sev:temUn ? "alto" : "medio", txt:`${B.A.length ? `Só ${B.A.length} balancete(s) analítico(s) com resultado` : "Nenhum balancete analítico com resultado"}. Inclua os 3 últimos balancetes analíticos (os mesmos da diligência) para a análise criteriosa${temUn ? " e para o sistema confirmar a unidade" : ""}.`});
+    if (B.falta) out.push({t:"falta", sev:temUn ? "alto" : "medio", txt:`${B.A.length ? `Só ${B.A.length} balancete(s) analítico(s) com resultado` : "Nenhum balancete analítico com resultado"}. ${B.F.filter(f => f.fora).length ? `Dos ${B.F.length} períodos importados, ${B.F.filter(f => f.fora).length} ficaram fora: ${B.F.filter(f => f.fora).slice(0, 8).map(f => `${BR(f.per)} (${f.fora})`).join("; ")}. ` : ""}Inclua os 3 últimos balancetes analíticos (os mesmos da diligência) para a análise criteriosa${temUn ? " e para o sistema confirmar a unidade" : ""}.`});
     /* versões diferentes do mesmo período */
     if (window.KT_BEV) D.periodos(s).forEach(per => { let L = []; try{ L = KT_BEV.divergencias(s, per); }catch(e){}
       L.forEach(x => out.push({t:"versao", sev:x.pendente ? "alto" : "info", per, pendente:x.pendente, txt:`${BR(per)}: ${x.arquivo} difere do ${analitico(s.dd.bal[per]) ? "balancete em uso" : "documento em uso"} (${x.c.itens.slice(0, 3).map(i => `${i.rot} ${mi(i.a)} × ${mi(i.b)}`).join("; ")}). ${x.pendente ? "Escolha qual usar; o padrão é o balancete." : "Em uso a versão escolhida; a outra fica para conferência."}`})); });
@@ -184,7 +188,7 @@
   function htmlBase(s, op = {}){
     const B = base(s); if (!B.F.length) return ""; const AL = alertas(s), NG = op.neg === false ? [] : negativos(s), usados = new Set(B.A.map(f => f.per));
     const grave = NG.length || AL.some(a => a.sev === "alto"), cor = grave ? "#FF5C5C" : AL.some(a => a.sev === "medio") ? "var(--warn)" : "var(--line-2)";
-    const lin = f => `<tr${usados.has(f.per) ? "" : ` style="opacity:.6"`}><td><b>${BR(f.per)}</b>${usados.has(f.per) ? ` <span class="pill" style="font-size:10px">base</span>` : ""}<div class="sub" style="margin:0;font-size:10.5px">${f.an ? "Balancete analítico" : "Balanço ou DRE"} · ${f.meses} m · ${f.contas} contas</div></td><td class="dd-num">${mi(f.rl)}${f.meses < 12 && f.rl != null ? `<div class="sub" style="margin:0;font-size:10.5px">no balancete ${mi(f.rl * f.meses / 12)}</div>` : ""}</td><td class="dd-num">${mi(f.eb)}${f.meses < 12 && f.eb != null ? `<div class="sub" style="margin:0;font-size:10.5px">no balancete ${mi(f.K.ebitda * f.meses / 12)}, sem ajustes</div>` : ""}</td><td class="dd-num">${pc(f.mg)}</td></tr>`;
+    const lin = f => `<tr${usados.has(f.per) ? "" : ` style="opacity:.6"`}><td><b>${BR(f.per)}</b>${usados.has(f.per) ? ` <span class="pill" style="font-size:10px">base</span>` : ""}<div class="sub" style="margin:0;font-size:10.5px">${f.an ? "Balancete analítico" : "Balanço ou DRE"} · ${f.meses} m · ${f.contas} contas${f.arq ? " · " + esc(f.arq) : ""}</div>${f.fora ? `<div style="font-size:10.5px;color:var(--warn)">Fora da base: ${esc(f.fora)}</div>` : ""}</td><td class="dd-num">${mi(f.rl)}${f.meses < 12 && f.rl != null ? `<div class="sub" style="margin:0;font-size:10.5px">no balancete ${mi(f.rl * f.meses / 12)}</div>` : ""}</td><td class="dd-num">${mi(f.eb)}${f.meses < 12 && f.eb != null ? `<div class="sub" style="margin:0;font-size:10.5px">no balancete ${mi(f.K.ebitda * f.meses / 12)}, sem ajustes</div>` : ""}</td><td class="dd-num">${pc(f.mg)}</td></tr>`;
     const pend = AL.some(a => a.t === "versao" && a.pendente);
     return `<div class="card" id="bb-card" style="display:flex;flex-direction:column;gap:8px;border:1.5px solid ${cor}"><div><div class="eyebrow"${grave ? ` style="color:${cor}"` : ""}>Base das análises · balancetes analíticos</div>
       <p class="sub" style="margin:2px 0 0;font-size:12.5px">${B.A.length ? `Análises financeiras, valuation e diligência usam os <b>${B.A.length} último(s) balancete(s) analítico(s)</b>: ${B.A.map(f => BR(f.per)).join(", ")}.` : "Sem balancete analítico com resultado: as análises usam o balanço e a DRE importados."} Valores na tela em R$ milhões; planilhas em R$ mil.</p></div>
