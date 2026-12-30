@@ -129,9 +129,10 @@ if (window.KT_DD) (() => {
   function patchDe(s){
     const p = {}, pf = {}, fin = {}, man = {};
     /* balancetes: último exercício completo (ou o mais recente), EBITDA com os ajustes que já têm OK */
-    try{ if (D.temBal(s)){ const P = D.periodos(s), anuais = P.filter(x => +(s.dd.bal[x].meses || 12) === 12), per = (anuais.length ? anuais : P).sort().pop(), b = s.dd.bal[per], K = D.calc(b), A = D.soma(D.ajustes(s, per).filter(D.okVal));
-      const r = v => Math.round(v / 1e4) / 100, alvo = {ano:+String(b.dataBase || per).slice(0, 4), receita:r(K.recLiq), ebitda:r(K.ebitda + A.ebitda), divLiq:r(K.dl + A.divida), fonte:"balancete " + per};
-      const f0 = s.fin || {}; if (f0.fonte !== alvo.fonte || ["receita","ebitda","divLiq","ano"].some(k => Math.abs((+f0[k] || 0) - alvo[k]) > .005)) if (!f0.manual) Object.assign(fin, alvo);
+    try{ if (D.temBal(s)){ const P = D.periodos(s), per = (D.perUltimo && D.perUltimo(s)) || P.slice().sort().pop(), b = s.dd.bal[per];
+      /* números do cadastro M&A: sempre o último balancete em condição de análise (nunca data futura nem receita zerada) */
+      const au = typeof finAuto === "function" ? finAuto(s) : null, f0 = s.fin || {};
+      if (au && !f0.manual){ const alvo = {...au.v, fonte:"balancete " + au.per, per:au.per}; if (f0.fonte !== alvo.fonte || ["receita","ebitda","divLiq","ano","cresc"].some(k => Math.abs((+f0[k] || 0) - (+alvo[k] || 0)) > .005)) Object.assign(fin, alvo); }
       const pfx = s.perfil || {};
       if (vazio(pfx.dataBase)) pf.dataBase = String(b.dataBase || per + "-28").slice(0, 10);
       if (vazio(pfx.regime)){ const lair = K.lair, ir = K.ir; if (s.receita?.simples) pf.regime = "Simples Nacional"; else if (lair > 0 && ir / lair > .2 && ir / lair < .45) pf.regime = "Lucro real"; } } }catch(e){}
@@ -158,7 +159,7 @@ if (window.KT_DD) (() => {
   const _ra = renderAll; renderAll = function(){ const r = _ra.apply(this, arguments); clearTimeout(tm); tm = setTimeout(() => sincronizar(), 1200); return r; };
   /* o que o consultor salva à mão no mandato e nos dados deixa de ser sobrescrito */
   const _upd = Store.update.bind(Store);
-  document.addEventListener("submit", e => { const id = e.target?.id; if (id === "ma-m" || id === "ma-f"){ const s = supById(S.openSup); if (!s) return; setTimeout(() => _upd("suppliers", s.id, id === "ma-m" ? {mandato:{fonte:"manual"}} : {fin:{manual:true}}).catch(() => {}), 300); } }, true);
+  document.addEventListener("submit", e => { const id = e.target?.id; if (id === "ma-m" || id === "ma-f"){ const s = supById(S.openSup); if (!s) return; setTimeout(() => _upd("suppliers", s.id, id === "ma-m" ? {mandato:{fonte:"manual"}} : {}).catch(() => {}), 300); } }, true); /* os números do cadastro: quem decide se são manuais é a gravação do formulário, que compara com o último balancete */
 
   /* Jurídico: o mesmo mandato do dossiê, com aditivos e histórico (entrada única) */
   if (window.KT_JDD){ const J = KT_JDD, _h = J.html, _bd = J.bind;

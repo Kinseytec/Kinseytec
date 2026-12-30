@@ -2,6 +2,8 @@
 
 ## v3.72 — 2026-12-30 · Dossiê sempre na última data-base do balancete
 - A análise automática dos documentos (dossiê, aba M&A), a pré-diligência, o painel e os procedimentos jurídicos passam a usar a última data-base em condição de análise: o balancete analítico mais recente da base. Período com data futura (data lida errada do arquivo) ou com receita zerada não vira mais a base. Ao importar um balancete de data mais recente, ele passa a ser a base sozinho.
+- Cadastro M&A do target (ano-base, receita, EBITDA, dívida líquida e crescimento): preenchido sozinho pelo último balancete em condição de análise, em R$ milhões, com receita e EBITDA anualizados quando o balancete tem menos de 12 meses. Atualiza ao importar um balancete mais recente. Se o consultor digitar outro número, vale o digitado, e há o botão para voltar aos números do balancete.
+- Política Kinsey (faixa de faturamento): o faturamento passa a ser o do último balancete em condição de análise, anualizado. Receita zerada ou negativa, vinda de um período inválido, não gera mais o aviso "Fora da política Kinsey".
 - O quadro mostra a data-base usada e lista os períodos que ficaram fora da análise.
 
 ## v3.71 — 2026-12-29 · Discrepâncias para conferir no balancete e letras padronizadas

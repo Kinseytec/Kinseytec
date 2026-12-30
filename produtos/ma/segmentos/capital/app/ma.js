@@ -5,6 +5,17 @@
    - Dossiê: aba M&A (tese do investidor, acordo do parceiro, financeiros, funil, mandato e acessos por investidor).
    - Jurídico: modelos padronizados Kinsey (NDA e mandatos), provisórios até o Jurídico incluir o texto oficial,
      controle de NDAs e mandatos por empresa e geração do documento preenchido (texto e PDF). */
+
+/* números do cadastro M&A (ano-base, receita, EBITDA, dívida líquida, crescimento) tirados do último balancete em condição de análise, em R$ milhões */
+function finAuto(s){
+  try{ const D = window.KT_DD; if (!D || !D.temBal || !D.temBal(s)) return null; const per = D.perUltimo(s); if (!per) return null; const b = s.dd.bal[per], K = D.calc(b);
+    if (!D.C(b).some(c => D.GRUPOS[c[3]]?.[2] === "DRE") || !(K.recLiq > 0)) return null;
+    let I = null; try{ I = D.indic(K, D.soma(D.ajustes(s, per).filter(D.okFin))); }catch(e){} const r1 = x => x == null || !isFinite(x) ? null : Math.round(x / 1e5) / 10;
+    const mes = p => +p.slice(0, 4) * 12 + +p.slice(5, 7), ant = (D.periodos(s) || []).filter(p => p < per && D.perValido(s, p) && mes(per) - mes(p) >= 11).map(p => ({p, rl:D.calc(s.dd.bal[p]).recLiq})).find(x => x.rl > 0);
+    const cresc = ant ? Math.round((Math.pow(K.recLiq / ant.rl, 12 / (mes(per) - mes(ant.p))) - 1) * 1000) / 10 : null;
+    return {per, rot:per.split("-").reverse().join("/"), anual:(+b.meses || 12) < 12, v:{ano:+per.slice(0, 4), receita:r1(K.recLiq), ebitda:r1(I ? I.ebitda : K.ebitda), divLiq:r1(I ? I.dl : K.dl), cresc}};
+  }catch(e){ console.warn("números do balancete", e); return null; }
+}
 if (typeof MA_MODELOS !== "undefined") (() => {
   const LVC = {N1:"#5AB0FF", N2:"#C39BFF", N3:"#3DDC97"}, CINZA = "#7A8699";
   const LVN = {N1:"Investidores", N2:"Intermediadores e parceiros", N3:"Targets (vendedores)"};
@@ -279,8 +290,8 @@ if (typeof MA_MODELOS !== "undefined") (() => {
   EXT_TABS.ma = (s, b) => {
     syncNda(); const ed = Store.me.canWrite !== false, up = patch => save(Store.update("suppliers", s.id, patch));
     const N1s = S.suppliers.filter(x => x.nivel === "N1"), N2s = S.suppliers.filter(x => x.nivel === "N2");
-    const fld = (id, l, v, o = {}) => `<div class="fld ${o.full ? "full" : ""}"><label for="${id}">${l}</label><input id="${id}" value="${esc(v ?? "")}" ${o.num ? 'inputmode="decimal"' : ""} ${ed ? "" : "disabled"} placeholder="${esc(o.ph || "")}"></div>`;
-    const n = v => { const x = parseFloat(String(v).replace(/\./g, "").replace(",", ".")); return isFinite(x) ? x : ""; };
+    const fld = (id, l, v, o = {}) => `<div class="fld ${o.full ? "full" : ""}"><label for="${id}">${l}</label><input id="${id}" value="${esc(o.num && typeof v === "number" ? String(v).replace(".", ",") : (v ?? ""))}" ${o.num ? 'inputmode="decimal"' : ""} ${ed ? "" : "disabled"} placeholder="${esc(o.ph || "")}"></div>`;
+    const n = v => { const t = String(v).trim(), x = parseFloat(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : /^-?\d+\.\d{1,2}$/.test(t) ? t : t.replace(/\./g, "")); return isFinite(x) ? x : ""; };
     let h = `<div class="head"><div><h3>${s.nivel === "N1" ? "Tese de investimento" : s.nivel === "N2" ? "Acordo de originação e parceria" : "Target · funil, financeiros e mandato"}</h3>
       <p class="sub">${s.nivel === "N3" ? "Etapa do funil, números principais, intermediador, mandato e investidores indicados." : s.nivel === "N1" ? "Usada para indicar oportunidades (matching) e para o mandato de compra." : "Remuneração e situação do acordo com a Kinsey."}</p></div>
       <button type="button" class="btn sm primary" id="ma-ger">Documentos no Jurídico</button></div>`;
@@ -302,7 +313,7 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       const tg = S.suppliers.filter(x => x.parentId === s.id);
       h += `<div class="card"><h3>Targets originados (${tg.length})</h3><p class="sub" style="margin:4px 0 0">${tg.map(x => esc(x.nome) + " · " + esc(etapaNome(x.etapa))).join("<br>") || "Nenhum ainda."}</p></div>`;
     }
-    if (s.nivel === "N3"){ const f = s.fin || {}, m = s.mandato || {};
+    if (s.nivel === "N3"){ const auto = finAuto(s), f = auto && !s.fin?.manual ? {...(s.fin || {}), ...auto.v} : (s.fin || {}), m = s.mandato || {};
       h += `<div class="card" style="display:flex;flex-direction:column;gap:10px"><h3>Funil</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${FUNIL.map(([k, l]) => `<button type="button" class="fbtn" data-etapa="${k}" aria-pressed="${s.etapa === k}" ${ed ? "" : "disabled"}>${esc(l)}</button>`).join("")}</div>
         ${s.etapa === "descartada" ? fld("e-mot", "Motivo do descarte", s.motivoDescarte, {full:1}) : ""}</div>
@@ -310,7 +321,8 @@ if (typeof MA_MODELOS !== "undefined") (() => {
         ${fld("f-rec", "Receita (R$ mi)", f.receita, {num:1})}${fld("f-eb", "EBITDA (R$ mi)", f.ebitda, {num:1})}${fld("f-dl", "Dívida líquida (R$ mi)", f.divLiq, {num:1})}${fld("f-cr", "Crescimento (% a.a.)", f.cresc, {num:1})}
         <div class="fld"><label for="f-par">Intermediador</label><select id="f-par" ${ed ? "" : "disabled"}><option value="">—</option>${opt(N2s.map(x => [x.id, x.nome]), s.parentId)}</select></div>
         <div class="sub" style="grid-column:1/-1;margin:0">Margem EBITDA: <b>${f.receita && f.ebitda ? fmt(f.ebitda / f.receita * 100, 1) + "%" : "—"}</b> · Dívida líquida / EBITDA: <b>${f.ebitda && f.divLiq != null && f.divLiq !== "" ? fmt(f.divLiq / f.ebitda, 1) + "×" : "—"}</b></div>
-        ${ed ? `<div class="fld full"><button type="submit" class="btn sm" style="align-self:flex-start">Salvar dados</button></div>` : ""}</form>
+        ${auto ? `<div class="sub" style="grid-column:1/-1;margin:0;font-size:12px">${s.fin?.manual ? `Números digitados à mão. O último balancete (${auto.rot}) traz receita de ${fmt(auto.v.receita, 1)}, EBITDA de ${fmt(auto.v.ebitda, 1)} e dívida líquida de ${fmt(auto.v.divLiq, 1)} (R$ mi).` : `Preenchido pelo sistema com o último balancete em condição de análise: <b>${auto.rot}</b>${auto.anual ? ", receita e EBITDA anualizados" : ""}. Ao importar um balancete mais recente, os números se atualizam sozinhos.`}</div>` : ""}
+        ${ed ? `<div class="fld full" style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" class="btn sm" style="align-self:flex-start">Salvar dados</button>${auto && s.fin?.manual ? `<button type="button" class="btn sm ghost" id="f-auto">Usar os números do último balancete</button>` : ""}</div>` : ""}</form>
       <form id="ma-m" class="card" style="display:flex;flex-direction:column;gap:10px" novalidate><h3>Mandato</h3>
         <div class="form"><div class="fld"><label for="m-st">Situação</label><select id="m-st" ${ed ? "" : "disabled"}><option value="">Sem mandato</option>${opt(MAND_ST, m.status)}</select></div>
         <div class="fld"><label for="m-mod">Modelo</label><select id="m-mod" ${ed ? "" : "disabled"}>${opt(MA_MODELOS.filter(x => x.para.includes("N3") && /^mandato/.test(x.id)).map(x => [x.id, x.titulo]), m.modelo)}</select></div>
@@ -331,7 +343,10 @@ if (typeof MA_MODELOS !== "undefined") (() => {
     const f = $("#ma-f"); if (f) f.onsubmit = e => { e.preventDefault();
       if (s.nivel === "N1") up({tese:{segmentos:lista("t-seg"), cnaes:lista("t-cnae"), regioes:lista("t-reg"), fatMin:n(v("t-fmin")), fatMax:n(v("t-fmax")), ebitdaMin:n(v("t-emin")), participacao:lista("t-part"), ticketMin:n(v("t-tmin")), ticketMax:n(v("t-tmax")), restricoes:v("t-res")}, contato:v("t-ct")}).then(() => toast("Tese salva"));
       if (s.nivel === "N2") up({acordo:{status:v("a-st"), fee:v("a-fee"), em:v("a-em")}}).then(() => toast("Acordo salvo"));
-      if (s.nivel === "N3") up({segmento:v("f-seg"), cnae:v("f-cnae"), parentId:v("f-par"), fin:{ano:n(v("f-ano")), receita:n(v("f-rec")), ebitda:n(v("f-eb")), divLiq:n(v("f-dl")), cresc:n(v("f-cr"))}}).then(() => toast("Dados salvos")); };
+      if (s.nivel === "N3"){ const nv = {ano:n(v("f-ano")), receita:n(v("f-rec")), ebitda:n(v("f-eb")), divLiq:n(v("f-dl")), cresc:n(v("f-cr"))}, au = finAuto(s);
+        const manual = !au || ["ano", "receita", "ebitda", "divLiq", "cresc"].some(k => (nv[k] === "" ? null : nv[k]) !== (au.v[k] ?? null));
+        up({segmento:v("f-seg"), cnae:v("f-cnae"), parentId:v("f-par"), fin:{...nv, manual}}).then(() => toast(manual && au ? "Dados salvos: os números digitados ficam no lugar dos do balancete" : "Dados salvos")); } };
+    { const fa = $("#f-auto"); if (fa) fa.onclick = () => { const au = finAuto(s); if (au) up({fin:{...au.v, manual:false, per:au.per, fonte:"balancete " + au.per}}).then(() => toast("Números do último balancete aplicados")); }; }
     $$("[data-etapa]", b).forEach(x => x.onclick = () => up({etapa:x.dataset.etapa, etapaHist:{[x.dataset.etapa]:nowISO()}}));
     const mot = $("#e-mot"); if (mot) mot.onchange = () => up({motivoDescarte:mot.value.trim()});
     const fm = $("#ma-m"); if (fm) fm.onsubmit = e => { e.preventDefault();

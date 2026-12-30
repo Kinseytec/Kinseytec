@@ -22,7 +22,9 @@ if (window.KT_DD) (() => {
     if (!ns.length) return null; let v = ns.length > 1 && /\ba\b|ate|-/.test(s) ? (ns[0] + ns[1]) / 2 : ns[0];
     if (v > 1e5) return v / 1e6; return v * mult;
   }
-  const fatMi = s => s.fin?.receita ?? emMi(s.enriq?.fat) ?? emMi(s.mapa?.fat);
+  /* faturamento: o do último balancete em condição de análise (anualizado); número digitado à mão vale no lugar; zero ou negativo não é faturamento */
+  const pos = v => v != null && isFinite(v) && v > 0 ? v : null;
+  const fatMi = s => { let au = null; try{ if (!s.fin?.manual && typeof finAuto === "function") au = finAuto(s)?.v.receita; }catch(e){} return pos(au) ?? pos(+s.fin?.receita) ?? pos(emMi(s.enriq?.fat)) ?? pos(emMi(s.mapa?.fat)); };
   function politica(s){
     if (!s || s.nivel !== "N3") return {st:"na"};
     const f = fatMi(s); let v = null; try{ const V = window.KT_BASE && KT_BASE.valorAlvo(s); if (V) v = V.eq / 1e6; }catch(e){}
