@@ -187,7 +187,7 @@ if (window.KT_DD && window.KT_VAL) (() => {
     a("   À vista, no fechamento", Z.avista);
     a(`   A prazo, a valor presente${Z.dif ? ` (nominal ${mi(Z.dif)})` : ""}`, Z.vpDif);
     a(`   Escrow${Z.escrowInc ? ` (${mi(Z.escrowInc)} já está dentro do valor à vista)` : ""}`, Z.escrow);
-    a(`   Earn-out por desempenho${Z.MC ? ` · Monte Carlo pelas cláusulas (máximo ${mi(Z.eo)})` : Z.eo ? ` · valor presente (nominal ${mi(Z.eo)})` : ""}`, Z.vpEo);
+    a(`   Earn-out por desempenho${Z.MC ? (Z.MC.consultor ? ` · planilha revisada pelo consultor (máximo ${mi(Z.eo)})` : ` · Monte Carlo pelas cláusulas (máximo ${mi(Z.eo)})`) : Z.eo ? ` · valor presente (nominal ${mi(Z.eo)})` : ""}`, Z.vpEo);
     a("(+) Participação de não controladores (proporcional)", Z.nci);
     a(`(−) Patrimônio líquido contábil${Z.plPer ? ` · balancete de ${BRp(Z.plPer)}` : ""}`, Z.plContabil);
     a("(+) Ajustes de Due Diligence com OK no valuation", Z.ajDD);

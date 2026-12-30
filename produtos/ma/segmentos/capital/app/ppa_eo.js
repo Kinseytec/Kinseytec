@@ -84,8 +84,75 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
     const bins = 20, hmax = ord[N - 1] || 1, hist = Array(bins).fill(0); ord.forEach(x => hist[Math.min(bins - 1, Math.floor(x / hmax * bins))]++);
     return {C, F, vol, taxa, N, L:L.map((a, i) => ({...a, pPaga:ac[i].pago / N, pMeta:ac[i].meta / N, esperado:ac[i].esp / N, pctMed:ac[i].pct / N})), vj, p5:q(.05), p50:q(.5), p95:q(.95), max:maxNom, base, hist, hmax};
   }
-  /* usado pelo ppa(): valor justo do earn-out e o máximo nominal */
-  function justo(s, o){ const M = simular(s, o); return M ? {vj:M.vj, max:M.max, base:M.base, n:M.L.length} : null; }
+  /* usado pelo ppa(): valor justo do earn-out e o máximo nominal; a revisão do consultor importada em Excel vale enquanto estiver em uso */
+  function justo(s, o){ const M = simular(s, o), r = s.pos?.eoConsultor; if (r?.usar && r.vj > 0) return {vj:r.vj, max:M ? M.max : r.max || r.vj, base:M ? M.base : r.vj, n:M ? M.L.length : 0, consultor:true}; return M ? {vj:M.vj, max:M.max, base:M.base, n:M.L.length} : null; }
+
+  /* ---------------- earn-out em Excel: exportação com fórmulas e importação da revisão do consultor ---------------- */
+  const colX = i => { let t = ""; i++; while (i){ const m = (i - 1) % 26; t = String.fromCharCode(65 + m) + t; i = Math.floor((i - 1) / 26); } return t; };
+  const NSIM = 1000, L0 = 14 /* primeira linha dos exercícios na aba Premissas */, S0 = 5 /* primeira linha da simulação */;
+  async function eoXlsx(s){
+    s = supById(s.id) || s; const Z = (() => { try{ return KT_POS.ppa(s); }catch(e){ return null; } })(), M = simular({...s, pos:{...(s.pos || {}), eoConsultor:null}}, {wacc:Z?.wacc}); if (!M) throw new Error("Sem earn-out ou sem fluxo de caixa para simular.");
+    const H = v => ({v, s:"h"}), T = v => ({v, s:"t"}), IN = v => ({v:Math.round(v * 100) / 100, s:"i"}), IP = v => ({v:+(+v).toFixed(6), s:"ip"}), ID = v => ({v:+(+v).toFixed(4), s:"id"}), IT = v => ({v:String(v), s:"it"}), F = (x, st) => ({f:x, s:st || "n"}), n = M.L.length, C = M.C, nome = s.mandato?.codinome || s.nome;
+    const P = "Premissas!", lin = i => L0 + i, fim = L0 + n - 1;
+    const prem = [[T(`Earn-out por Monte Carlo · premissas · ${nome}`)], ["Células em azul são entradas e podem ser revisadas; as demais abas são fórmulas. Valores em reais. A simulação recalcula a cada F9."], [],
+      [H("Parâmetro"), H("Valor"), H("Observação")],
+      ["Métrica do earn-out", IT(C.metrica), "EBITDA ou receita, conforme a cláusula do contrato"],
+      ["Volatilidade anual da métrica", IP(M.vol), C.vol != null ? "informada no sistema" : "histórica da empresa, com piso de referência"],
+      ["Taxa de desconto", IP(M.taxa), C.taxa != null ? "informada no sistema" : "WACC do valuation"],
+      ["Defasagem do pagamento (anos)", ID(C.lag), "tempo entre o fim do exercício e o pagamento"],
+      ["Gatilho mínimo (% da meta)", IP(C.min / 100), "abaixo disso, não há pagamento"],
+      ["Teto (% da meta)", IP(C.max / 100), "o pagamento não passa deste percentual da parcela"],
+      ["Forma de pagamento", IT(C.modo === "binario" ? "binario" : "proporcional"), "proporcional (pelo percentual atingido da meta) ou binario (tudo ou nada)"], [],
+      [H("Exercício"), H("Ano"), H("Prazo (anos)"), H("Projeção da métrica"), H("Meta do contrato"), H("Parcela-alvo")],
+      ...M.L.map((a, i) => [i + 1, a.y, ID(a.t), IN(a.proj), IN(a.meta), IN(a.valor)]),
+      ["Total das parcelas-alvo", "", "", "", "", F(`SUM(F${L0}:F${fim})`, "g")]];
+    const cab = [H("Cenário")]; M.L.forEach(a => cab.push(H(`Choque acumulado ${a.y}`), H(`Fator pago ${a.y}`), H(`Valor presente ${a.y}`))); cab.push(H("Valor presente total"));
+    const sim = [[T(`Earn-out por Monte Carlo · simulação · ${nome}`)], [`${NSIM} cenários. Choque acumulado = choque anterior + volatilidade × normal padrão − volatilidade² ÷ 2; métrica simulada = projeção × EXP(choque); fator = regra de pagamento; valor presente = parcela × fator ÷ (1 + taxa)^(prazo + defasagem).`], [], cab];
+    for (let k = 0; k < NSIM; k++){ const r = S0 + k, row = [k + 1];
+      M.L.forEach((a, i) => { const cz = colX(1 + 3 * i), cf = colX(2 + 3 * i), ant = i ? `${colX(1 + 3 * (i - 1))}${r}+` : "", x = `${P}$D$${lin(i)}*EXP(${cz}${r})/${P}$E$${lin(i)}`;
+        row.push(F(`${ant}${P}$B$6*NORMINV(RAND(),0,1)-${P}$B$6^2/2`, "d"), F(`IF(${P}$B$11="binario",IF(${x}>=1,1,0),IF(${x}<${P}$B$9,0,MIN(${x},${P}$B$10)))`, "fp"), F(`${P}$F$${lin(i)}*${cf}${r}/(1+${P}$B$7)^(${P}$C$${lin(i)}+${P}$B$8)`)); });
+      row.push(F(`${M.L.map((a, i) => `${colX(3 + 3 * i)}${r}`).join("+")}`)); sim.push(row); }
+    const ct = colX(1 + 3 * n), rg = `'Simulação'!${ct}${S0}:${ct}${S0 + NSIM - 1}`;
+    const res = [[T(`Earn-out a valor justo · resultado · ${nome}`)], ["O valor justo é a média do valor presente dos cenários. Depois de revisar as premissas, salve a planilha e importe no sistema (PPA, quadro do earn-out)."], [],
+      [H("Resultado"), H("Valor")],
+      ["Valor justo do earn-out (média dos cenários)", F(`AVERAGE(${rg})`, "g")],
+      ["Percentil 5%", F(`PERCENTILE(${rg},0.05)`)], ["Mediana", F(`MEDIAN(${rg})`)], ["Percentil 95%", F(`PERCENTILE(${rg},0.95)`)],
+      ["Máximo nominal", F(`${P}F${fim + 1}*IF(${P}B11="binario",1,${P}B10)`)],
+      ["Probabilidade de não pagar nada", F(`COUNTIF(${rg},0)/${NSIM}`, "fp")], [],
+      [H("Conferência com o sistema"), H("Valor")],
+      ["Valor justo calculado pelo sistema (10.000 cenários)", {v:Math.round(M.vj * 100) / 100, s:"n"}],
+      ["Diferença da planilha para o sistema", F("B5-B13")],
+      ["Diferença (%)", F("IF(B13=0,0,B5/B13-1)", "fp")], [],
+      [H("Revisão do consultor"), H("Valor")],
+      ["Valor justo revisado pelo consultor (preencher só se for diferente do calculado acima)", {v:"", s:"i"}],
+      ["Justificativa da revisão", IT("")]];
+    await rptSave(KT_XLSX.gerar([{nome:"Resultado", larguras:[66, 22], linhas:res}, {nome:"Premissas", larguras:[38, 18, 18, 22, 22, 22], linhas:prem}, {nome:"Simulação", larguras:[10, ...Array(3 * n + 1).fill(18)], linhas:sim}]), KT_REL.arq(s, "earnout_monte_carlo", "xlsx"), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  }
+  async function eoImportar(s, file){
+    s = supById(s.id) || s; const Pl = await KT_DDWB.planilhas(await file.arrayBuffer()), nz = t => String(t ?? "").trim().toLowerCase(), num = v => { if (v == null || v === "") return null; const x = typeof v === "number" ? v : +String(v).replace(/\s/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return isFinite(x) ? x : null; };
+    const aba = n => Pl[n] || Pl[Object.keys(Pl).find(k => nz(k).normalize("NFD").replace(/[\u0300-\u036f]/g, "") === nz(n).normalize("NFD").replace(/[\u0300-\u036f]/g, ""))] || [];
+    const Pr = aba("Premissas"), Rs = aba("Resultado"), acha = (L, ini) => L.find(r => nz(r?.[0]).startsWith(ini));
+    if (!Pr.length || !Rs.length) throw new Error("Esta não é a planilha do earn-out exportada pelo sistema (faltam as abas Premissas e Resultado).");
+    const v = ini => num(acha(Pr, ini)?.[1]), vol = v("volatilidade"), taxa = v("taxa de desconto"), lag = v("defasagem"), mn = v("gatilho"), mx = v("teto"), modo = /bin/i.test(String(acha(Pr, "forma de pagamento")?.[1] || "")) ? "binario" : "proporcional", met = /receita|faturamento/i.test(String(acha(Pr, "métrica")?.[1] || acha(Pr, "metrica")?.[1] || "")) ? "receita" : "EBITDA";
+    const hi = Pr.findIndex(r => nz(r?.[0]).startsWith("exerc")), anos = []; if (hi >= 0) for (let i = hi + 1; i < Pr.length; i++){ const r = Pr[i]; if (!r || num(r[0]) == null || num(r[1]) == null) break; anos.push({y:num(r[1]), t:num(r[2]), proj:num(r[3]), meta:num(r[4]), valor:num(r[5])}); }
+    if (!anos.length) throw new Error("Não encontrei os exercícios na aba Premissas.");
+    const calc = num(acha(Rs, "valor justo do earn-out")?.[1]), rev = num(acha(Rs, "valor justo revisado")?.[1]), just = String(acha(Rs, "justificativa")?.[1] || "").trim(), vj = rev > 0 ? rev : calc;
+    if (!(vj > 0)) throw new Error("A planilha veio sem o valor justo calculado. Abra no Excel, salve (para gravar o resultado das fórmulas) e importe de novo.");
+    const total = anos.reduce((a, x) => a + (x.valor || 0), 0), antes = simular({...s, pos:{...(s.pos || {}), eoConsultor:null}}, {});
+    const eo = {total:+(total / 1e6).toFixed(4), anos:anos.length, metrica:met, modo, metas:anos.map(x => +((x.meta || 0) / 1e6).toFixed(4)), valores:anos.map(x => +((x.valor || 0) / 1e6).toFixed(4)), ...(vol != null ? {vol:+(vol * 100).toFixed(2)} : {}), ...(taxa != null ? {taxa:+(taxa * 100).toFixed(2)} : {}), ...(lag != null ? {lag} : {}), ...(mn != null ? {min:+(mn * 100).toFixed(2)} : {}), ...(mx != null ? {max:+(mx * 100).toFixed(2)} : {}), fonte:`planilha revisada pelo consultor (${file.name})`};
+    const reg = {arquivo:file.name, em:nowISO(), por:Store.me?.email || "", vj, calc, revisado:rev > 0, just, usar:true, p5:num(acha(Rs, "percentil 5")?.[1]), p50:num(acha(Rs, "mediana")?.[1]), p95:num(acha(Rs, "percentil 95")?.[1]), max:num(acha(Rs, "máximo nominal")?.[1] ?? acha(Rs, "maximo nominal")?.[1]), sistemaAntes:antes ? antes.vj : null,
+      projAlterada:!!antes && anos.some((x, i) => antes.L[i] && x.proj != null && Math.abs(x.proj - antes.L[i].proj) > Math.max(1, Math.abs(antes.L[i].proj) * .001))};
+    await D.up(s, {pos:{eo, eoConsultor:reg}}); return reg;
+  }
+  function eoConferencia(s, M){
+    const r = s.pos?.eoConsultor; if (!r) return ""; const ed = D.ed(), sis = M ? M.vj : null, df = sis ? r.vj / sis - 1 : null;
+    return `<div id="eo-conf" style="display:flex;flex-direction:column;gap:6px;border:1px solid ${r.usar ? "#E8B923" : "var(--line-2)"};border-radius:10px;padding:10px"><b style="font-size:13px">Earn-out revisado pelo consultor ${r.usar ? `<span class="pill" style="font-size:10px;color:#E8B923">em uso no PPA</span>` : `<span class="pill" style="font-size:10px">guardado, fora do PPA</span>`}</b>
+      <p class="sub" style="margin:0;font-size:12px">${esc(r.arquivo)} · importada em ${new Date(r.em).toLocaleDateString("pt-BR")}${r.por ? " · " + esc(r.por) : ""}. As premissas revisadas (volatilidade, taxa, gatilho, teto, metas e parcelas) já estão nos campos abaixo.${r.revisado ? ` Valor justo digitado pelo consultor${r.just ? `: ${esc(r.just)}` : " (sem justificativa na planilha)"}.` : ""}${r.projAlterada ? ` <span style="color:var(--warn)">A projeção da métrica foi alterada na planilha; o sistema segue com o fluxo de caixa dele, por isso os dois valores diferem.</span>` : ""}</p>
+      <div class="tbl"><table style="font-size:12.5px"><thead><tr><th>Valor justo do earn-out</th><th class="dd-num">Valor</th></tr></thead><tbody><tr><td>Planilha do consultor${r.revisado ? " (valor revisado)" : " (1.000 cenários)"}</td><td class="dd-num"><b style="color:#E8B923">${mi(r.vj)}</b></td></tr><tr><td>Sistema com as mesmas premissas (10.000 cenários)</td><td class="dd-num">${sis != null ? mi(sis) : "—"}</td></tr><tr><td>Diferença</td><td class="dd-num" style="color:${df != null && Math.abs(df) > .05 ? "var(--bad)" : "var(--ok)"}">${df != null ? pc(df) : "—"}</td></tr>${r.sistemaAntes != null ? `<tr><td>Sistema antes da revisão</td><td class="dd-num">${mi(r.sistemaAntes)}</td></tr>` : ""}</tbody></table></div>
+      <p class="sub" style="margin:0;font-size:11.5px">Diferença pequena é esperada: a planilha sorteia 1.000 cenários e o sistema, 10.000. Acima de 5% fica em vermelho.</p>
+      ${ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="eo-rev-t">${r.usar ? "Usar o cálculo do sistema no PPA" : "Usar o valor da planilha no PPA"}</button><button type="button" class="btn sm ghost" id="eo-rev-x">Descartar a revisão</button></div>` : ""}</div>`;
+  }
+
 
   /* ---------------- SPA para o PPA ---------------- */
   const val = t => { const x = String(t).replace(/[^\d.,]/g, ""); const y = /,\d{1,2}$/.test(x) ? parseFloat(x.replace(/\./g, "").replace(",", ".")) : parseFloat(x.replace(/\./g, "")); return isFinite(y) ? y : null; };
@@ -168,6 +235,9 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
         <p class="sub" style="margin:2px 0 0">Fluxo de caixa: ${F ? esc(F.fonte) : "nenhum (importe o fluxo ou faça o valuation)"}${C.fonte ? ` · condições: ${esc(C.fonte)}` : ""}</p></div></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm primary">Importar SPA para o PPA<input type="file" id="eo-spa" accept=".docx,.pdf,.txt" hidden ${ed}></label>${spas.length ? `<select id="eo-spa-j" class="btn sm" ${ed}><option value="">Usar SPA do Jurídico…</option>${spas.map(x => `<option value="${x.id}">SPA v${x.versao} · ${esc(x.obs || "")}</option>`).join("")}</select>` : ""}
         <label class="btn sm">Importar fluxo de caixa (Excel ou CSV)<input type="file" id="eo-fc" accept=".xlsx,.csv,.txt" hidden ${ed}></label>${s.pos?.fc ? `<button type="button" class="btn sm ghost" id="eo-fc-x" ${ed}>Voltar ao fluxo do valuation</button>` : ""}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm" id="eo-xls" ${M ? "" : "disabled"}>Exportar o Monte Carlo com fórmulas (Excel)</button><label class="btn sm">Importar o earn-out revisado pelo consultor (Excel)<input type="file" id="eo-imp" accept=".xlsx,.xlsm" hidden ${ed}></label></div>
+      <p class="sub" style="margin:0;font-size:11.5px">A planilha sai com as premissas, os 1.000 cenários e o valor justo em fórmulas, para o consultor conferir e revisar. Ao importar de volta, as premissas revisadas e o valor justo passam a valer no PPA.</p>
+      ${eoConferencia(s, M)}
       ${s.pos?.spa ? `<p class="sub" style="margin:0;font-size:12.5px">SPA lido (${esc(s.pos.spa.origem)}, ${dBR(s.pos.spa.em)}): ${esc((s.pos.spa.lido?.achou || []).join(", ") || "sem termos reconhecidos")}. Confira os campos abaixo e as premissas do PPA.</p>` : ""}
       ${M ? `<div class="dd-kpis">${k("Valor justo do earn-out", mi(M.vj), `${pc(M.vj / M.max, 0)} do máximo de ${mi(M.max)}`)}${k("Faixa (P5 a P95)", `${mi(M.p5)} a ${mi(M.p95)}`, `mediana ${mi(M.p50)}`)}${k("Volatilidade", pc(M.vol, 0), C.vol != null ? "informada" : volHist(F, C.metrica) != null && volHist(F, C.metrica) >= M.vol - 1e-9 ? "histórico da métrica" : volHist(F, C.metrica) != null ? "piso Kinsey (histórico menor)" : "referência Kinsey")}${k("Desconto", pc(M.taxa, 1), C.taxa != null ? "informado" : "WACC")}</div>
         <div class="tbl"><table><thead><tr><th>Exercício</th><th class="dd-num">Projeção</th><th class="dd-num">Meta</th><th class="dd-num">Parcela</th><th class="dd-num">P(meta)</th><th class="dd-num">P(pagar)</th><th class="dd-num">Esperado</th></tr></thead><tbody>${M.L.map(a => `<tr><td>${a.y}</td><td class="dd-num">${mi(a.proj)}</td><td class="dd-num">${mi(a.meta)}</td><td class="dd-num">${mi(a.valor)}</td><td class="dd-num">${pc(a.pMeta, 0)}</td><td class="dd-num">${pc(a.pPaga, 0)}</td><td class="dd-num">${mi(a.esperado)}</td></tr>`).join("")}</tbody></table></div>
@@ -202,6 +272,10 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
   }
   async function lerPlanilha(fl){ const buf = await fl.arrayBuffer(); return /\.xlsx$/i.test(fl.name) ? await IMP.lerXLSX(buf) : new TextDecoder().decode(buf).split(/\r?\n/).map(l => l.split(/[;\t]/)); }
   function bind(host, s){
+    { const bx = $("#eo-xls", host); if (bx) bx.onclick = async () => { bx.disabled = true; try{ await eoXlsx(s); toast("Planilha do earn-out gerada"); }catch(e){ toast("Não foi possível gerar: " + (e.message || "erro")); } bx.disabled = false; };
+      const bi = $("#eo-imp", host); if (bi) bi.onchange = async () => { const fl = bi.files[0]; if (!fl) return; try{ const r = await eoImportar(s, fl); toast(`Earn-out revisado importado: valor justo ${mi(r.vj)}, já em uso no PPA.`); }catch(e){ toast("Não importado: " + (e.message || "erro")); } renderView(); };
+      const bt = $("#eo-rev-t", host); if (bt) bt.onclick = async () => { const x = supById(s.id) || s; await D.up(x, {pos:{eoConsultor:{usar:!x.pos?.eoConsultor?.usar}}}); renderView(); };
+      const bd = $("#eo-rev-x", host); if (bd) bd.onclick = async () => { await D.up(supById(s.id) || s, {pos:{eoConsultor:null}}); toast("Revisão descartada: o PPA volta ao cálculo do sistema"); renderView(); }; }
     const sp = $("#eo-spa", host); if (sp) sp.onchange = async () => { const fl = sp.files[0]; if (!fl) return; try{ if (!window.KT_OPDOC) throw new Error("leitor"); const P = await KT_OPDOC.lerArquivo(fl), o = lerSPA(P.join("\n")), r = await aplicarSPA(s, o, fl.name);
       toast(`SPA lido: ${o.achou.join(", ") || "nenhum termo reconhecido"}${r.eoC ? " · earn-out configurado" : ""}`); }catch(e){ console.error(e); toast("Não foi possível ler o SPA (use Word, PDF com texto ou TXT)."); } };
     const sj = $("#eo-spa-j", host); if (sj) sj.onchange = async () => { const c = S.contracts.find(x => x.id === sj.value); if (!c) return; const o = lerSPA((c.paragrafos || []).join("\n")); await aplicarSPA(s, o, `SPA v${c.versao} do Jurídico`); toast(`SPA v${c.versao} aplicado ao PPA: ${o.achou.join(", ")}`); };
@@ -220,5 +294,5 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
   function padroes(s){ const T = s.opdoc?.termos; if (!T || !(T.preco > 0)) return {};
     const av = Math.max(0, T.preco - (T.dif || 0) - (T.eo || 0)); return {preco:av, _fp:"termos da operação (Jurídico)", ...(T.dif > 0 ? {diferido:T.dif, prazoDif:(T.mDif || 12) / 12 + Math.max(0, (T.nDif || 1) - 1) / 2} : {}), ...(T.eo > 0 ? {earnout:T.eo, prazoEo:T.eoAnos || 3} : {}), ...(T.pct ? {pct:T.pct} : {})}; }
 
-  window.KT_EO = {ctx, fluxo, lerFluxo, simular, justo, cfg, lerSPA, aplicarSPA, fiscal, checks, abas, cardEO, cardFiscal, cardAvulso, bind, padroes, ultimoUtil13};
+  window.KT_EO = {eoXlsx, eoImportar, ctx, fluxo, lerFluxo, simular, justo, cfg, lerSPA, aplicarSPA, fiscal, checks, abas, cardEO, cardFiscal, cardAvulso, bind, padroes, ultimoUtil13};
 })();
