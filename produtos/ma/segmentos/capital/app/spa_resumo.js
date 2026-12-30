@@ -1,0 +1,196 @@
+/* ================= KINSEY CAPITAL · RESUMO DO SPA, DO MOU E DO CONTRATO DE FECHAMENTO =================
+   Aba "SPA, MOU e fechamento" da Pós-aquisição. Para cada documento importado (Word ou PDF) o sistema lê e resume:
+   valor negociado, valor pago, parcelas, atualização, earn-out, não concorrência, multas, compra de ativos, imóveis,
+   honorários de consultores, contas a pagar da negociação, conta vinculada (escrow), contingências, dívida líquida e
+   capital de giro de referência, datas (assinatura, fechamento, data-base) e obrigações do balanço de abertura.
+   Cada campo guarda o trecho lido e pode ser corrigido pelo consultor. O resumo:
+   - é confrontado com o balancete da data-base (dívida líquida, capital de giro, provisões, imobilizado, patrimônio) e com o valuation;
+   - alimenta o preço do PPA (à vista, parcelas e earn-out) e entra no laudo de PPA e na base dos cálculos;
+   - leva a lista de ativos adquiridos para a Avaliação de ativos, comparada com o controle individual de bens.
+   Valores do contrato sempre em reais; na tela, resumo em R$ milhões. */
+if (window.KT_DD) (() => {
+  const D = KT_DD, {mi} = D, nrm = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const R2 = v => v == null || v === "" || !isFinite(v) ? "" : (+v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
+  const pv = t => { t = String(t ?? "").replace(/[R$\s]/g, ""); if (!t) return null; const lc = t.lastIndexOf(","), x = parseFloat(lc > -1 ? t.replace(/\./g, "").replace(",", ".") : (t.match(/\./g) || []).length > 1 || /\.\d{3}$/.test(t) ? t.replace(/\./g, "") : t); return isFinite(x) ? x : null; };
+  const dBR = iso => { const m = String(iso || "").match(/(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
+  const dISO = t => { const m = String(t || "").match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : (String(t || "").match(/\d{4}-\d{2}-\d{2}/) || [""])[0]; };
+  const TIPOS = [["mou", "MOU, LOI ou term sheet"], ["spa", "SPA (compra e venda)"], ["fech", "Contrato ou termo de fechamento"]];
+
+  /* campos do resumo: [chave, rótulo, tipo (m = R$, n = número, t = texto, d = data, s = sim/não), ajuda] */
+  const CAMPOS = [
+    ["negociado", "Valor negociado (preço total)", "m"], ["pct", "Participação adquirida (%)", "n"], ["pago", "Valor pago no fechamento (à vista)", "m"],
+    ["parcelas", "Valor em parcelas (a prazo)", "m"], ["nParcelas", "Número de parcelas", "n"], ["periodo", "Periodicidade das parcelas", "t"], ["atualizacao", "Atualização das parcelas (índice e juros)", "t"],
+    ["earnout", "Earn-out (valor máximo)", "m"], ["eoCond", "Earn-out: métrica, metas e prazo", "t"],
+    ["ncAnos", "Não concorrência (anos)", "n"], ["ncTxt", "Não concorrência: alcance", "t"],
+    ["multas", "Multas (valor)", "m"], ["multasTxt", "Multas: quando se aplicam", "t"],
+    ["ativosCompra", "Compra de ativos (valor)", "m"], ["imoveis", "Foram adquiridos imóveis?", "s"], ["imoveisTxt", "Imóveis: quais", "t"],
+    ["fees", "Honorários de consultores e assessores da transação", "m"], ["feesTxt", "Honorários: a quem e quem paga", "t"],
+    ["contasPagar", "Contas a pagar pela dívida da negociação", "m"], ["escrow", "Conta vinculada (escrow) ou retenção", "m"], ["escrowTxt", "Escrow: prazo e liberação", "t"],
+    ["contingencias", "Contingências apuradas no SPA ou MOU", "m"], ["contTxt", "Contingências: quais e quem responde", "t"],
+    ["dlRef", "Dívida líquida de referência do contrato", "m"], ["ncgRef", "Capital de giro de referência do contrato", "m"],
+    ["dataAss", "Data de assinatura", "d"], ["dataFech", "Data de fechamento", "d"], ["dataBase", "Data-base dos números (balanço de abertura)", "d"],
+    ["balAbertura", "Balanço de abertura e ajuste de preço: obrigações", "t"], ["obs", "Observações do consultor", "t"]];
+  const ROT = Object.fromEntries(CAMPOS.map(c => [c[0], c[1]])), TP = Object.fromEntries(CAMPOS.map(c => [c[0], c[2]]));
+  const dados = s => { const o = s?.spa || {}; return {c:o.c || {}, tx:o.tx || {}, or:o.or || {}, ativos:o.ativos || [], docs:o.docs || []}; };
+
+  /* ---------------- leitura do texto ---------------- */
+  const RS = /R\$\s*([\d.]+(?:,\d{1,2})?)\s*(milh[oõ]es|milh[aã]o|mil\b|mi\b|MM\b)?/i;
+  const dinheiro = z => { const m = String(z || "").match(RS); if (!m) return null; let v = pv(m[1]); if (v == null) return null; const u = nrm(m[2] || ""); if (/milh|^mi$|^mm$/.test(u)) v *= 1e6; else if (u === "mil") v *= 1e3; return v; };
+  function ler(texto){
+    const t = String(texto || "").replace(/[ \t]+/g, " "), plano = t.replace(/\s+/g, " "), fr = plano.split(/(?<=[.;])\s+(?=[A-ZÀ-Ú0-9(])/), o = {c:{}, tx:{}, ativos:[]};
+    const acha = re => fr.find(f => re.test(f)) || "", corta = z => z.trim().slice(0, 320);
+    const poe = (k, v, z) => { if (v == null || v === "" || o.c[k] != null) return; o.c[k] = v; if (z) o.tx[k] = corta(z); };
+    const comValor = (k, re) => { const L = fr.filter(f => re.test(f)), z = L.find(f => RS.test(f)); if (z) poe(k, dinheiro(z), z); return z || L[0] || ""; };
+    /* preço, à vista, parcelas e earn-out: mesmo leitor do PPA, quando disponível */
+    let E = null; try{ E = window.KT_EO?.lerSPA ? KT_EO.lerSPA(plano) : null; }catch(e){}
+    if (E){ if (E.preco) poe("negociado", E.preco, acha(/pre[cç]o (total|de aquisi|das (quotas|a[cç][oõ]es))|pre[cç]o[^.]{0,40}R\$/i)); if (E.avista != null && E.avista !== E.preco) poe("pago", E.avista, acha(/[àa] vista|no fechamento|na data de fechamento/i));
+      if (E.nParc){ poe("nParcelas", E.nParc); poe("periodo", E.periodo || "anuais"); } if (E.eo) poe("earnout", E.eo); }
+    if (o.c.negociado == null) comValor("negociado", /pre[cç]o|valor (total |global )?(da opera[cç][aã]o|da transa[cç][aã]o|de aquisi[cç][aã]o|do neg[oó]cio)/i);
+    if (o.c.pago == null) comValor("pago", /[àa] vista|no ato|na data d[eo] fechamento|na assinatura|sinal/i);
+    { const z = acha(/(\d{1,3})\s*(?:\([^)]{0,25}\)\s*)?parcelas/i); if (z){ const m = z.match(/(\d{1,3})\s*(?:\([^)]{0,25}\)\s*)?parcelas\s*(mensais|anuais|semestrais|trimestrais)?/i); poe("nParcelas", +m[1], z); if (m[2]) poe("periodo", m[2].toLowerCase());
+        const v = z.match(/parcelas[^.;]{0,60}?R\$\s*([\d.]+(?:,\d{1,2})?)\s*(milh\w*|mil\b|mi\b)?\s*(cada)?/i); if (v){ let x = dinheiro("R$ " + v[1] + " " + (v[2] || "")); if (v[3] && x) x *= +m[1]; poe("parcelas", x, z); } } }
+    if (o.c.parcelas == null && o.c.negociado && o.c.pago != null && (o.c.nParcelas || 0) > 0){ const r = o.c.negociado - o.c.pago - (o.c.earnout || 0); if (r > 0) poe("parcelas", r, "calculado: valor negociado menos o valor à vista e o earn-out"); }
+    { const z = acha(/corrigid|atualiza[cç][aã]o monet[aá]ria|atualizad[oa]s? (pel|monetariamente)|acrescid[oa]s? de (juros|corre)|\bIPCA\b|\bCDI\b|\bSELIC\b|IGP-?M/i); if (z){ const ix = [...new Set((z.match(/IPCA|CDI|SELIC|IGP-?M|INPC|TR\b/gi) || []).map(x => x.toUpperCase()))], j = z.match(/(\d{1,2}(?:,\d+)?)\s*%\s*(?:\([^)]*\)\s*)?(?:ao|a\.)\s*(ano|m[eê]s|a\.|m\.)/i);
+        poe("atualizacao", [ix.join(" + "), j ? `juros de ${j[1]}% ao ${/m/.test(j[2]) ? "mês" : "ano"}` : ""].filter(Boolean).join(", ") || "há cláusula de atualização (ver trecho)", z); } }
+    { const z = acha(/earn.?out|parcela vari[aá]vel|pre[cç]o contingente|pre[cç]o adicional/i); if (z){ if (o.c.earnout == null) poe("earnout", dinheiro(z), z); const y = z.match(/(\d{1,2})\s*(?:\([^)]{0,20}\)\s*)?(exerc[ií]cios|anos)/i);
+        poe("eoCond", [/ebitda/i.test(z) ? "métrica EBITDA" : /receita|faturamento/i.test(z) ? "métrica receita" : /lucro/i.test(z) ? "métrica lucro" : "", y ? `${y[1]} ${y[2]}` : ""].filter(Boolean).join(", ") || "ver trecho", z); } }
+    { const z = acha(/n[aã]o.?(concorr[eê]ncia|competi[cç][aã]o)|non.?compete/i); if (z){ const y = z.match(/(\d{1,2})\s*(?:\([^)]{0,20}\)\s*)?anos/i); if (y) poe("ncAnos", +y[1], z); poe("ncTxt", /territ[oó]rio nacional|todo o brasil|no brasil/i.test(z) ? "território nacional" : "ver trecho", z); } }
+    { const z = fr.filter(f => /\bmulta\b/i.test(f)), w = z.find(f => RS.test(f)) || z.find(f => /\d{1,3}(?:,\d+)?\s*%/.test(f)) || z[0]; if (w){ const v = dinheiro(w), p = w.match(/(\d{1,3}(?:,\d+)?)\s*%/); if (v != null) poe("multas", v, w); poe("multasTxt", p && v == null ? `multa de ${p[1]}%` + (/n[aã]o.?concorr/i.test(w) ? " na não concorrência" : /atraso|inadimpl/i.test(w) ? " por atraso" : "") : /n[aã]o.?concorr/i.test(w) ? "por descumprir a não concorrência" : /atraso|inadimpl/i.test(w) ? "por atraso no pagamento" : "ver trecho", w); } }
+    comValor("ativosCompra", /(aquisi[cç][aã]o|compra|venda|transfer[eê]ncia|cess[aã]o) d[eo]s? (ativos|bens|m[aá]quinas|ve[ií]culos|equipamentos|estoques)/i);
+    { const z = acha(/im[oó]ve(l|is)\b|matr[ií]cula n|terreno|galp[aã]o|registro de im[oó]veis/i); if (z){ const neg = /n[aã]o (inclu|abrang|compreend|faz(em)? parte)[^.]{0,60}im[oó]ve|exclu[ií]d[oa]s?[^.]{0,40}im[oó]ve/i.test(z); poe("imoveis", neg ? "nao" : "sim", z); const mt = z.match(/matr[ií]culas?\s*(?:n[ºo.]*\s*)?([\d.\s,e]+)/i); poe("imoveisTxt", neg ? "imóveis fora da operação" : mt ? `matrícula(s) ${mt[1].trim().slice(0, 60)}` : "ver trecho", z); } }
+    { const z = comValor("fees", /(honor[aá]rios|comiss[aã]o|comiss[oõ]es|success fee|\bfee\b|remunera[cç][aã]o)[^.]{0,60}(assessor|consultor|intermedi|advogad|advisor|corretag)|(assessor|consultor|intermedi|advisor)[^.]{0,60}(honor[aá]rios|comiss|fee\b|remunera)/i); if (z) poe("feesTxt", /cada parte/i.test(z) ? "cada parte paga os seus assessores" : /vendedor/i.test(z) && !/comprador/i.test(z) ? "a cargo dos vendedores" : /comprador/i.test(z) && !/vendedor/i.test(z) ? "a cargo da compradora" : "ver trecho", z); }
+    comValor("contasPagar", /saldo (devedor|remanescente|a pagar|do pre[cç]o)|contas? a pagar|valor remanescente|d[ií]vida (da|com a) (aquisi[cç][aã]o|negocia[cç][aã]o)/i);
+    { const z = acha(/conta vinculada|escrow|reten[cç][aã]o|valor retido|parcela retida/i); if (z){ let v = dinheiro(z); const p = z.match(/(\d{1,2}(?:,\d+)?)\s*%/); if (v == null && p && o.c.negociado) v = o.c.negociado * parseFloat(p[1].replace(",", ".")) / 100; poe("escrow", v, z); const y = z.match(/(\d{1,3})\s*(?:\([^)]{0,20}\)\s*)?(anos|meses)/i); poe("escrowTxt", y ? `liberação em ${y[1]} ${y[2]}` : "ver trecho", z); } }
+    { const reC = /conting[eê]ncia|passivos? (oculto|n[aã]o (contabilizad|revelad))|indeniza[cç][aã]o|perdas indeniz[aá]veis/i, semEsc = fr.filter(f => reC.test(f) && !/conta vinculada|escrow|reten[cç][aã]o|retid/i.test(f)), zc = semEsc.find(f => RS.test(f)); if (zc) poe("contingencias", dinheiro(zc), zc);
+      const z = zc || semEsc[0] || comValor("contingencias", reC); if (z) poe("contTxt", /vendedor(es|a)? (responde|indeniza|ser[aã]o respons)/i.test(z) ? "vendedores respondem" : /trabalhist|tribut|fiscal|c[ií]vel|ambient/i.test(z) ? (z.match(/trabalhist\w*|tribut[aá]ri\w*|fiscal|fiscais|c[ií]ve(l|is)|ambienta(l|is)/gi) || []).slice(0, 4).join(", ").toLowerCase() : "ver trecho", z); }
+    { const perto = (k, re) => { const z = fr.find(f => re.test(f)); if (!z) return; const m = z.match(re); poe(k, dinheiro(m[0]), z); };
+      perto("dlRef", /(?:d[ií]vida l[ií]quida|endividamento l[ií]quido)[^.;R]{0,80}R\$\s*[\d.]+(?:,\d{1,2})?\s*(?:milh[oõ]es|milh[aã]o|mil\b|mi\b)?/i); perto("ncgRef", /capital de giro[^.;R]{0,80}R\$\s*[\d.]+(?:,\d{1,2})?\s*(?:milh[oõ]es|milh[aã]o|mil\b|mi\b)?/i); }
+    { const reD = /\d{2}\/\d{2}\/\d{4}|\d{1,2} de [a-zç]+ de \d{4}/i, d = (re, k) => { const z = fr.find(f => re.test(f) && reD.test(f)); if (!z) return; const m = z.match(/(\d{2}\/\d{2}\/\d{4})/) || z.match(/(\d{1,2}) de (janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de (\d{4})/i); if (!m) return;
+        const MES = {janeiro:1, fevereiro:2, marco:3, abril:4, maio:5, junho:6, julho:7, agosto:8, setembro:9, outubro:10, novembro:11, dezembro:12}; poe(k, m[3] ? `${m[3]}-${String(MES[nrm(m[2])]).padStart(2, "0")}-${String(m[1]).padStart(2, "0")}` : dISO(m[1]), z); };
+      d(/data.?base/i, "dataBase"); d(/data d[eo] fechamento|fechamento (ocorrer|se dar)/i, "dataFech"); d(/assinad[oa] em|celebrad[oa] em|firmad[oa] em|data de assinatura/i, "dataAss"); }
+    { const z = acha(/balan[cç]o de (abertura|fechamento)|balan[cç]o especial|balan[cç]o de refer[eê]ncia|ajuste d[eo] pre[cç]o/i); if (z){ const y = z.match(/(\d{1,3})\s*(?:\([^)]{0,20}\)\s*)?dias/i); poe("balAbertura", [/ajuste d[eo] pre[cç]o/i.test(z) ? "há ajuste de preço" : "", y ? `prazo de ${y[1]} dias` : "", /auditad/i.test(z) ? "balanço auditado" : ""].filter(Boolean).join(", ") || "ver trecho", z); } }
+    { const z = acha(/(\d{1,3}(?:,\d+)?)\s*%\s*(?:\([^)]*\)\s*)?d[aeo]s? (quotas|a[cç][oõ]es|capital social|participa[cç][aã]o)/i); if (z){ const m = z.match(/(\d{1,3}(?:,\d+)?)\s*%/); poe("pct", parseFloat(m[1].replace(",", ".")), z); } }
+    /* ativos adquiridos: linhas com placa, chassi ou ano e valor */
+    String(texto || "").split(/\n+/).map(l => l.replace(/\s+/g, " ").trim()).filter(l => l.length > 12 && l.length < 400).forEach(l => {
+      const placa = (l.match(/\b([A-Z]{3}-?\d[A-Z0-9]\d{2})\b/) || [])[1], veic = /ve[ií]culo|caminh[aã]o|carreta|autom[oó]vel|utilit[aá]rio|empilhadeira|trator|[oô]nibus|motocicleta|placa|chassi|renavam/i.test(l), maq = /m[aá]quina|equipamento|linha de produ[cç][aã]o|silo|caldeira|compressor|gerador/i.test(l);
+      if (!(placa || ((veic || maq) && RS.test(l)))) return; const ano = (l.match(/\b((?:19|20)\d{2})(?:\/(?:19|20)?\d{2})?\b/) || [])[1], q = (l.match(/(\d{1,4})\s*(?:\([^)]{0,20}\)\s*)?(unidades?|ve[ií]culos|m[aá]quinas|equipamentos)/i) || [])[1];
+      o.ativos.push({desc:l.replace(RS, "").replace(/\s+/g, " ").trim().slice(0, 140), tipo:veic || placa ? "Veículos" : "Máquinas e equipamentos", qtd:q ? +q : 1, valor:dinheiro(l), ano:ano ? +ano : null, placa:placa || ""}); });
+    o.ativos = o.ativos.slice(0, 200);
+    return o;
+  }
+  async function textoDe(f){
+    if (window.KT_OPDOC?.lerArquivo){ try{ const P = await KT_OPDOC.lerArquivo(f); if (P && P.length) return P.join("\n"); }catch(e){} }
+    try{ if (typeof DOCAN !== "undefined" && DOCAN.texto){ const t = await DOCAN.texto(f, f.name); if (t) return t; } }catch(e){}
+    try{ if (window.KT_AUTO?.texto) return await KT_AUTO.texto(f); }catch(e){} return "";
+  }
+  /* o documento mais forte prevalece: fechamento > SPA > MOU; o que o consultor digitou nunca é trocado */
+  const FORCA = {mou:1, spa:2, fech:3};
+  async function aplicar(s, o, tipo, nome){
+    s = supById(s.id) || s; const X = dados(s), c = {...X.c}, tx = {...X.tx}, or = {...X.or}, rot = (TIPOS.find(t => t[0] === tipo) || [, "Documento"])[1], novos = [];
+    Object.entries(o.c).forEach(([k, v]) => { const atual = or[k]; if (atual?.manual) return; if (c[k] != null && c[k] !== "" && (FORCA[atual?.tipo] || 0) > FORCA[tipo]) return; c[k] = v; if (o.tx[k]) tx[k] = o.tx[k]; or[k] = {tipo, doc:nome}; novos.push(k); });
+    const ativos = o.ativos.length ? [...X.ativos.filter(a => a.manual), ...o.ativos.map(a => ({...a, doc:nome}))] : X.ativos;
+    await D.up(s, {spa:{c, tx, or, ativos, docs:[...X.docs, {nome, tipo, rot, em:nowISO(), por:Store.me?.email || "", lidos:novos.length, ativos:o.ativos.length}]}});
+    return novos;
+  }
+
+  /* ---------------- preço do PPA a partir do resumo ---------------- */
+  function padroes(s){ const c = dados(s).c, n = k => +c[k] > 0 ? +c[k] : 0; if (!n("negociado") && !n("pago")) return {};
+    const eo = n("earnout"), dif = n("parcelas"), av = n("pago") || Math.max(0, n("negociado") - dif - eo), per = /mens/.test(c.periodo || "") ? 1 / 12 : /semes/.test(c.periodo || "") ? .5 : /trim/.test(c.periodo || "") ? .25 : 1;
+    return {preco:av / 1e6, _fp:"resumo do SPA, MOU e fechamento", ...(dif > 0 ? {diferido:dif / 1e6, prazoDif:+(per * ((+c.nParcelas || 1) + 1) / 2).toFixed(2)} : {}), ...(eo > 0 ? {earnout:eo / 1e6} : {}), ...(+c.pct > 0 ? {pct:+c.pct} : {}), ...(c.dataFech ? {data:c.dataFech} : {})}; }
+
+  /* ---------------- confronto com o balancete e o valuation ---------------- */
+  function confronto(s){
+    s = supById(s.id) || s; const c = dados(s).c, n = k => c[k] != null && c[k] !== "" && isFinite(+c[k]) ? +c[k] : null, L = [], P = D.temBal(s) ? D.periodos(s) : [];
+    const alvo = String(c.dataBase || c.dataFech || "").slice(0, 7), per = (alvo && P.includes(alvo) ? alvo : "") || (alvo ? P.find(p => p <= alvo && D.perValido(s, p)) : "") || (D.temBal(s) ? D.perUltimo(s) : "");
+    const BRp = p => String(p || "").split("-").reverse().join("/"), lin = (item, spa, base, nota, o = {}) => { const dif = spa != null && base != null ? spa - base : null; L.push({item, spa, base, dif, nota, sev:o.sev || (dif != null && Math.abs(dif) > Math.max(Math.abs(base), 1) * (o.tol ?? .05) ? "warn" : "ok"), txt:o.txt}); };
+    const partes = [n("pago"), n("parcelas"), n("earnout")].filter(x => x != null);
+    if (n("negociado") != null && partes.length >= 2){ const soma = (n("pago") || 0) + (n("parcelas") || 0) + (n("earnout") || 0); lin("Valor negociado × soma das formas de pagamento", n("negociado"), soma, "à vista + parcelas + earn-out", {tol:.005}); }
+    if (!per){ return {per:"", L, semBal:true}; }
+    const b = s.dd.bal[per], K = D.calc(b); let I = null; try{ I = D.indic(K, D.soma(D.ajustes(s, per).filter(D.okFin))); }catch(e){} const G = K.G || {}, exata = alvo && per === alvo;
+    const ref = `balancete de ${BRp(per)}${alvo && !exata ? ` (não há balancete de ${BRp(alvo)}, a data-base do contrato)` : ""}`;
+    if (n("dlRef") != null){ const dl = I ? I.dl : K.dl; lin("Dívida líquida de referência × balancete", n("dlRef"), dl, `${ref}; dívida maior que a de referência reduz o preço, real por real`, {txt:dl - n("dlRef") > 1 ? `ajuste de preço estimado: redução de ${mi(dl - n("dlRef"))}` : n("dlRef") - dl > 1 ? `ajuste de preço estimado: acréscimo de ${mi(n("dlRef") - dl)}` : ""}); }
+    if (n("ncgRef") != null){ const g = I ? I.ncg : K.ncg; lin("Capital de giro de referência × balancete", n("ncgRef"), g, `${ref}; capital de giro menor que o de referência reduz o preço`, {txt:n("ncgRef") - g > 1 ? `ajuste de preço estimado: redução de ${mi(n("ncgRef") - g)}` : g - n("ncgRef") > 1 ? `ajuste de preço estimado: acréscimo de ${mi(g - n("ncgRef"))}` : ""}); }
+    if (n("contingencias") != null) lin("Contingências do contrato × provisões no balancete", n("contingencias"), Math.abs(G.provisoes || 0), `${ref}; contingência do contrato sem provisão no balancete vira ajuste no PPA`, {tol:.2});
+    if (n("escrow") != null && n("contingencias") != null) lin("Escrow × contingências do contrato", n("escrow"), n("contingencias"), "a retenção cobre as contingências apuradas?", {sev:n("escrow") + 1 < n("contingencias") ? "warn" : "ok"});
+    if (n("ativosCompra") != null) lin("Compra de ativos × imobilizado líquido do balancete", n("ativosCompra"), Math.max(0, (G.imobilizado || 0) + (G.deprec || 0)), ref, {tol:.2});
+    { const pct = (n("pct") || 100) / 100, eq = n("negociado") != null ? n("negociado") / pct : null; if (eq != null){ lin("Valor de 100% do capital pelo contrato × patrimônio líquido contábil", eq, K.PL, `${ref}; a diferença é o que o PPA aloca em mais-valias, intangíveis e ágio`, {sev:"info"});
+        try{ const R = KT_VAL.resumo(s); if (R && !R.X?.vazio){ const lo = R.rec[0] - R.X.dl, hi = R.rec[1] - R.X.dl; L.push({item:"Valor de 100% do capital pelo contrato × equity do valuation", spa:eq, base:(lo + hi) / 2, dif:eq - (lo + hi) / 2, nota:`faixa moderada do valuation: ${mi(lo)} a ${mi(hi)}`, sev:eq < lo * .9 || eq > hi * 1.1 ? "warn" : "ok", txt:eq > hi * 1.1 ? "contrato acima da faixa do valuation" : eq < lo * .9 ? "contrato abaixo da faixa do valuation" : "dentro da faixa do valuation"}); } }catch(e){} } }
+    if (n("contasPagar") != null && (n("parcelas") != null || n("earnout") != null)) lin("Contas a pagar da negociação × parcelas e earn-out", n("contasPagar"), (n("parcelas") || 0) + (n("earnout") || 0), "o saldo a pagar deve bater com as parcelas a vencer", {tol:.05});
+    return {per, L, exata};
+  }
+
+  /* ---------------- ativos adquiridos × controle individual de bens ---------------- */
+  function ativosCmp(s){
+    const A = dados(s).ativos, B = (S.ativos || []).filter(a => a.alvoId === s.id && a.origem !== "sobra"), tk = t => new Set(nrm(t).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 2 && !/^(com|para|dos|das|marca|modelo|ano|placa|cor)$/.test(w)));
+    return A.map(a => { let m = null; const pl = nrm(a.placa || "").replace(/-/g, "");
+      if (pl) m = B.find(b => nrm([b.serie, b.descricao, b.codigo, b.placa].join(" ")).replace(/-/g, "").includes(pl));
+      if (!m){ const ta = tk(a.desc); let best = 0; B.forEach(b => { const tb = tk(b.descricao); if (!tb.size || !ta.size) return; let i = 0; ta.forEach(w => { if (tb.has(w)) i++; }); const sc = i / Math.min(ta.size, tb.size); if (sc > best && sc >= .6 && i >= 2){ best = sc; m = b; } }); }
+      const cib = m ? (+m.original || +m.custo || 0) : null, liq = m ? (+m.vlContabil || 0) : null;
+      return {a, m, cib, liq, dif:m && a.valor != null ? a.valor - cib : null}; });
+  }
+
+  /* ---------------- tela ---------------- */
+  const valTxt = (k, v) => v == null || v === "" ? "—" : TP[k] === "m" ? mi(+v) : TP[k] === "d" ? dBR(v) : TP[k] === "s" ? (v === "sim" ? "Sim" : v === "nao" ? "Não" : "Não informado") : TP[k] === "n" ? fmt(+v, k === "pct" ? 1 : 0) : String(v);
+  function linhasResumo(s, unid){ const X = dados(s), f = unid || (v => `R$ ${R2(v)}`);
+    return CAMPOS.filter(([k]) => X.c[k] != null && X.c[k] !== "").map(([k, l, tp]) => [l, tp === "m" ? f(+X.c[k]) : valTxt(k, X.c[k])]); }
+  function html(s){
+    if (!s) return `<div class="card"><p class="sub" style="margin:0">Escolha o target para ver o resumo do SPA, do MOU e do contrato de fechamento.</p></div>`;
+    s = supById(s.id) || s; const X = dados(s), c = X.c, ed = D.ed(), dis = ed ? "" : "disabled", tem = Object.keys(c).some(k => c[k] != null && c[k] !== "");
+    const k = (l, v, sub, cor) => `<div class="dd-k"><span>${l}</span><b${cor ? ` style="color:${cor}"` : ""}>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`, n = q => +c[q] > 0 ? +c[q] : 0;
+    const aPagar = n("parcelas") + n("earnout");
+    const campo = ([q, l, tp]) => { const v = c[q], o = X.or[q], org = o ? (o.manual ? "digitado pelo consultor" : `${(TIPOS.find(t => t[0] === o.tipo) || [, ""])[1]} · ${esc(o.doc || "")}`) : "";
+      const inp = tp === "s" ? `<select id="sp-${q}" ${dis}>${[["", "Não informado"], ["sim", "Sim"], ["nao", "Não"]].map(([a, b]) => `<option value="${a}"${(v || "") === a ? " selected" : ""}>${b}</option>`).join("")}</select>`
+        : `<input id="sp-${q}" ${dis} ${tp === "m" || tp === "n" ? 'inputmode="decimal"' : ""} value="${esc(tp === "m" ? R2(v) : tp === "d" ? dBR(v) : tp === "n" && v != null && v !== "" ? String(v).replace(".", ",") : (v ?? ""))}" placeholder="${tp === "m" ? "R$ (em reais)" : tp === "d" ? "dd/mm/aaaa" : ""}">`;
+      return `<div class="fld${tp === "t" ? " full" : ""}"><label for="sp-${q}">${l}${tp === "m" ? " · R$" : ""}</label>${inp}${org || X.tx[q] ? `<details style="font-size:11px;margin-top:2px"><summary style="cursor:pointer;color:var(--glow)">${org || "origem"}${tp === "m" && v != null && v !== "" ? ` · ${mi(+v)}` : ""}</summary><div class="sub" style="margin:2px 0 0;font-size:11px">${esc(X.tx[q] || "sem trecho guardado")}</div></details>` : ""}</div>`; };
+    const C = tem ? confronto(s) : null, cor = {ok:"var(--ok)", warn:"var(--warn)", info:"var(--muted,#9fb3d1)"}, AC = X.ativos.length ? ativosCmp(s) : [];
+    const BRp = p => String(p || "").split("-").reverse().join("/");
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><div><div class="eyebrow">${esc(s.mandato?.codinome || "")}</div><h3 style="margin:0">${esc(s.nome)} · SPA, MOU e fechamento</h3><p class="sub" style="margin:2px 0 0;font-size:12.5px">Importe o MOU, o SPA e o contrato de fechamento (Word ou PDF). O sistema resume as condições, confronta com o balancete da data-base e leva os números ao PPA. Quando o mesmo item aparece em mais de um documento, vale o de fechamento, depois o SPA, depois o MOU. O que você digitar não é trocado.</p></div></div>
+        ${ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="fld" style="min-width:210px"><label for="sp-tipo">Tipo do documento</label><select id="sp-tipo">${TIPOS.map(([a, b]) => `<option value="${a}"${a === "spa" ? " selected" : ""}>${b}</option>`).join("")}</select></div><label class="btn sm primary">Importar documento<input type="file" id="sp-arq" accept=".pdf,.docx,.doc,.txt" hidden></label></div>` : ""}
+        ${X.docs.length ? `<div class="tbl"><table style="font-size:12px"><thead><tr><th>Documento lido</th><th>Tipo</th><th class="dd-num">Itens lidos</th><th>Quando</th></tr></thead><tbody>${X.docs.map(d => `<tr><td style="word-break:break-word">${esc(d.nome)}</td><td>${esc(d.rot || "")}</td><td class="dd-num">${d.lidos || 0}${d.ativos ? ` + ${d.ativos} ativo(s)` : ""}</td><td>${dBR(d.em)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub" style="margin:0;font-size:12.5px">Nenhum documento importado ainda. Também dá para preencher o resumo à mão, abaixo.</p>`}
+        ${tem ? `<div class="dd-kpis">${k("Valor negociado", valTxt("negociado", c.negociado), c.pct ? `${fmt(+c.pct, 1)}% do capital` : "", "#E8B923")}${k("Valor pago", valTxt("pago", c.pago), c.dataFech ? `fechamento em ${dBR(c.dataFech)}` : "no fechamento")}${k("A pagar", aPagar ? mi(aPagar) : "—", `parcelas ${valTxt("parcelas", c.parcelas)} · earn-out ${valTxt("earnout", c.earnout)}`)}${k("Escrow", valTxt("escrow", c.escrow), c.contingencias != null && c.contingencias !== "" ? `contingências ${mi(+c.contingencias)}` : "")}</div>` : ""}</div>
+      ${C && C.L.length ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0">Confronto do contrato com o balancete e o valuation</h3><p class="sub" style="margin:0;font-size:12px">${C.semBal ? "Sem balancete importado: só a conferência interna do contrato." : `Balancete usado: <b>${BRp(C.per)}</b>${C.exata ? ", a data-base do contrato" : ""}.`}</p>
+        <div class="tbl" style="overflow:auto"><table style="font-size:12px"><thead><tr><th>Item</th><th class="dd-num">Contrato</th><th class="dd-num">Balancete ou base</th><th class="dd-num">Diferença</th></tr></thead><tbody>${C.L.map(l => `<tr><td style="min-width:170px;border-left:3px solid ${cor[l.sev] || cor.ok};padding-left:8px"><b>${esc(l.item)}</b><div class="sub" style="margin:0;font-size:10.5px">${esc(l.nota || "")}</div>${l.txt ? `<div style="font-size:11px;color:${cor[l.sev] || "inherit"}">${esc(l.txt)}</div>` : ""}</td><td class="dd-num">${l.spa == null ? "—" : mi(l.spa)}</td><td class="dd-num">${l.base == null ? "—" : mi(l.base)}</td><td class="dd-num" style="color:${l.sev === "warn" ? "var(--warn)" : "inherit"}">${l.dif == null ? "—" : mi(l.dif)}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
+      <form class="card" id="sp-f" style="display:flex;flex-direction:column;gap:10px" novalidate><h3 style="margin:0">Resumo geral do contrato</h3><p class="sub" style="margin:0;font-size:12px">Valores em reais, como estão no contrato. Embaixo de cada campo, o documento de origem e o trecho lido.</p>
+        <div class="form">${CAMPOS.map(campo).join("")}</div>${ed ? `<button type="submit" class="btn sm primary" style="align-self:flex-start">Salvar o resumo</button>` : ""}</form>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px"><div class="head" style="margin:0"><div><h3 style="margin:0">Ativos adquiridos (${X.ativos.length})</h3><p class="sub" style="margin:2px 0 0;font-size:12px">Veículos, máquinas e outros bens listados no contrato, com quantidade, valor e ano. O sistema procura cada um no controle individual de bens (pela placa ou pela descrição) e mostra a diferença. A mesma comparação aparece na Avaliação de ativos.</p></div></div>
+        ${X.ativos.length ? `<div class="tbl" style="overflow:auto;max-height:420px"><table style="font-size:12px"><thead><tr><th>Bem no contrato</th><th class="dd-num">Qtd.</th><th class="dd-num">Ano</th><th class="dd-num">Valor no contrato</th><th>No controle individual de bens</th><th class="dd-num">Diferença</th><th></th></tr></thead><tbody>${AC.map((x, i) => `<tr><td style="min-width:170px">${esc(x.a.desc)}<div class="sub" style="margin:0;font-size:10.5px">${esc(x.a.tipo || "")}${x.a.placa ? ` · placa ${esc(x.a.placa)}` : ""}${x.a.manual ? " · digitado" : ""}</div></td><td class="dd-num">${x.a.qtd || 1}</td><td class="dd-num">${x.a.ano || "—"}</td><td class="dd-num">${x.a.valor != null ? mi(x.a.valor) : "—"}</td><td style="min-width:150px">${x.m ? `${esc(String(x.m.descricao || "").slice(0, 60))}<div class="sub" style="margin:0;font-size:10.5px">${esc(String(x.m.codigo || ""))} · original ${mi(x.cib)} · contábil ${mi(x.liq)}</div>` : `<span style="color:var(--warn)">não encontrado</span>`}</td><td class="dd-num">${x.dif == null ? "—" : mi(x.dif)}</td><td>${ed ? `<button type="button" class="btn sm ghost" style="font-size:10.5px;padding:2px 7px" data-sprm="${i}">Tirar</button>` : ""}</td></tr>`).join("")}</tbody></table></div>
+          <p class="sub" style="margin:0;font-size:11.5px">${AC.filter(x => x.m).length} de ${AC.length} bem(ns) localizados no controle individual de bens · total no contrato ${mi(X.ativos.reduce((t, a) => t + (+a.valor || 0), 0))}.</p>` : ""}
+        ${ed ? `<form id="sp-af" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end" novalidate><div class="fld" style="flex:2;min-width:180px"><label for="sp-ad">Descrição do bem</label><input id="sp-ad" placeholder="ex.: Caminhão Volvo FH 540, placa ABC1D23"></div><div class="fld" style="min-width:130px"><label for="sp-at">Tipo</label><select id="sp-at"><option>Veículos</option><option>Máquinas e equipamentos</option><option>Imóveis</option><option>Móveis e utensílios</option><option>Outros</option></select></div><div class="fld" style="width:70px"><label for="sp-aq">Qtd.</label><input id="sp-aq" inputmode="numeric" value="1"></div><div class="fld" style="width:80px"><label for="sp-aa">Ano</label><input id="sp-aa" inputmode="numeric"></div><div class="fld" style="min-width:130px"><label for="sp-av">Valor (R$)</label><input id="sp-av" inputmode="decimal"></div><button class="btn sm">Incluir bem</button></form>` : ""}</div>`;
+  }
+  function bind(host, s){
+    s = supById(s.id) || s; const X = dados(s);
+    const arq = host.querySelector("#sp-arq"); if (arq) arq.onchange = async () => { const f = arq.files[0]; if (!f) return; const tipo = host.querySelector("#sp-tipo").value; toast("Lendo o documento…");
+      try{ const t = await textoDe(f); if (!t || t.trim().length < 80){ toast("Não consegui ler o texto deste arquivo (imagem sem texto ou arquivo protegido). Preencha o resumo à mão."); return; }
+        const o = ler(t), nv = await aplicar(s, o, tipo, f.name); toast(nv.length || o.ativos.length ? `${nv.length} item(ns) do resumo e ${o.ativos.length} ativo(s) lidos. Confira os campos e os trechos.` : "Documento lido, mas nenhum item do resumo foi reconhecido. Preencha à mão."); renderView(); }
+      catch(e){ console.error(e); toast("Não foi possível ler o documento."); } };
+    const f = host.querySelector("#sp-f"); if (f) f.onsubmit = async e => { e.preventDefault(); const c = {...X.c}, or = {...X.or};
+      CAMPOS.forEach(([k, , tp]) => { const el = host.querySelector("#sp-" + k); if (!el) return; const raw = el.value.trim(), v = raw === "" ? null : tp === "m" || tp === "n" ? pv(raw) : tp === "d" ? (dISO(raw) || null) : raw, antes = X.c[k] ?? null;
+        const igual = tp === "m" || tp === "n" ? (v == null && antes == null) || (v != null && antes != null && Math.abs(v - +antes) < .005) : (v ?? "") === (antes ?? ""); if (igual) return; c[k] = v; or[k] = {manual:true, em:nowISO(), por:Store.me?.email || ""}; });
+      await D.up(s, {spa:{c, or}}); toast("Resumo salvo. O PPA passa a usar estes números."); renderView(); };
+    const af = host.querySelector("#sp-af"); if (af) af.onsubmit = async e => { e.preventDefault(); const d = host.querySelector("#sp-ad").value.trim(); if (d.length < 3){ toast("Descreva o bem"); return; }
+      const pl = (d.toUpperCase().match(/\b([A-Z]{3}-?\d[A-Z0-9]\d{2})\b/) || [])[1] || "";
+      await D.up(s, {spa:{ativos:[...X.ativos, {desc:d, tipo:host.querySelector("#sp-at").value, qtd:+host.querySelector("#sp-aq").value || 1, ano:+host.querySelector("#sp-aa").value || null, valor:pv(host.querySelector("#sp-av").value), placa:pl, manual:true}]}}); toast("Bem incluído"); renderView(); };
+    host.querySelectorAll("[data-sprm]").forEach(b => b.onclick = async () => { await D.up(s, {spa:{ativos:X.ativos.filter((_, i) => i !== +b.dataset.sprm)}}); renderView(); });
+  }
+
+  /* ---------------- laudo de PPA e base dos cálculos ---------------- */
+  function pdf(P, Rl, s, x){ const L = linhasResumo(s, x); if (!L.length) return false; const X = dados(s), C = confronto(s);
+    Rl.tab(P, ["Resumo do SPA, do MOU e do contrato de fechamento", "Valor ou informação"], L, [.6, .4]);
+    if (X.docs.length) Rl.par(P, `Documentos lidos: ${X.docs.map(d => `${d.rot || ""} (${d.nome})`).join("; ")}. Valores conforme o contrato; a consideração transferida do PPA parte do valor pago, das parcelas a valor presente e do earn-out a valor justo.`, {size:9});
+    if (C.L.length) Rl.tab(P, ["Confronto com o balancete" + (C.per ? ` de ${C.per.split("-").reverse().join("/")}` : ""), "Contrato", "Balancete ou base", "Diferença"], C.L.map(l => [l.item + (l.txt ? ` (${l.txt})` : ""), l.spa == null ? "—" : x(l.spa), l.base == null ? "—" : x(l.base), l.dif == null ? "—" : x(l.dif)]), [.46, .18, .18, .18]);
+    if (X.ativos.length){ const AC = ativosCmp(s); Rl.tab(P, ["Ativos adquiridos no contrato", "Qtd.", "Ano", "Valor no contrato", "Controle individual de bens"], AC.slice(0, 60).map(q => [q.a.desc.slice(0, 70), String(q.a.qtd || 1), String(q.a.ano || "—"), q.a.valor != null ? x(q.a.valor) : "—", q.m ? x(q.cib) : "não encontrado"]), [.4, .08, .1, .2, .22]); }
+    return true; }
+  function abas(s){ const X = dados(s); if (!Object.keys(X.c).length && !X.ativos.length) return []; const H = v => ({v, s:"h"}), C = confronto(s), AC = ativosCmp(s);
+    return [{nome:"SPA e MOU", larguras:[58, 26, 22, 22], linhas:[[{v:"Resumo do SPA, do MOU e do contrato de fechamento", s:"t"}], [H("Item"), H("Valor ou informação")], ...CAMPOS.filter(([k]) => X.c[k] != null && X.c[k] !== "").map(([k, l, tp]) => [l, tp === "m" ? +X.c[k] : valTxt(k, X.c[k])]),
+      [], [H("Confronto com o balancete" + (C.per ? ` de ${C.per.split("-").reverse().join("/")}` : "")), H("Contrato"), H("Balancete ou base"), H("Diferença")], ...C.L.map(l => [l.item + (l.txt ? ` (${l.txt})` : ""), l.spa, l.base, l.dif]),
+      ...(AC.length ? [[], [H("Ativos adquiridos"), H("Valor no contrato"), H("Original no controle de bens"), H("Diferença")], ...AC.map(q => [`${q.a.desc} · ${q.a.tipo || ""} · qtd ${q.a.qtd || 1}${q.a.ano ? " · ano " + q.a.ano : ""}`, q.a.valor, q.cib, q.dif])] : [])]}]; }
+
+  /* ---------------- Avaliação de ativos: bens do contrato × controle individual de bens ---------------- */
+  function cardAtivos(s){ const X = dados(s); if (!X.ativos.length) return ""; const AC = ativosCmp(s), fora = AC.filter(x => !x.m);
+    return `<details class="card" id="sp-atv" style="margin:12px 0"${fora.length ? " open" : ""}><summary style="cursor:pointer"><b>Ativos adquiridos no SPA × controle individual de bens</b> <span class="sub" style="font-size:12px">${AC.length - fora.length} de ${AC.length} localizados${fora.length ? ` · <b style="color:var(--warn)">${fora.length} não encontrado(s)</b>` : ""} ▾</span></summary>
+      <div class="tbl" style="overflow:auto;max-height:380px;margin-top:8px"><table style="font-size:12px"><thead><tr><th>Bem no contrato</th><th class="dd-num">Valor no contrato</th><th>No controle individual de bens</th><th class="dd-num">Diferença</th></tr></thead><tbody>${AC.map(x => `<tr><td style="min-width:160px">${esc(x.a.desc)}<div class="sub" style="margin:0;font-size:10.5px">${esc(x.a.tipo || "")} · qtd ${x.a.qtd || 1}${x.a.ano ? " · ano " + x.a.ano : ""}</div></td><td class="dd-num">${x.a.valor != null ? mi(x.a.valor) : "—"}</td><td>${x.m ? `${esc(String(x.m.descricao || "").slice(0, 60))}<div class="sub" style="margin:0;font-size:10.5px">${esc(String(x.m.codigo || ""))} · original ${mi(x.cib)}</div>` : `<span style="color:var(--warn)">não encontrado</span>`}</td><td class="dd-num">${x.dif == null ? "—" : mi(x.dif)}</td></tr>`).join("")}</tbody></table></div></details>`; }
+  if (typeof EXT_VIEWS === "object" && EXT_VIEWS.ativos){ const _a = EXT_VIEWS.ativos; EXT_VIEWS.ativos = function(){ const r = _a.apply(this, arguments);
+      try{ const host = $("#ativos"), s = D.alvoSel(); if (host && s && !host.querySelector("#sp-atv")){ const h = cardAtivos(supById(s.id) || s); if (h){ const w = document.createElement("div"); w.innerHTML = h; const ref = host.querySelector("#at-painel"); ref ? ref.after(w.firstElementChild) : host.appendChild(w.firstElementChild); } } }catch(e){ console.warn("ativos do SPA", e); } return r; }; }
+
+  window.KT_SPA = {CAMPOS, ler, aplicar, dados, padroes, confronto, ativosCmp, html, bind, pdf, abas, linhasResumo, cardAtivos};
+})();

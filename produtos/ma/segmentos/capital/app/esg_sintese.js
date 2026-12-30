@@ -44,7 +44,7 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.esg && window.KT_ESGM && windo
     const pts = X.T.map(m => ({...m, materiais:m.material ? 1 : 0}));
     const el = document.createElement("div"); el.className = "card"; el.id = "esgs-mat"; el.setAttribute("data-sem-termos", ""); el.style.cssText = "display:flex;flex-direction:column;gap:10px";
     el.innerHTML = `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end">
-        <div style="min-width:0"><div class="eyebrow">Materialidade · ${S.esgSel === s.id ? "target em análise no dossiê" : "target de maior risco"}</div>
+        <div style="min-width:0"><div class="eyebrow">Materialidade · ${S.esgSel === s.id ? "empresa em consulta" : "target de maior risco"}</div>
           <h3 style="margin:2px 0 0">${esc(rot(s))} <span class="mono" style="color:${NCOR[X.nivel]}">risco ${X.idx}</span> <span class="sub" style="font-size:12px">(${X.nivel})</span></h3></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><select id="esgs-sel" aria-label="Target da materialidade" style="max-width:220px">${L.map(t => `<option value="${t.id}"${t.id === s.id ? " selected" : ""}>${esc(rot(t))}</option>`).join("")}</select>
           <button type="button" class="btn sm" id="esgs-dos">Abrir dossiê</button></div></div>
@@ -64,7 +64,10 @@ if (typeof EXT_VIEWS !== "undefined" && EXT_VIEWS.esg && window.KT_ESGM && windo
     return el; }
 
   /* foco: o target em consulta (o último aberto no dossiê; sem dossiê aberto, o de maior risco) */
-  function foco(){ const L = alvos(); const s = L.find(x => x.id === S.esgSel); if (s) return s;
+  function foco(){ const L = alvos();
+    /* a empresa em consulta nas outras telas (pasta de análise ou dossiê) passa a ser a do ESG; a escolha feita aqui vale até a empresa em consulta mudar */
+    try{ const emC = S.openSup || window.KT_DD?.alvoSel()?.id || S.ddSel || S.sel; if (emC && emC !== S._esgRef && L.some(x => x.id === emC)){ S._esgRef = emC; S.esgSel = emC; } }catch(e){}
+    const s = L.find(x => x.id === S.esgSel); if (s) return s;
     let m = null, mi = -1; L.forEach(t => { try{ const i = KT_ESGM.analise(t).idx; if (i > mi){ mi = i; m = t; } }catch(e){} }); return m || L[0] || null; }
 
   /* cada tabela mostra só o target em consulta (ou os investidores ligados a ele); "Ver os demais" expande.
