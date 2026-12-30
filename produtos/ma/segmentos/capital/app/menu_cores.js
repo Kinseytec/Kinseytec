@@ -3,7 +3,7 @@
    fundo levemente tingido, ícone mais grosso e a barra de destaque na mesma cor. */
 (() => {
   /* cores vivas: azuis fortes, verdes, amarelos, laranja, rosa e roxo */
-  const FIXA = {prospeccao:"#1E90FF", cadeia:"#00C2FF", orbita:"#8B5CFF", financas:"#FF3DAE", valuation:"#00E676", reforma:"#FFD600", auditoria:"#FF8C00", juridico:"#FFEA00", pos:"#76FF03", ativos:"#00E5A0", impairment:"#00B8D4", esg:"#2EE59D", apresentacao:"#2979FF", evidencias:"#B388FF", relatorio:"#FFC400"};
+  const FIXA = {prospeccao:"#1E90FF", cadeia:"#00C2FF", orbita:"#8B5CFF", financas:"#FF3DAE", valuation:"#00E676", reforma:"#FFD600", auditoria:"#FF8C00", juridico:"#FFEA00", pos:"#76FF03", spa:"#FFB74D", ativos:"#00E5A0", impairment:"#00B8D4", esg:"#2EE59D", apresentacao:"#2979FF", evidencias:"#B388FF", relatorio:"#FFC400"};
   const COR = ["#40C4FF", "#FFD740", "#69F0AE", "#FF6E40"];
   const css = document.createElement("style");
   css.textContent = `nav.tabs button[data-go]{color:var(--mc,var(--muted));opacity:.86;transition:opacity .15s,background .15s;border-radius:10px}
@@ -21,7 +21,7 @@ nav.tabs button[data-go][aria-current="page"]::before{background:var(--mc);box-s
     const v = g("valuation"), r = g("reforma"); if (v && r && v.nextElementSibling !== r) v.after(r);
     const a = g("apresentacao"); if (a && nav.lastElementChild !== a) nav.appendChild(a); };
   /* nomes curtos no menu inferior (celular); o nome completo fica no title e volta no computador */
-  const CURTO = {prospeccao:"Prospec.", cadeia:"Base", orbita:"Órbita", financas:"An. financ.", valuation:"Valuation", reforma:"Ref. trib.", auditoria:"Due dilig.", juridico:"Jurídico", pos:"PPA", ativos:"Ativos", impairment:"Impair.", esg:"ESG", apresentacao:"Relat.", evidencias:"Evid.", relatorio:"Relat."};
+  const CURTO = {prospeccao:"Prospec.", cadeia:"Base", orbita:"Órbita", financas:"An. financ.", valuation:"Valuation", reforma:"Ref. trib.", auditoria:"Due dilig.", juridico:"Jurídico", pos:"PPA", spa:"SPA", ativos:"Ativos", impairment:"Impair.", esg:"ESG", apresentacao:"Relat.", evidencias:"Evid.", relatorio:"Relat."};
   const mq = window.matchMedia ? matchMedia("(max-width:899px)") : {matches:true};
   const encurta = () => { const nav = document.querySelector("nav.tabs"); if (!nav) return;
     nav.querySelectorAll("button[data-go]").forEach(b => { const t = [...b.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return;

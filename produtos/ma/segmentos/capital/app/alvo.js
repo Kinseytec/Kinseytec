@@ -15,7 +15,7 @@ if (window.KT_DD) (() => {
   const _open = openSupplier; openSupplier = function(id){ usar(id, false); return _open.apply(this, arguments); };
 
   /* faixa "Em consulta" no topo das áreas */
-  const VIEWS = {auditoria:"#auditoria", financas:"#financas", valuation:"#valuation", apresentacao:"#apresentacao", juridico:"#juridico", pos:"#pos", impairment:"#impairment", ativos:"#ativos"};
+  const VIEWS = {auditoria:"#auditoria", financas:"#financas", valuation:"#valuation", apresentacao:"#apresentacao", juridico:"#juridico", pos:"#pos", spa:"#spa", impairment:"#impairment", ativos:"#ativos"};
   function trocar(){
     const L = D.targets().slice().sort((a, b) => (D.temBal(b) - D.temBal(a)) || String(a.nome).localeCompare(b.nome));
     const close = sheet(`<div class="sheet-h"><div><div class="eyebrow">Target em consulta</div><h2>Trocar de empresa</h2></div><button type="button" class="x" data-x aria-label="Fechar">×</button></div>
@@ -43,7 +43,7 @@ if (window.KT_DD) (() => {
   /* ---------- fechar a tela: × no topo à direita (fica visível ao rolar) e "Fechar esta tela" no fim ----------
      Volta para a tela de onde veio; sem histórico, volta para a Órbita. */
   const pilha = []; { const _go = go; go = function(v){ if (S.view && S.view !== v){ const i = pilha.indexOf(v); if (i >= 0) pilha.splice(i); else pilha.push(S.view); } return _go.apply(this, arguments); }; }
-  const NOMES = {cadeia:"Base inicial", prospeccao:"Prospecção", auditoria:"Due Diligence", financas:"Análises financeiras", valuation:"Valuation", ativos:"Avaliação de ativos", juridico:"Jurídico", pos:"Pós-aquisição", impairment:"Impairment", apresentacao:"Apresentação", evidencias:"Evidências", relatorio:"Relatórios"};
+  const NOMES = {cadeia:"Base inicial", prospeccao:"Prospecção", auditoria:"Due Diligence", financas:"Análises financeiras", valuation:"Valuation", ativos:"Avaliação de ativos", juridico:"Jurídico", spa:"SPA, MOU e fechamento", pos:"Pós-aquisição", impairment:"Impairment", apresentacao:"Apresentação", evidencias:"Evidências", relatorio:"Relatórios"};
   function fecharTela(){ let v = pilha.pop(); while (v && (v === S.view || !$(`main .view[data-view="${v}"]`))) v = pilha.pop(); go(v || "orbita"); window.scrollTo?.(0, 0); }
   function botoesFechar(){
     const v = S.view; if (!v || v === "orbita") return; const sec = $(`main .view[data-view="${v}"]`); if (!sec || sec.hidden) return; const host = sec.querySelector(":scope > .pad, :scope > div") || sec;
@@ -89,7 +89,7 @@ body.kt-compacto .topbar,body.kt-compacto .pricebar{display:none !important}}`;
   if (typeof renderJuridico === "function"){ const _rj2 = renderJuridico; renderJuridico = function(){ const r = _rj2.apply(this, arguments); try{ botoesFechar(); }catch(e){} return r; }; }
   /* ordem do menu: Prospecção, Base inicial, Órbita, Análises financeiras, Valuation, Due Diligence, Jurídico, PPA
      (Pós-aquisição), Avaliação de ativos, Impairment e Relatórios (a Apresentação, que consolida todos os relatórios) */
-  const ORDEM = ["prospeccao", "cadeia", "orbita", "financas", "valuation", "auditoria", "juridico", "pos", "ativos", "impairment", "esg", "apresentacao"];
+  const ORDEM = ["prospeccao", "cadeia", "orbita", "financas", "valuation", "auditoria", "juridico", "spa", "pos", "ativos", "impairment", "esg", "apresentacao"];
   function ordenaMenu(){ const nav = $("nav.tabs"); if (!nav) return; let mudou = false;
     ORDEM.forEach(v => { const b = nav.querySelector(`[data-go="${v}"]`); if (b){ nav.appendChild(b); mudou = true; } });
     [...nav.children].forEach(b => { if (!ORDEM.includes(b.dataset?.go)) nav.appendChild(b); }); /* ocultos ficam no fim */
