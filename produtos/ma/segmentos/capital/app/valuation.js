@@ -50,7 +50,7 @@ if (typeof VAL_BASE !== "undefined" && window.KT_DD) (() => {
     $("#fpf").onsubmit = e => { e.preventDefault(); const v = id => $("#" + id).value.trim();
       const linhas = v("pf-lin").split("\n").map(l => l.split("|").map(x => x.trim())).filter(l => l[0]).map(([nome, pct, desc]) => ({nome, pct:pct || "", desc:desc || ""}));
       if (!v("pf-seg") || !linhas.length){ $("#pf-err").textContent = "Informe o segmento e pelo menos uma linha de negócio."; $("#pf-err").hidden = false; return; }
-      up(s, {segmento:v("pf-seg"), municipio:v("pf-mun"), uf:v("pf-uf"), perfil:{segmento:v("pf-seg"), segSim:v("pf-sim").split(",").map(x => x.trim()).filter(Boolean), dataBase:v("pf-db"), regime:v("pf-reg"), atuacao:v("pf-at"), linhas, funcionarios:v("pf-fun"), fundacao:v("pf-fd"), clientes:v("pf-cli"), sazonalidade:v("pf-saz"), descricao:v("pf-desc")}}).then(() => { close(); toast("Cadastro para valuation salvo"); }); };
+      up(s, {segmento:v("pf-seg"), municipio:v("pf-mun"), uf:v("pf-uf"), perfil:{segmento:v("pf-seg"), segSim:v("pf-sim").split(",").map(x => x.trim()).filter(Boolean), dataBase:v("pf-db"), dataBaseManual:!!v("pf-db") && v("pf-db") !== (s.perfil?.dataBaseAuto || ""), regime:v("pf-reg"), atuacao:v("pf-at"), linhas, funcionarios:v("pf-fun"), fundacao:v("pf-fd"), clientes:v("pf-cli"), sazonalidade:v("pf-saz"), descricao:v("pf-desc")}}).then(() => { close(); toast("Cadastro para valuation salvo"); }); };
   }
   /* aba M&A do dossiê: cartão do cadastro para valuation */
   const _tabMa = EXT_TABS.ma;

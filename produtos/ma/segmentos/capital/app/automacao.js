@@ -134,7 +134,9 @@ if (window.KT_DD) (() => {
       const au = typeof finAuto === "function" ? finAuto(s) : null, f0 = s.fin || {};
       if (au && !f0.manual){ const alvo = {...au.v, fonte:"balancete " + au.per, per:au.per}; if (f0.fonte !== alvo.fonte || ["receita","ebitda","divLiq","ano","cresc"].some(k => Math.abs((+f0[k] || 0) - (+alvo[k] || 0)) > .005)) Object.assign(fin, alvo); }
       const pfx = s.perfil || {};
-      if (vazio(pfx.dataBase)) pf.dataBase = String(b.dataBase || per + "-28").slice(0, 10);
+      /* data-base dos trabalhos: a digitada vale; sem digitação, é sempre a do último balancete em condição de análise e acompanha cada nova importação */
+      { const dbDe = q => String(s.dd.bal[q].dataBase || q + "-28").slice(0, 10), nova = dbDe(per), eraAuto = !pfx.dataBaseManual && (pfx.dataBaseAuto ? pfx.dataBaseAuto === pfx.dataBase : P.some(q => dbDe(q) === pfx.dataBase || q === String(pfx.dataBase || "").slice(0, 7)));
+        if (vazio(pfx.dataBase) || (eraAuto && pfx.dataBase !== nova)){ pf.dataBase = nova; pf.dataBaseAuto = nova; } else if (eraAuto && pfx.dataBaseAuto !== pfx.dataBase) pf.dataBaseAuto = pfx.dataBase; }
       if (vazio(pfx.regime)){ const lair = K.lair, ir = K.ir; if (s.receita?.simples) pf.regime = "Simples Nacional"; else if (lair > 0 && ir / lair > .2 && ir / lair < .45) pf.regime = "Lucro real"; } } }catch(e){}
     /* CNPJ consultado */
     const rf = s.receita && !s.receita.erro ? s.receita : null;
