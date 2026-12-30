@@ -85,11 +85,55 @@ if (window.KT_DD) (() => {
   }
   /* o documento mais forte prevalece: fechamento > SPA > MOU; o que o consultor digitou nunca é trocado */
   const FORCA = {mou:1, spa:2, fech:3};
-  async function aplicar(s, o, tipo, nome){
+  /* ---------------- contratos que já estão na base (dossiê e Jurídico): leitura automática ---------------- */
+  const RE_FECH = /(contrato|termo|ata|instrumento|memorando)[^,;]{0,40}fechamento|closing/i, RE_MOU = /\bmou\b|memorando de entendimento|\bloi\b|carta de inten|term.?sheet|oferta (n[aã]o.)?vinculante|\bnbo\b/i,
+    RE_SPA = /\bspa\b|compra e venda|share purchase|cess[aã]o (onerosa )?de (quotas|a[cç][oõ]es)|aquisi[cç][aã]o de (quotas|a[cç][oõ]es|participa)/i, RE_NAO = /balan|balancete|\bdre\b|raz[aã]o|laudo|mandato|contrato social|nota fiscal/i;
+  const tipoDe = t => RE_NAO.test(t) ? null : RE_FECH.test(t) ? "fech" : RE_MOU.test(t) ? "mou" : RE_SPA.test(t) ? "spa" : null;
+  const LEG = /\.(pdf|docx|txt)$/i;
+  function naBase(s){
+    s = supById(s.id) || s; const X = dados(s), L = [], F = (S._spaFalha ||= {});
+    (S.contracts || []).filter(c => c.supplierId === s.id && !/mandato/i.test(c.tipo || "") && ((c.paragrafos || []).length || c.texto)).forEach(c => { const tp = tipoDe(`${c.tipo || ""} ${c.numero || ""} ${c.arquivo || ""}`) || (c.opdoc ? (/mou|loi|memorando/i.test(c.tipo || "") ? "mou" : "spa") : null);
+      L.push({k:"ct:" + c.id, nome:c.arquivo || `${c.tipo || "Contrato"} ${c.numero || ""}`.trim(), tipo:tp, fonte:"Jurídico", c}); });
+    (S.evidences || []).filter(e => e.supplierId === s.id && (e.url || e.assetId) && LEG.test(e.nome || "") && !RE_NAO.test(`${e.tipo || ""} ${e.nome || ""}`)).forEach(e => L.push({k:"ev:" + e.id, nome:e.nome, tipo:tipoDe(`${e.tipo || ""} ${e.nome || ""}`), fonte:"dossiê", e}));
+    L.forEach(x => { x.lido = X.docs.some(d => d.ref === x.k || (d.nome && d.nome === x.nome)); x.falha = F[x.k] || ""; });
+    return L;
+  }
+  async function lerDaBase(s, x, tipo){
+    const F = (S._spaFalha ||= {});
+    try{ let t = "";
+      if (x.c) t = (x.c.paragrafos || []).join("\n") || String(x.c.texto || "");
+      else { const blob = await ktBaixar(x.e); t = await textoDe(new File([blob], x.e.nome || "contrato.pdf", {type:blob.type || x.e.mime || ""})); }
+      if (!t || t.trim().length < 80){ F[x.k] = "sem texto legível (imagem digitalizada ou arquivo protegido)"; return null; }
+      const o = ler(t); if (!Object.keys(o.c).length && !o.ativos.length){ F[x.k] = "lido, mas nenhum item de contrato foi reconhecido"; return null; }
+      return await aplicar(s, o, tipo || x.tipo || "spa", x.nome, x.k);
+    }catch(e){ F[x.k] = String(e?.message || e).slice(0, 160); return null; }
+  }
+  async function autoLer(s){
+    if (!s || !D.ed()) return 0; const R = (S._spaRodando ||= {}); if (R[s.id]) return 0; R[s.id] = true; let n = 0;
+    try{ const ord = {mou:0, spa:1, fech:2}, L = naBase(s).filter(x => x.tipo && !x.lido && !x.falha).sort((a, b) => ord[a.tipo] - ord[b.tipo]);
+      for (const x of L){ const r = await lerDaBase(supById(s.id) || s, x); if (r) n++; }
+      if (L.length){ if (n) toast(`${n} contrato(s) da base lido(s) automaticamente. Confira os campos e os trechos.`); if (S.view === "spa") renderView(); }
+    } finally { R[s.id] = false; } return n;
+  }
+  function naBaseHtml(s){
+    let L = []; try{ L = naBase(s); }catch(e){ return ""; } const ed = D.ed(), C = L.filter(x => x.tipo || x.lido), O = L.filter(x => !x.tipo && !x.lido), rot = t => (TIPOS.find(q => q[0] === t) || [, "Contrato"])[1];
+    const lendo = S._spaRodando?.[s.id];
+    return `<div id="sp-nb" style="display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line-2);padding-top:8px"><b style="font-size:13px">Contratos que já estão na base</b>
+      ${C.length ? C.map(x => `<div style="font-size:12.5px;border-left:3px solid ${x.lido ? "var(--ok)" : x.falha ? "var(--bad)" : "#E8B923"};padding-left:8px"><b style="word-break:break-word">${esc(x.nome)}</b> <span class="sub" style="font-size:11px">${esc(rot(x.tipo))} · ${x.fonte}</span><div class="sub" style="margin:0;font-size:11.5px">${x.lido ? `<span style="color:var(--ok)">lido e levado ao resumo</span>` : x.falha ? `<span style="color:var(--bad)">não foi lido: ${esc(x.falha)}</span>${ed ? ` <button type="button" class="btn sm ghost" style="font-size:10.5px;padding:2px 7px" data-spnb="${esc(x.k)}">Tentar de novo</button>` : ""}` : lendo ? "lendo agora…" : "na fila de leitura"}</div></div>`).join("")
+        : `<p class="sub" style="margin:0;font-size:12px">Nenhum documento da base foi reconhecido pelo nome como SPA, MOU ou contrato de fechamento.</p>`}
+      ${O.length && ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="fld" style="flex:1;min-width:200px"><label for="sp-nbs">O contrato está na base com outro nome? Escolha o documento (${O.length})</label><select id="sp-nbs"><option value="">Escolher…</option>${O.map(x => `<option value="${esc(x.k)}">${esc(String(x.nome).slice(0, 80))} · ${x.fonte}</option>`).join("")}</select></div><button type="button" class="btn sm" id="sp-nbl">Ler como o tipo escolhido abaixo</button></div>` : ""}</div>`;
+  }
+  function bindNaBase(host, s){
+    const roda = async (k, tipo) => { const x = naBase(s).find(q => q.k === k); if (!x) return; delete (S._spaFalha ||= {})[k]; toast("Lendo o documento da base…"); const r = await lerDaBase(supById(s.id) || s, x, tipo); toast(r ? `${r.length} item(ns) lidos. Confira os campos e os trechos.` : `Não foi lido: ${S._spaFalha[k] || "erro"}`); renderView(); };
+    host.querySelectorAll("[data-spnb]").forEach(b => b.onclick = () => roda(b.dataset.spnb));
+    const bl = host.querySelector("#sp-nbl"); if (bl) bl.onclick = () => { const k = host.querySelector("#sp-nbs").value; if (!k){ toast("Escolha o documento"); return; } roda(k, host.querySelector("#sp-tipo")?.value || "spa"); };
+  }
+
+  async function aplicar(s, o, tipo, nome, ref){
     s = supById(s.id) || s; const X = dados(s), c = {...X.c}, tx = {...X.tx}, or = {...X.or}, rot = (TIPOS.find(t => t[0] === tipo) || [, "Documento"])[1], novos = [];
     Object.entries(o.c).forEach(([k, v]) => { const atual = or[k]; if (atual?.manual) return; if (c[k] != null && c[k] !== "" && (FORCA[atual?.tipo] || 0) > FORCA[tipo]) return; c[k] = v; if (o.tx[k]) tx[k] = o.tx[k]; or[k] = {tipo, doc:nome}; novos.push(k); });
     const ativos = o.ativos.length ? [...X.ativos.filter(a => a.manual), ...o.ativos.map(a => ({...a, doc:nome}))] : X.ativos;
-    await D.up(s, {spa:{c, tx, or, ativos, docs:[...X.docs, {nome, tipo, rot, em:nowISO(), por:Store.me?.email || "", lidos:novos.length, ativos:o.ativos.length}]}});
+    await D.up(s, {spa:{c, tx, or, ativos, docs:[...X.docs, {nome, tipo, rot, em:nowISO(), por:Store.me?.email || "", lidos:novos.length, ativos:o.ativos.length, ...(ref ? {ref} : {})}]}});
     return novos;
   }
 
@@ -174,10 +218,11 @@ if (window.KT_DD) (() => {
       return `<div class="fld${tp === "t" ? " full" : ""}"><label for="sp-${q}">${l}${tp === "m" ? " · em reais" : ""}</label>${inp}${conv}${org || X.tx[q] ? `<details style="font-size:11px;margin-top:2px"><summary style="cursor:pointer;color:var(--glow)">${org || "origem"}${tp === "m" && v != null && v !== "" ? ` · ${mi(+v)}` : ""}</summary><div class="sub" style="margin:2px 0 0;font-size:11px">${esc(X.tx[q] || "sem trecho guardado")}</div></details>` : ""}</div>`; };
     const C = tem ? confronto(s) : null, cor = {ok:"var(--ok)", warn:"var(--bad)", info:"var(--muted,#9fb3d1)"}, AC = X.ativos.length ? ativosCmp(s) : [];
     const BRp = p => String(p || "").split("-").reverse().join("/");
-    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><div><div class="eyebrow">${esc(s.mandato?.codinome || "")}</div><h3 style="margin:0">${esc(s.nome)} · SPA, MOU e fechamento</h3><p class="sub" style="margin:2px 0 0;font-size:12.5px">Importe o MOU, o SPA e o contrato de fechamento (Word ou PDF). O sistema resume as condições, confronta com o balancete da data-base e leva os números ao PPA. Quando o mesmo item aparece em mais de um documento, vale o de fechamento, depois o SPA, depois o MOU. O que você digitar não é trocado.</p></div></div>
+    return `<div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="head" style="margin:0"><div><div class="eyebrow">${esc(s.mandato?.codinome || "")}</div><h3 style="margin:0">${esc(s.nome)} · SPA, MOU e fechamento</h3><p class="sub" style="margin:2px 0 0;font-size:12.5px">O MOU, o SPA e o contrato de fechamento que já estão na base (dossiê ou Jurídico) são lidos sozinhos; outros podem ser importados aqui (Word ou PDF). O sistema resume as condições, confronta com o balancete da data-base e leva os números ao PPA. Quando o mesmo item aparece em mais de um documento, vale o de fechamento, depois o SPA, depois o MOU. O que você digitar não é trocado.</p></div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button type="button" class="btn sm${exp ? " ghost" : " primary"}" data-spx="0">Resumo</button><button type="button" class="btn sm${exp ? " primary" : " ghost"}" data-spx="1">Expandir tudo</button><span class="sub" style="font-size:11.5px">${exp ? "Todos os campos, pontos da diligência e bens abertos." : "Só os números principais; cada bloco abre no próprio título."}</span></div>
         ${ed ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="fld" style="min-width:210px"><label for="sp-tipo">Tipo do documento</label><select id="sp-tipo">${TIPOS.map(([a, b]) => `<option value="${a}"${a === "spa" ? " selected" : ""}>${b}</option>`).join("")}</select></div><label class="btn sm primary">Importar documento<input type="file" id="sp-arq" accept=".pdf,.docx,.doc,.txt" hidden></label></div>` : ""}
-        ${X.docs.length ? `<div class="tbl"><table style="font-size:12px"><thead><tr><th>Documento lido</th><th>Tipo</th><th class="dd-num">Itens lidos</th><th>Quando</th></tr></thead><tbody>${X.docs.map(d => `<tr><td style="word-break:break-word">${esc(d.nome)}</td><td>${esc(d.rot || "")}</td><td class="dd-num">${d.lidos || 0}${d.ativos ? ` + ${d.ativos} ativo(s)` : ""}</td><td>${dBR(d.em)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub" style="margin:0;font-size:12.5px">Nenhum documento importado ainda. Também dá para preencher o resumo à mão, abaixo.</p>`}
+        ${X.docs.length ? `<div class="tbl"><table style="font-size:12px"><thead><tr><th>Documento lido</th><th>Tipo</th><th class="dd-num">Itens lidos</th><th>Quando</th></tr></thead><tbody>${X.docs.map(d => `<tr><td style="word-break:break-word">${esc(d.nome)}</td><td>${esc(d.rot || "")}</td><td class="dd-num">${d.lidos || 0}${d.ativos ? ` + ${d.ativos} ativo(s)` : ""}</td><td>${dBR(d.em)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="sub" style="margin:0;font-size:12.5px">Nenhum contrato lido ainda. Os contratos que já estão na base são lidos sozinhos; também dá para importar aqui ou preencher o resumo à mão.</p>`}
+        ${naBaseHtml(s)}
         ${tem ? `<div class="dd-kpis">${k("Valor negociado", valTxt("negociado", c.negociado), c.pct ? `${fmt(+c.pct, 1)}% do capital` : "", OURO)}${k("Valor pago", valTxt("pago", c.pago), c.dataFech ? `fechamento em ${dBR(c.dataFech)}` : "no fechamento", VERDE)}${k("A pagar", aPagar ? mi(aPagar) : "—", `parcelas ${valTxt("parcelas", c.parcelas)} · earn-out ${valTxt("earnout", c.earnout)}`, aPagar ? VERM : BRANCO)}${kv("Earn-out", "earnout", esc(String(c.eoCond || "").slice(0, 60)), OURO)}${k("Escrow", valTxt("escrow", c.escrow), n("contingencias") && n("escrow") < n("contingencias") ? "abaixo das contingências" : "retido em garantia", n("contingencias") && n("escrow") < n("contingencias") ? VERM : BRANCO)}${kv("Contingências do contrato", "contingencias", esc(String(c.contTxt || "").slice(0, 60)), VERM)}${kv("Multas", "multas", esc(String(c.multasTxt || "").slice(0, 60)), VERM)}${kv("Contas a pagar da negociação", "contasPagar", "", VERM)}${kv("Compra de ativos", "ativosCompra", X.ativos.length ? `${X.ativos.length} bem(ns) listados` : "", BRANCO)}${kv("Imóveis", "imoveis", "", BRANCO)}${kv("Fees de consultores", "fees", esc(String(c.feesTxt || "").slice(0, 60)), BRANCO)}${c.ncAnos ? k("Non-compete", `${fmt(+c.ncAnos, 0)} ano(s)`, esc(String(c.ncTxt || "").slice(0, 60)), BRANCO) : ""}</div>
         <p class="sub" style="margin:0;font-size:11px">Cores: <b style="color:${OURO}">amarelo-ouro</b> preço e valores a apurar · <b style="color:${VERDE}">verde</b> pago ou conferido · <b style="color:${VERM}">vermelho</b> obrigação, risco ou diferença relevante · <b style="color:${BRANCO}">branco</b> informativo.</p>` : ""}</div>
       ${C && C.L.length ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><h3 style="margin:0">Confronto do contrato com o balancete e o valuation</h3><p class="sub" style="margin:0;font-size:12px">${C.semBal ? "Sem balancete importado: só a conferência interna do contrato." : `Balancete usado: <b>${BRp(C.per)}</b>${C.exata ? ", a data-base do contrato" : ""}.`}</p>
@@ -193,7 +238,7 @@ if (window.KT_DD) (() => {
         ${ed ? `<form id="sp-af" style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end" novalidate><div class="fld" style="flex:2;min-width:180px"><label for="sp-ad">Descrição do bem</label><input id="sp-ad" placeholder="ex.: Caminhão Volvo FH 540, placa ABC1D23"></div><div class="fld" style="min-width:130px"><label for="sp-at">Tipo</label><select id="sp-at"><option>Veículos</option><option>Máquinas e equipamentos</option><option>Imóveis</option><option>Móveis e utensílios</option><option>Outros</option></select></div><div class="fld" style="width:70px"><label for="sp-aq">Qtd.</label><input id="sp-aq" inputmode="numeric" value="1"></div><div class="fld" style="width:80px"><label for="sp-aa">Ano</label><input id="sp-aa" inputmode="numeric"></div><div class="fld" style="min-width:130px"><label for="sp-av">Valor (R$)</label><input id="sp-av" inputmode="decimal"></div><button class="btn sm">Incluir bem</button></form>` : ""}</div></details></div>`;
   }
   function bind(host, s){
-    s = supById(s.id) || s; const X = dados(s); bindAdendos(host, s);
+    s = supById(s.id) || s; const X = dados(s); bindAdendos(host, s); bindNaBase(host, s);
     host.querySelectorAll("[data-spx]").forEach(b => b.onclick = () => { S.spaExp = b.dataset.spx === "1"; renderView(); });
     const arq = host.querySelector("#sp-arq"); if (arq) arq.onchange = async () => { const f = arq.files[0]; if (!f) return; const tipo = host.querySelector("#sp-tipo").value; toast("Lendo o documento…");
       try{ const t = await textoDe(f); if (!t || t.trim().length < 80){ toast("Não consegui ler o texto deste arquivo (imagem sem texto ou arquivo protegido). Preencha o resumo à mão."); return; }
@@ -242,7 +287,8 @@ if (window.KT_DD) (() => {
     const corpo = !s ? `<div class="empty">Escolha a empresa.</div>` : html(s) + `<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm primary" id="sp-ppa">Abrir o PPA com estes números</button></div>`;
     host.innerHTML = h + `<div class="dd-split" style="margin-top:14px">${sd.html}<div style="display:flex;flex-direction:column;gap:14px;min-width:0">${corpo}</div></div>`;
     sd.bind(host); D.bindComum(host, s); if (s) bind(host, s);
+    if (s) setTimeout(() => autoLer(s).catch(e => console.warn("SPA da base", e)), 50);
     const bp = host.querySelector("#sp-ppa"); if (bp) bp.onclick = () => { S.posTab = "ppa"; go("pos"); };
   };
-  window.KT_SPA = {adendos, adendosHtml, CAMPOS, ler, aplicar, dados, padroes, confronto, ativosCmp, html, bind, pdf, abas, linhasResumo, cardAtivos};
+  window.KT_SPA = {naBase, autoLer, adendos, adendosHtml, CAMPOS, ler, aplicar, dados, padroes, confronto, ativosCmp, html, bind, pdf, abas, linhasResumo, cardAtivos};
 })();
