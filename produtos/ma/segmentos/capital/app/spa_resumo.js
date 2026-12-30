@@ -167,8 +167,11 @@ if (window.KT_DD) (() => {
   /* ---------------- preço e contingências do PPA a partir do resumo e dos adendos ---------------- */
   function padroes(s){ const c = dados(s).c, n = k => +c[k] > 0 ? +c[k] : 0; let ct = 0; try{ const A = adendos(s); ct = A.total > 0 ? A.total : A.contrato; }catch(e){}
     const base = ct > 0 ? {contingencias:ct / 1e6} : {}; if (!n("negociado") && !n("pago")) return base;
-    const eo = n("earnout"), dif = n("parcelas"), av = n("pago") || Math.max(0, n("negociado") - dif - eo), per = /mens/.test(c.periodo || "") ? 1 / 12 : /semes/.test(c.periodo || "") ? .5 : /trim/.test(c.periodo || "") ? .25 : 1;
-    return {...base, preco:av / 1e6, _fp:"resumo do SPA, MOU e fechamento", ...(dif > 0 ? {diferido:dif / 1e6, prazoDif:+(per * ((+c.nParcelas || 1) + 1) / 2).toFixed(2)} : {}), ...(eo > 0 ? {earnout:eo / 1e6} : {}), ...(+c.pct > 0 ? {pct:+c.pct} : {}), ...(c.dataFech ? {data:c.dataFech} : {})}; }
+    /* escrow: soma ao valor da operação quando falta para fechar o valor negociado (ou quando não há valor negociado); se o pago já o contém, fica só informado */
+    const eo = n("earnout"), dif = n("parcelas"), esc0 = n("escrow"), soma = esc0 > 0 && n("pago") > 0 && (!n("negociado") || n("negociado") - n("pago") - dif - eo >= esc0 * .99), av = n("pago") || Math.max(0, n("negociado") - dif - eo), per = /mens/.test(c.periodo || "") ? 1 / 12 : /semes/.test(c.periodo || "") ? .5 : /trim/.test(c.periodo || "") ? .25 : 1;
+    return {...base, preco:av / 1e6, _fp:"resumo do SPA, MOU e fechamento", ...(dif > 0 ? {diferido:dif / 1e6, prazoDif:+(per * ((+c.nParcelas || 1) + 1) / 2).toFixed(2)} : {}), ...(eo > 0 ? {earnout:eo / 1e6} : {}), ...(+c.pct > 0 ? {pct:+c.pct} : {}), ...(c.dataFech ? {data:c.dataFech} : {}), ...(esc0 > 0 ? (soma ? {escrow:esc0 / 1e6} : {_escrowInc:esc0 / 1e6}) : {}), ...(c.dataAss || c.dataFech ? {_dataSpa:c.dataAss || c.dataFech} : {})}; }
+  /* cláusulas do earn-out do resumo, para a simulação de Monte Carlo */
+  function eoCfg(s){ const c = dados(s).c, tot = +c.earnout > 0 ? +c.earnout / 1e6 : 0, t = String(c.eoCond || ""), m = t.match(/(\d{1,2})\s*(?:exerc|anos?|per[ií]odos)/i); return tot ? {total:tot, anos:m ? +m[1] : 3, metrica:/receita|faturamento/i.test(t) ? "receita" : "EBITDA"} : null; }
 
   /* ---------------- confronto com o balancete e o valuation ---------------- */
   function confronto(s){
@@ -290,5 +293,5 @@ if (window.KT_DD) (() => {
     if (s) setTimeout(() => autoLer(s).catch(e => console.warn("SPA da base", e)), 50);
     const bp = host.querySelector("#sp-ppa"); if (bp) bp.onclick = () => { S.posTab = "ppa"; go("pos"); };
   };
-  window.KT_SPA = {naBase, autoLer, adendos, adendosHtml, CAMPOS, ler, aplicar, dados, padroes, confronto, ativosCmp, html, bind, pdf, abas, linhasResumo, cardAtivos};
+  window.KT_SPA = {eoCfg, naBase, autoLer, adendos, adendosHtml, CAMPOS, ler, aplicar, dados, padroes, confronto, ativosCmp, html, bind, pdf, abas, linhasResumo, cardAtivos};
 })();

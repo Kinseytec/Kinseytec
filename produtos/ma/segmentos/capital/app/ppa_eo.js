@@ -58,10 +58,11 @@ if (window.KT_DD && window.KT_VAL && window.KT_POS) (() => {
     const g = h.slice(1).map((x, i) => Math.log(x / h[i])), m = g.reduce((a, x) => a + x, 0) / g.length; return Math.sqrt(g.reduce((a, x) => a + (x - m) ** 2, 0) / (g.length - 1)); }
   /* configuração: earn-out salvo no PPA > SPA importado > termos da operação do Jurídico */
   function cfg(s){
-    const E = s.pos?.eo || {}, T = s.opdoc?.termos || {}, met = /receita|faturamento/i.test(E.metrica || T.eoMet || "") ? "receita" : "EBITDA";
+    let Sp = null; try{ Sp = window.KT_SPA?.eoCfg ? KT_SPA.eoCfg(s) : null; }catch(e){}
+    const E = s.pos?.eo || {}, T0 = s.opdoc?.termos || {}, T = T0.eo || !Sp ? T0 : {...T0, eo:Sp.total, eoAnos:Sp.anos, eoMet:Sp.metrica}, met = /receita|faturamento/i.test(E.metrica || T.eoMet || "") ? "receita" : "EBITDA";
     const tot = E.total ?? T.eo ?? 0, nA = E.anos ?? T.eoAnos ?? (tot ? 3 : 0);
     return {ativo:tot > 0 && nA > 0, metrica:met, total:tot, anos:nA, metas:E.metas || [], valores:E.valores || [], min:E.min ?? T.eoMin ?? 50, max:E.max ?? T.eoMax ?? 130, modo:E.modo || "proporcional",
-      vol:E.vol ?? null, taxa:E.taxa ?? null, lag:E.lag ?? .25, N:E.N ?? 10000, inicio:E.inicio ?? 1, fonte:E.fonte || (T.eo ? "termos da operação (Jurídico)" : "")};
+      vol:E.vol ?? null, taxa:E.taxa ?? null, lag:E.lag ?? .25, N:E.N ?? 10000, inicio:E.inicio ?? 1, fonte:E.fonte || (T0.eo ? "termos da operação (Jurídico)" : T.eo ? "cláusulas do resumo do SPA" : "")};
   }
   function simular(s, o = {}){
     const C = cfg(s), F = fluxo(s); if (!C.ativo || !F) return null;

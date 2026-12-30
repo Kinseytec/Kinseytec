@@ -1,5 +1,12 @@
 # Registro de versões
 
+## v3.73 — 2026-12-30 · Ágio do PPA a partir do valor total da operação
+- PPA: a alocação parte do valor total da operação, aberto linha a linha: à vista, a prazo (a valor presente, com o nominal), escrow e earn-out por desempenho. Depois vêm a participação de não controladores, o patrimônio líquido do balancete, os ajustes, as mais e menos-valias, os intangíveis, as contingências e o IR diferido, até o ágio.
+- Earn-out por Monte Carlo pelas cláusulas do contrato também quando ele vem do resumo do SPA (valor, número de exercícios e métrica); antes, só entrava a simulação quando o earn-out era cadastrado na aba própria.
+- Escrow como componente do valor da operação: soma quando falta para fechar o valor negociado; se o valor à vista já o contém, fica só informado, sem contar duas vezes. Campo próprio nas premissas.
+- Patrimônio líquido do ágio: o do balancete mais próximo da data do contrato, até 2 meses antes. Sem balancete nesse intervalo, o sistema usa o anterior mais próximo e avisa nas checagens.
+- Tela SPA lê sozinha os contratos que já estão na base (dossiê ou Jurídico), sem importar de novo; ver o item correspondente abaixo.
+
 ## v3.72 — 2026-12-30 · Dossiê sempre na última data-base do balancete
 - A análise automática dos documentos (dossiê, aba M&A), a pré-diligência, o painel e os procedimentos jurídicos passam a usar a última data-base em condição de análise: o balancete analítico mais recente da base. Período com data futura (data lida errada do arquivo) ou com receita zerada não vira mais a base. Ao importar um balancete de data mais recente, ele passa a ser a base sozinho.
 - Cadastro M&A do target (ano-base, receita, EBITDA, dívida líquida e crescimento): preenchido sozinho pelo último balancete em condição de análise, em R$ milhões, com receita e EBITDA anualizados quando o balancete tem menos de 12 meses. Atualiza ao importar um balancete mais recente. Se o consultor digitar outro número, vale o digitado, e há o botão para voltar aos números do balancete.
