@@ -68,7 +68,7 @@ if (window.KT_DD && window.KT_DOCS) (() => {
 
   /* ---------- pontos da diligência e PPA estimado ---------- */
   function pontos(s){
-    const per = D.periodos(s)[0]; if (!per) return [];
+    const per = D.perUltimo(s) || D.periodos(s)[0]; if (!per) return [];
     const b = s.dd.bal[per], K = D.calc(b), L = [];
     D.PROCS.forEach(p => { try{ const r = p.f(K, b, s); if (r?.st === "achado") L.push({area:D.areaNome(p.area), t:p.t, txt:r.txt}); }catch(e){} });
     D.ajustes(s, per).filter(a => Math.abs(a.v?.ebitda || 0) > 1).slice(0, 6).forEach(a => L.push({area:"Ajuste de EBITDA", t:a.titulo, txt:`${D.efeitoTxt(a)}${D.okFin(a) ? "" : " (aguardando OK do consultor)"}`}));

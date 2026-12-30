@@ -55,7 +55,7 @@ if (window.KT_DD && window.KT_REL) (() => {
     return P;
   }
   const completa = s => !!s.dd?.wb;
-  const ultPer = s => (D.periodos(s) || [])[0] || "";
+  const ultPer = s => D.perUltimo(s) || (D.periodos(s) || [])[0] || "";
   const anuais = s => (D.periodos(s) || []).filter(p => +s.dd.bal[p].meses === 12).map(p => p.slice(0, 4)).sort();
 
   /* ---------- importação dos balancetes do ano ---------- */

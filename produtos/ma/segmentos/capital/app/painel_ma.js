@@ -10,7 +10,7 @@ if (window.KT_DD) (() => {
   const D = KT_DD, {mi, pc, xx} = D;
   const FUN = typeof MA_FUNIL !== "undefined" ? MA_FUNIL : [], idx = k => FUN.findIndex(f => f[0] === k);
   const res = s => { try{ if (D.temBal(s) && window.KT_VAL){ const R = KT_VAL.resumo(s); if (R && R.X && !R.X.vazio && R.rec) return R; } }catch(e){ console.warn(e); } return null; };
-  const ultPer = s => D.periodos(s)[0] || "";
+  const ultPer = s => D.perUltimo(s) || D.periodos(s)[0] || "";
 
   /* ---------- 1. etapas do mandato ---------- */
   function etapas(s){

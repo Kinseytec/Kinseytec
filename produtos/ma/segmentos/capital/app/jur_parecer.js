@@ -61,7 +61,7 @@ if (window.KT_DD && window.KT_JDD) (() => {
     else add("Societário", "medio", "Contrato social", "Contrato social não importado: importar a última alteração consolidada.");
     (tenta(() => KT_PREDD.pontos(s)) || []).filter(p => /Jur|Trabalh|Tribut|Previd|Ambient|Societ|Regulat|Cadastral|Consultas/.test(p.area) && ["alto", "medio", "pend"].includes(p.sev))
       .forEach(p => add(`Pré-diligência · ${p.area}`, p.sev === "pend" ? "baixo" : p.sev, p.t, p.txt));
-    const per = (D.periodos(s) || [])[0]; if (per){ const b = s.dd.bal[per], K = D.calc(b); (D.PROCS || []).filter(pr => pr.area === "juridica").forEach(pr => { const r = tenta(() => pr.f(K, b, s, per)); if (r?.st === "achado") add("Procedimentos automáticos", "medio", pr.t, r.txt); }); }
+    const per = D.perUltimo(s) || (D.periodos(s) || [])[0]; if (per){ const b = s.dd.bal[per], K = D.calc(b); (D.PROCS || []).filter(pr => pr.area === "juridica").forEach(pr => { const r = tenta(() => pr.f(K, b, s, per)); if (r?.st === "achado") add("Procedimentos automáticos", "medio", pr.t, r.txt); }); }
     ((s.dd?.wb?.pontos) || []).forEach(p => add("Workbook da diligência", "medio", p.ponto || p.titulo || (Array.isArray(p) ? p[0] : "Ponto do workbook"), p.recomendacao || p.detalhe || (Array.isArray(p) ? p.slice(1).join(" · ") : "")));
     Object.values(s.jdd?.wbj?.pontos || {}).filter(Boolean).forEach(p => add("Workbook jurídico", p.sev || "medio", p.t || p.ponto || "Ponto", p.txt || p.recomendacao || ""));
     (tenta(() => J.recomendacoes(s)) || []).forEach(r => add("Recomendações para o contrato", "baixo", "Recomendação", r));

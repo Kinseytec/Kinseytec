@@ -8,7 +8,7 @@ if (window.KT_DD && window.KT_JDD) (() => {
   S.jurTab = S.jurTab || "dd";
   const corAlvo = t => { const q = t.jdd?.q || {}; if (!Object.keys(q).length && !Object.keys(t.jdd?.ct || {}).length) return D.COR.sem; return J.QS.some(x => x.risco && q[x.id]?.v === x.risco) || J.contingencias(t).provavel > 0 ? D.COR.pend : D.COR.ok; };
   function procsJuridicos(s){
-    const P = D.periodos(s), db = s.perfil?.dataBase?.slice(0, 7), per = db && P.includes(db) ? db : P[0]; if (!per) return `<div class="card"><h3>Procedimentos automáticos jurídicos</h3><p class="sub" style="margin:0">Importe o balancete na Due Diligence para comparar processos prováveis com as provisões contábeis.</p></div>`;
+    const P = D.periodos(s), db = s.perfil?.dataBase?.slice(0, 7), per = db && P.includes(db) ? db : (D.perUltimo(s) || P[0]); if (!per) return `<div class="card"><h3>Procedimentos automáticos jurídicos</h3><p class="sub" style="margin:0">Importe o balancete na Due Diligence para comparar processos prováveis com as provisões contábeis.</p></div>`;
     const b = s.dd.bal[per], K = D.calc(b), L = D.PROCS.filter(p => p.area === "juridica").map(p => ({p, r:p.f(K, b, s)})), AJ = D.ajustes(s, per).filter(a => a.area === "juridica");
     const pill = st => ({ok:`<span class="pill r-baixo">Sem achado</span>`, achado:`<span class="pill r-alto">Achado</span>`, na:`<span class="pill r-pend">Não se aplica</span>`, sd:`<span class="pill r-pend">Sem dados</span>`})[st] || "";
     return `<div class="card" style="display:flex;flex-direction:column;gap:6px"><h3>Procedimentos automáticos jurídicos · balancete ${esc(per)}</h3>

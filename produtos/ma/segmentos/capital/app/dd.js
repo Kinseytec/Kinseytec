@@ -524,6 +524,8 @@ if (typeof MA_MODELOS !== "undefined") (() => {
 
   const alvoSel = () => { const L = targets(); let s = supById(S.ddSel); if (!s || s.nivel !== "N3") s = L.find(temBal) || L[0]; if (s) S.ddSel = s.id; return s; };
   const perValido = (s, p) => { const b = s.dd?.bal?.[p]; if (!b || p > new Date().toISOString().slice(0, 7)) return false; try{ const K = calc(b); return K.recLiq > 0 || !C(b).some(c => GRUPOS[c[3]]?.[2] === "DRE"); }catch(e){ return true; } };
+  /* última data-base em condição de análise: o balancete analítico mais recente da base; sem ele, o período válido mais recente (nunca data futura nem receita zerada) */
+  const perUltimo = s => { const P = periodos(s) || []; try{ const a = window.KT_BBAL?.base(s).A[0]?.per; if (a) return a; }catch(e){} return P.find(p => perValido(s, p) && C(s.dd.bal[p]).some(c => GRUPOS[c[3]]?.[2] === "DRE")) || P.find(p => perValido(s, p)) || P[0] || ""; };
   const perPadrao = s => { const P = periodos(s), db = s.perfil?.dataBase?.slice(0, 7), V = P.filter(p => perValido(s, p)); if (db && P.includes(db)) return db; if (db){ const ate = V.find(p => p <= db); if (ate) return ate; } return V[0] || P[0] || ""; };
   const perSel = s => { const P = periodos(s); if (!P.includes(S.ddPer)) S.ddPer = perPadrao(s); return S.ddPer; };
   /* evolução da receita e do EBITDA nos 3 últimos períodos até o período escolhido (inclusive) */
@@ -814,5 +816,5 @@ if (typeof MA_MODELOS !== "undefined") (() => {
       if (Object.keys(p).length) Store.update("suppliers", id, p); });
     window.SEED.filter(([c, id]) => c === "suppliers" && /^kc-/.test(id) && !Store.local?.suppliers?.[id]).forEach(([, id, o]) => Store.set("suppliers", id, o));
     window.SEED.filter(([c, id]) => c === "config" && ["comparaveis","transacoes"].includes(id)).forEach(([, id, o]) => { if (!Store.local?.config?.[id]) Store.set("config", id, o); }); }, 1500);
-  window.KT_DD = {foraLeitura, perPadrao, segundaProva, provaXlsx, sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
+  window.KT_DD = {perUltimo, perValido, foraLeitura, perPadrao, segundaProva, provaXlsx, sinteticas, lerArquivo, calc, indic, ajustes, classifica, lerTabela, csv, soma, okFin, okVal, pendFin, pendVal, tabAjustes, bindAjustes, lado, cab, AREAS_TODAS, emblema, COR, statusAlvo, semBal, selPer, bindComum, pick, alvoSel, periodos, temBal, targets, ponte, faixas, mi, mil, pc, xx, dias, div, norm, ed, up, C, GRUPOS, AREAS, areaNome, PROCS, MINIMOS, efeitoTxt, importar, aprovar};
 })();

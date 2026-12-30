@@ -1,5 +1,9 @@
 # Registro de versões
 
+## v3.72 — 2026-12-30 · Dossiê sempre na última data-base do balancete
+- A análise automática dos documentos (dossiê, aba M&A), a pré-diligência, o painel e os procedimentos jurídicos passam a usar a última data-base em condição de análise: o balancete analítico mais recente da base. Período com data futura (data lida errada do arquivo) ou com receita zerada não vira mais a base. Ao importar um balancete de data mais recente, ele passa a ser a base sozinho.
+- O quadro mostra a data-base usada e lista os períodos que ficaram fora da análise.
+
 ## v3.71 — 2026-12-29 · Discrepâncias para conferir no balancete e letras padronizadas
 - Valuation, síntese em três blocos na ordem de leitura: Resumo (empresa, enterprise value, dívida líquida, equity value e o valuation explicado), Análises e demonstrativos (avaliação comparativa, múltiplos, métodos, ponte de valor, ajustes da diligência) e, no fim, Conferências, divergências e composições (base das análises, discrepâncias e composição dos números). Vale no celular e no computador.
 - Discrepâncias grandes por período, em vermelho no quadro "Base das análises": passivo zerado com ativo lido, balanço que não fecha, conta com valor impossível e grupo do resultado muito fora do padrão dos outros períodos (mais de 3 vezes a participação na receita, ou zerado onde os outros têm valor). Cada aviso tem o botão "Conferir o balancete importado", que abre as contas do período como ficaram na base, em reais, com as contas suspeitas em cima, o arquivo de origem, o atalho para o documento original e o botão para importar de novo.
