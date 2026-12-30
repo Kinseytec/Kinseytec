@@ -155,6 +155,7 @@ if (window.KT_DD && window.KT_VAL) (() => {
       "val-pdf": () => R.valuation(s, "pdf"), "val-ppt": () => R.valuation(s, "pptx"),
       "dd-pdf": () => R.ddPdf(s, per), "dd-pt": () => R.papeisPdf(s, per), "an-pdf": () => R.analises(s, "completo"),
       "atv-doc": () => KT_ATV.laudo(s), "atv-xls": () => KT_ATV.excel(s), "jur-pdf": () => KT_JDD.relatorio(s, "completo"), "jpar-pdf": () => KT_JPAR.pdf(s), "ppa-pdf": () => KT_POS.ppaPdf(s), "imp-pdf": () => KT_IMP.pdf(s), "imp-ppt": () => KT_IMP.ppt(s), "esg-pdf": () => KT_ESGP.pdfTarget(s), "esgc-pdf": () => KT_ESGM.pdfCarteira()};
+    try{ if (window.KT_GERAL && root && !root.querySelector("#rg-card")){ root.insertAdjacentHTML("afterbegin", KT_GERAL.cartao(s)); KT_GERAL.ligar(root, s); } }catch(e){ console.warn(e); }
     $$("[data-rl]", root).forEach(b => b.onclick = async () => { const k = b.dataset.rl, f = run[k] || (/^imv-/.test(k) && window.KT_IMOV ? () => KT_IMOV.laudo(s, imv[+k.slice(4)]) : null); if (!f) return;
       const t0 = b.textContent; b.disabled = true; b.textContent = "Gerando…"; try{ await f(); }catch(e){ console.error(e); toast("Não foi possível gerar: " + (e.message || "erro")); } b.disabled = false; b.textContent = t0; });
   }
